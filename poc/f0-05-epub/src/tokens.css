@@ -1,0 +1,49 @@
+/* MarcialReader — DS-001 v1.0 (aprovado; integração experimental) */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --mr-bg: #EEF5FC;
+  --mr-surface: #FFFFFF;
+  --mr-surface-alt: #E2EDF8;
+  --mr-border: #CBD5E1;
+  --mr-text: #0F172A;
+  --mr-muted: #475569;
+  --mr-sidebar: #0F2942;
+  --mr-sidebar-text: #FFFFFF;
+  --mr-sidebar-muted: #CBD5E1;
+  --mr-primary: #0A5CB0;
+  --mr-on-primary: #FFFFFF;
+  --mr-focus: #0A5CB0;
+  --mr-success: #047857;
+  --mr-danger: #DC2626;
+  --mr-warning: #92400E;
+  --mr-reader-bg: #E2EDF8;
+  --mr-pdf-paper: #FFFFFF;
+  --mr-font-ui: "Segoe UI", Arial, sans-serif;
+  --mr-radius-control: 8px;
+  --mr-radius-card: 14px;
+  --mr-space-1: 4px;
+  --mr-space-2: 8px;
+  --mr-space-3: 12px;
+  --mr-space-4: 16px;
+  --mr-space-6: 24px;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --mr-bg: #020617;
+  --mr-surface: #0D1527;
+  --mr-surface-alt: #0F172A;
+  --mr-border: #1E293B;
+  --mr-text: #FFFFFF;
+  --mr-muted: #CBD5E1;
+  --mr-sidebar: #0D1527;
+  --mr-sidebar-text: #FFFFFF;
+  --mr-sidebar-muted: #CBD5E1;
+  --mr-primary: #93C5FD;
+  --mr-on-primary: #0F172A;
+  --mr-focus: #93C5FD;
+  --mr-success: #34D399;
+  --mr-danger: #FCA5A5;
+  --mr-warning: #FBBF24;
+  --mr-reader-bg: #1E293B;
+  --mr-pdf-paper: #FFFFFF;
+}
