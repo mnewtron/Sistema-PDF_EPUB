@@ -1,0 +1,35 @@
+# Dependencias e artefatos gerados
+node_modules/
+dist/
+out/
+build/
+release/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Configuracao local e segredos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Sistema e arquivos temporarios
+Thumbs.db
+Desktop.ini
+.DS_Store
+~$*
+*.tmp
+
+# Documentos privados e dados locais
+private/
+local-data/
