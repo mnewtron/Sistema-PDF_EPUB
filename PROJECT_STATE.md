@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 27/11/2026 | Revisão 0.49 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 5/6; F1-06 checkpoint pendente | Baseline Git 34be833c60119cc45a6ba9c85988fc817234205c
+Atualização: 27/11/2026 | Revisão 0.63 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 5/6; F2-05C aprovada; F2-06 checkpoint preparado | Baseline Git 34be833c60119cc45a6ba9c85988fc817234205c
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -47,13 +47,21 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F1-03 — Serviços, persistência SQLite e base de estudo validados no Windows; 33 unitários e 15 integrados.
 - [x] F1-04 — PDF (23/23) e EPUB (31/31) aprovados no Windows; cinco abas mistas, busca e regressão aprovadas. Edição segue restrita.
 - [x] F1-05 — Diagnóstico e otimização aprovados no escopo de desenvolvimento; F1-05B 12/12, 4/5 metas preliminares. Riscos residuais aceitos sem alterar metas; gate final aberto.
-- [ ] F1-06 — Checkpoint da fundação v0.1.0.
+- [x] F1-06 — Checkpoint da fundação v0.1.0 confirmado: 75b593eaede72353e638dc8ed78224feae2fcecd.
+
+## Backlog da Fase 2 — MarcialReader v0.2.0
+- [x] F2-01 — Marca-texto, sublinhado, cores, persistência e lista local; 20/20 aprovados no Windows.
+- [x] F2-02 — MR-020/021/022 e MR-022A aprovadas no Windows; 31/31 critérios originais e 12/12 do reteste, 75 unitários e 41 integrados.
+- [x] F2-03 — MR-023/024/025 validadas no Windows: 34/34 critérios; 81 testes unitários e 46 integrados.
+- [x] F2-04 — F2-04A aprovada (18/18), F2-04B aprovada (29/29), F2-04C aprovada (27/27), F2-04D aprovada (29/29). MR-033 aprovada (13/13).
+- [x] F2-05 — Impressão, texto livre, migração, acessibilidade e qualidade aprovadas; 119 unitários, 72 integrados, 4/5 metas; riscos aceitos sem alterar metas.
+- [ ] F2-06 — Regressão de checkpoint aprovada; documentação e staging preparados. Conclusão condicionada à confirmação do sétimo commit e árvore limpa.
 
 ## Próxima ação prática
-Checkpoint F0: 34be833c60119cc45a6ba9c85988fc817234205c. Fase 1 aprovada para desenvolvimento; F1-06 preparado após regressão local 65/32. Conferir staged, criar sexto commit com mensagem `chore: consolida fase 1 e valida fundacao`, confirmar árvore limpa. Aplicar F2-01 somente depois de verificar o hash real. Ver docs/validacao/F1-06_Termo_Checkpoint.md.
+Sexto commit confirmado: 75b593eaede72353e638dc8ed78224feae2fcecd. F2-05C encerrada; F2-06 regressão 119/72 aprovada e checkpoint preparado. Conferir git --no-pager diff --cached --stat e git status; criar sétimo commit com mensagem `chore: consolida fase 2 e valida leitura avancada`; executar preparar_f206.py --confirmar. Registrar hash efetivo no início autorizado da Fase 3 (EPUB avançado/biblioteca conforme escopo SAD/SRS), sem commit administrativo extra. Nenhuma F3 implementada nesta entrega.
 
 ## Limitações atuais
-Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F1-05B Windows: 4/5 metas preliminares, 440,15 MiB vazio vs 250; retenção após fechamento e EPUB maior a investigar. Não homologação final. SQLite local validado no Windows em F1-03; persistência e anotações internas implementadas, UI de estudo e backup/restauração produtivos pendentes. Identidade visual aprovada; marca jurídica, ícone final, acessibilidade e fonte original seguem pendentes. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
+Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F2-05C Windows 11: 4/5 metas, 358,80 MiB vazio vs 250; retenção +130,94 MiB working set e +177,58 MiB private, investigar GPU/renderer e EPUB maior. Aceite de riscos limitado ao desenvolvimento, manter PC i3 e metas de referência. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração produtivos e biblioteca pendentes. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
 
 ## Evidências da validação POC-01/02 (relato do responsável)
 - 14 itens integrais na rodada inicial: instalação de dependências, build, janela, PDF real, textos/imagens, tema noturno, check TypeScript, alternância de tema, navegação multipágina, PDF inválido sem travar, persistência de tema, leitura offline, Ctrl+O e fechamento de documento.
@@ -334,3 +342,74 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 - Responsável validou F1-05B 12/12 (PDF/EPUB simultâneos, busca, zoom, seleção, sumário, fontes, papéis, abas, persistência, F7/F8, offline e saída). Relatório: 5 inicializações, 20 PDFs, 5 ciclos, 5/5 checks, audit npm 0. Startup máx. 357,04 ms, p95 310,37 ms; vazio 440,15 MiB, 1 PDF 495,40, 5 abas 703,27, EPUB 644,73, após fechar 667,26, repouso final 514,39. 4/5 metas; riscos PERF-001/002/003 e demais gates mantidos. Evidências em docs/validacao/evidencias, resumo e termo em docs/validacao.
 - Aprovação expressa do responsável em 27/11/2026: “Aprovo a validação funcional da F1-05B e aceito manter os riscos residuais de desempenho registrados, sem alterar as metas originais. Autorizo a consolidação da Fase 1, a preparação do sexto commit e o início da Fase 2.” F1-05 concluída; F1-06 exige commit confirmado. Sem release público. Check/test/build/smoke executados localmente antes de preparar, resultados em F1-06_Verificacao.json.
 - Entregas extraídas fora do repositório, em Projetos/MarcialReader-Entregas; Downloads só trânsito. Não apagar backups/evidências únicas antes de verificar checkpoint. Fase 2 preparada separadamente.
+
+
+## Revisão 0.50 — F1-06 confirmado; F2-01 iniciada
+- Sexto commit efetivo: 75b593eaede72353e638dc8ed78224feae2fcecd; pai, mensagem, hashes, conteúdo e árvore limpa verificados antes de aplicar F2-01. Fase 1: 6/6 (100%); escopo de desenvolvimento. Metas/gates do SAD preservados.
+- Fase 2 v0.2.0 iniciada: marca-texto e sublinhado local em 5 cores, lista e navegação, exclusão, SHA-256 no main, âncoras normalizadas canônicas, SQLite schema v1, IPC por lease PDF autorizada, até 500 marcações por revisão. Não altera o original, sem exportação/edição e sem novas dependências. Check/build e 71 unitários/34 integrados Linux aprovados; Windows pendente. Próximas etapas no backlog F2. Rastreabilidade CR-002/003; sem mudança de requisitos.
+
+
+## Revisão 0.51 — F2-01 aprovada; F2-02 em validação
+- Responsável reportou 20/20 itens validados, incluindo 71 unitários e 34 integrados. Registro docs/validacao/F2-01_Resultado.md. Fase 2: 1/6 concluída.
+- MR-020: drop PDF/EPUB múltiplo, concessão de uso único em preload, validação no main, limites e originais mantidos. MR-021: oito modos de anotação (marca-texto, sublinhado, tachado, lápis, seta, retângulo, elipse e nota) mais cursor neutro; modos persistentes e cinco cores. MR-022: nota ancorada e edição de nota, etiqueta e cor pelo painel.
+- SQLite schema v2 com migração transacional e backup consistente do v1. Preserva marcações existentes, preferências, IDs e originais. Limite 500 marcas/revisão; desenhos livres reamostrados até 256 pontos. Não gravar no PDF nem exportar nesta etapa. Sem dependência nova; lockfile preservado; 75 unitários e 38 integrados passaram em Linux, incluindo evento drop de arquivos via Chromium e migração em banco fixture. Windows pendente; F2-03 planejada. Riscos residuais e critérios de qualidade inalterados. Sem sétimo commit.
+
+
+## Revisão 0.52 — F2-02 parcial; MR-022A
+- Responsável reportou MR-020 6/6, MR-021 10/10, MR-022 3/7 e regressão 8/8 (27/31). Edição, etiquetas, comentário e navegação/exclusão não acessíveis. Causa no código: botão Marcações não podia abrir o painel quando Meu Espaço estava recolhido. MR-022A corrige abertura explícita independente, ações e feedback no painel, navegação e indicação visual de foco, acesso compacto F8. Sem alteração de schema, dependências ou originais.
+- Localmente check/build, 75 unitários e 41 integrados aprovados, incluindo painel com F7 fechado, editar nota/etiqueta/cor, comentário e persistência, navegação e exclusão. Windows pendente.
+- Pedido Salvar PDF/Exportar registrado; preservação do original e gates de escrita/compatibilidade mantidos; exportação planejada F2-03. Nenhuma captura com dados pessoais registrada no Git. Sem sétimo commit ou alteração de metas.
+
+## Revisão 0.53 — F2-02 concluída; F2-03 em validação
+- Reteste MR-022A relatado pelo responsável: 12/12 verificações aprovadas, incluindo 75 testes unitários e 41 integrados. F2-02 completa (31/31 critérios originais após reteste). Sem observações.
+- MR-023: Caderno global SQLite, filtros de pesquisa/documento/cor/tipo/etiqueta, agrupamento, navegação para PDF aberto; acesso a marcas de PDFs fechados.
+- MR-024: exportar relatório filtrado TXT, Markdown, DOCX, PDF de estudo. Sem sobrescrita e sem envio pela rede.
+- MR-025 experimental: salvar nova cópia PDF anotada por atualização incremental PDF.js; prefixo original verificado por SHA-256, reabertura e consistência de páginas/texto/anotações/comentários testadas. Highlight nativo, demais formas em Ink. Limites de 500 páginas, 30 MiB de origem e 40 MiB de saída; bloqueio de PDFs protegidos, assinaturas e formulários detectados. Arquivos novos exclusivamente, sem sobrescrita; NTFS recomendado. Anotações embutidas da nova revisão não são importadas automaticamente no Caderno. Edição PDFium e gates residuais preservados.
+- Ambiente local de preparação: TypeScript, build, 81 unitários e 46 integrados aprovados. Windows e compatibilidade com leitores externos pendentes. Nenhuma mudança no lockfile ou schema SQLite; sem alteração de metas do MVP, sem sétimo commit.
+
+## Revisão 0.54 — F2-03 concluída; F2-04A em validação
+- Windows: MR-023 9/9, MR-024 7/7, MR-025 9/9 e regressão/técnica 9/9, total 34/34; 81 unitários e 46 integrados. Exportação de cópia aberta em outro leitor segundo o responsável. F2-03 concluída no escopo de desenvolvimento, gates residuais preservados.
+- MR-026: rotação somente visual de PDF digitalizado ou textual, em passos de 90° nos dois sentidos e reset; deslocamento independente por aba, relativo à orientação de cada página, nova abertura volta à orientação original. Controles mantidos com F8 recolhido. Marcações reprojetadas, sem tocar originais, schema, lockfile ou saída do exportador. Fixture sintética, nenhuma captura pessoal incorporada.
+- Ambiente de preparação: TypeScript, build, 84 unitários e 49 integrados aprovados. Windows pendente; F2-04 ainda não encerrada. Sem sétimo commit.
+
+## Revisão 0.55 — F2-04A aprovada; F2-04B em validação
+- Responsável reportou 18/18 critérios F2-04A aprovados no Windows: MR-026 11/11 e regressão/técnica 7/7; 84 unitários e 49 integrados. Sem observações.
+- F2-04B: MR-027 miniaturas em grupos de até 20, renderização sequencial de baixo tamanho, troca de grupo e clique para navegar; MR-028 ajuste à largura e MR-029 à página inteira via tamanho da região de leitura, rotação e escala limitada; modo por aba. Zoom manual preservado. Miniaturas refletem conteúdo do PDF e giro/papel escuro, não marcações locais. Sem alterações de lockfile, schema, originais ou metas.
+- Ambiente de preparação: TypeScript, build, 88 unitários e 52 integrados aprovados. Windows pendente. F2-04 não encerrada; modos contínuo, duas páginas e busca refinada ainda pendentes. Sem sétimo commit.
+
+## Revisão 0.56 — F2-04B aprovada; F2-04C em validação
+- Windows: MR-027 9/9, MR-028/029 9/9 e regressão 11/11; total 29/29, 88 unitários e 52 integrados. Sem observações.
+- MR-030 rolagem contínua virtualizada, até oito superfícies simultâneas, limite de 10.000 páginas; MR-031 pares de páginas e página ímpar final. Registro de superfícies por página para seleção, marcações, desenhos, notas e localização. Modos por aba; nova abertura em página única. Limites de pixels e gates de desempenho preservados. Sem alteração de schema, lockfile ou originais.
+- Ambiente de preparação: TypeScript, build, 91 unitários e 55 integrados aprovados. Windows pendente. F2-04D busca refinada permanece pendente. Sem sétimo commit.
+
+## Revisão 0.57 — F2-04C aprovada; F2-04D em validação
+- Windows: MR-030 7/7, MR-031 6/6 e regressão 14/14; total 27/27; 91 unitários e 55 integrados. Sem observações.
+- MR-032 filtros de caixa, palavra inteira, acentos; total e navegação por ocorrência em todos os PDFs ou documento atual, destaque visual exato temporário em camadas de texto, inclusive frases em múltiplas linhas e os três modos. Cancelamento com resultados parciais; limites e preservação dos originais. Sem OCR, dependências novas, alteração de schema ou lockfile.
+- Ambiente de preparação: TypeScript, build, 97 unitários e 58 integrados aprovados. Windows pendente. F2-04 somente será concluída após validação F2-04D. Sem sétimo commit.
+
+## Revisão 0.58 — F2-04 concluída; MR-033 em reteste; F2-05 preparada
+- Windows: MR-032 17/17, regressão 12/12; total 29/29, 97 unitários e 58 integrados, TypeScript e build. Observação: Esc deveria fechar a busca Ctrl+F. Nova melhoria MR-033, sem revogar aprovação dos critérios anteriores.
+- MR-033: Esc fecha pesquisa e limpa destaques temporários, com foco restaurado sem rolagem forçada; prioridade menu contextual, pesquisa, ferramentas de anotação. Eventos repetidos não desativam ferramentas. Nenhuma alteração de dependências, SQLite ou originais.
+- Ambiente de preparação: TypeScript, build, 99 unitários e 60 integrados aprovados. Reteste Windows pendente. F2-05 subdividida em impressão, acessibilidade e qualidade; metas e riscos preservados. Sem sétimo commit.
+
+## Revisão 0.59 — MR-033 aprovada; F2-05A em validação
+- Windows: MR-033 13/13, 99 unitários e 60 integrados, TypeScript e build. Sem observações.
+- MR-034: Ctrl+P, diálogo e prévia, todas/atual/intervalos, A4/Carta, retrato/paisagem, marcações locais opcionais, restrições de impressão PDF e cancelamento. Impressão rasterizada com limite de 25 páginas, 32 MiB PNG, 60 milhões de pixels. Serviço IPC restrito e janela isolada; nenhuma impressão silenciosa ou escrita de originais.
+- Ambiente de preparação: TypeScript, build, 106 unitários e 63 integrados aprovados (prova de impressão PDF em memória). Impressora Windows/driver seguem em validação; não houve impressão física. Sem mudança de schema, lockfile, metas ou riscos. F2-05B e F2-05C pendentes. Sem sétimo commit.
+
+## Revisão 0.60 — F2-05A aprovada; MR-035 em reteste
+- Windows: MR-034 31/31; 106 unitários e 63 integrados, TypeScript e build. Observação: inserir texto diretamente na página.
+- MR-035: anotação FreeText visível, 8–48 pt, sete cores, multiplas linhas, edição e exclusão, Caderno de Estudos, cópia PDF e impressão opcional. SQLite v3 com migração e backup, original preservado. Sem novas dependências. Testes locais 111 unitários e 66 integrados. Reteste Windows pendente. F2-05B/C permanecem pendentes. Sem sétimo commit.
+
+## Revisão 0.61 — MR-035 e migração aprovadas; F2-05B em validação
+- Windows original: MR-035 28/28, 111 unitários e 66 integrados. Migração Windows 11 Ryzen 5 5625U, 15,4 GiB: 14/14, mesmas contagens, DPAPI resolvida, SQLite e marcações preservadas. Documentação do termo de reteste e migração anexada. Preservar computador anterior como referência de hardware; metas não alteradas.
+- F2-05B: ajuda F1, ciclo de regiões F6/Shift+F6, alternância Ctrl+Tab, foco e rótulos, estilos de contraste e layout responsivo. Sem alteração de dependências/SQLite. Preparação local: 115 testes unitários, 72 integrados, TypeScript e build. Avaliação manual Windows (Narrador, DPI) pendente. Sem certificação WCAG. F2-05C pendente e sem sétimo commit.
+
+## Revisão 0.62 — F2-05B aprovada; F2-05C em validação
+- F2-05B: Windows 11 33/33, foco e teclado, janela reduzida e escalas 150%/200%, Narrador reconhece botões/PDF textual/EPUB, regressão integral, 115 unitários e 72 integrados. Sem observações. Acessibilidade funcional validada, não certificação WCAG.
+- F2-05C mantém linha de base F1-05B, acrescenta cenário separado de cinco abas, PDF digitalizado, EPUB 2/3, pesquisa de 602 páginas, modos, anotações e exportações. Coleta em SQLite em memória e perfil temporário, sem dados pessoais. Métricas completas e ausências explícitas; registro de risco de working set vazio e retenção, sem reduzir metas nem isolamento. 119 unitários; smoke de 72 inalterado. Nenhuma dependência ou migração. F2-05C ainda depende de coleta Windows e análise. Sem sétimo commit.
+
+## Revisão 0.63 — F2-05C aprovada; preparação F2-06
+- 27/11/2026: responsável confirma 119 unitários, 72 integrados, TypeScript, compilação e funcional complementar integral; aceita riscos de memória sem alteração das metas e autoriza F2-06. Observações: nenhuma. Termo F2-05C_Termo_Validacao.md.
+- Coleta Windows 11 concluída 5 inicializações/20 PDFs/5 ciclos/7 checks/6 cenários; startup máximo 304,01 ms; PDF p95 95,28 ms; vazio 358,80 MiB vs 250; 1 PDF 404,97 MiB; 5 abas 557,65 MiB. Retenção +130,94/+177,58 MiB WS/private. npm audit zero achados reportados; riscos de segurança/licenças/corpus/gates permanecem abertos. F2-06_Riscos_e_Gates.md e evidências integrais incluídos. Não atribuir diferenças entre máquinas à otimização.
+- F2-06: check/test/build/smoke reexecutados com sucesso antes de staging seletivo. F2-06_Verificacao.json registra evidência local. Sem novas dependências, mudança SQLite ou código de produção. Checkpoint preparado, conclusão 6/6 somente após confirmação do sétimo commit. 

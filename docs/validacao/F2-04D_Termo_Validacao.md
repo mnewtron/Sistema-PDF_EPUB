@@ -1,0 +1,2 @@
+# F2-04D — MR-032: validação
+27/11/2026. Responsável confirmou 17/17 critérios de pesquisa e 12/12 de regressão e técnica no Windows (29/29), incluindo 97 testes unitários, 58 integrados, TypeScript e build. F2-04D aprovada. F2-04 concluída no escopo anteriormente aprovado (A 18/18, B 29/29, C 27/27, D 29/29). Observação do responsável: fechar a pesquisa Ctrl+F usando Esc. Nova melhoria MR-033, não constitui falha dos critérios aceitos. Reteste específico pendente. Iniciar preparação F2-05 sem sétimo commit ou alteração das metas.

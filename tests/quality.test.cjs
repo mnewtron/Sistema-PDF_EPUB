@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),os=require('node:os');
 const {DatabaseSync,backup}=require('node:sqlite'),{openStore,DEFAULTS}=require('../src/main/store.cjs');
-const {metricRow,median,percentile95,memorySummary,threshold}=require('../src/main/quality-model.cjs');
+const {metricRow,median,percentile95,memorySummary,threshold,completeMedian,memoryDelta,baselineCycleValues}=require('../src/main/quality-model.cjs');
 const {createPdfService,readPdf,MAX_FILE}=require('../src/main/pdf-service.cjs');
 const {ORIGIN,assetKey}=require('../src/main/security.cjs');
 test('mediana e p95 de 20 amostras pelo nearest rank',()=>{const xs=Array.from({length:20},(_,i)=>i+1);assert.equal(median(xs),10.5);assert.equal(percentile95(xs),19);assert.equal(median([]),null);});
@@ -26,3 +26,9 @@ test('IPC limites, cinco leases compartilhadas e origem negada',async()=>{
 });
 test('protocolo não aceita URLs externas, query, arquivos arbitrários',()=>{for(const u of ['https://app/assets/a.js','file:///tmp/a.js','marcialreader://app/assets/a.js?secret=1','marcialreader://app/src/main/main.cjs','marcialreader://app/pdf-assets/other/a.wasm'])assert.equal(assetKey(u),null);});
 test('corpus PDF até 1000 páginas tem cabeçalho e permanece intacto',async()=>{for(const n of [100,500,1000]){const p=path.join(__dirname,'../resources/quality/benchmark_'+n+'.pdf');const b=await fs.readFile(p);assert.ok(b.toString('ascii').includes('/Count '+n+' '));assert.deepEqual(Buffer.from(await readPdf(p,MAX_FILE)),b);}});
+
+test('mediana comparável somente se todas as cinco etapas foram medidas',()=>{assert.equal(completeMedian([1,2,3,4,5],5),3);assert.equal(completeMedian([1,2,3,4,null],5),null);assert.equal(completeMedian([1,2],5),null);assert.equal(completeMedian([1,2,3,4,-1],5),null);});
+test('retenção reporta a diferença real e nunca converte ausência em zero',()=>{assert.equal(memoryDelta(514.39,440.15),74.24);assert.equal(memoryDelta(200,250),-50);assert.equal(memoryDelta(null,250),null);});
+test('contador working set faltante em processo não reduz artificialmente o agregado',()=>{assert.equal(metricRow([{memory:{workingSetSize:2048}},{}]).workingSetMiB,null);assert.equal(metricRow([{memory:{workingSetSize:-1}}]).workingSetMiB,null);assert.equal(memorySummary([{workingSetMiB:3},{workingSetMiB:4},{workingSetMiB:null}]).workingSetMiB,null);});
+
+test('cenário de estudo fica fora da mediana de memória dos ciclos SAD',()=>{const rows=[...Array.from({length:5},(_,i)=>({stage:'cycle_'+(i+1)+'_five_open',median:{workingSetMiB:i+1}})),{stage:'study_five_open',median:{workingSetMiB:900}},{stage:'cycle_1_closed',median:{workingSetMiB:2}},{stage:'study_closed',median:{workingSetMiB:800}}];assert.deepEqual(baselineCycleValues(rows,'open'),[1,2,3,4,5]);assert.deepEqual(baselineCycleValues(rows,'closed'),[2]);assert.equal(completeMedian(baselineCycleValues(rows,'open'),5),3);});

@@ -47,7 +47,7 @@ export function EpubReader({book,state,update,panel,toolbar}:{book:EpubBook;stat
   const h=host.current;if(!h)return;
   const pager=createWheelPager(dir=>turnRef.current(dir),()=>!measuring.current);
   const font=createWheelFontSizer(dir=>latest.current.update({font:stepFontSize(latest.current.state.font,dir)}),()=>!measuring.current);
-  const keys=createPageKeys(dir=>turnRef.current(dir),()=>true,()=>measuring.current);
+  const keys=createPageKeys(dir=>turnRef.current(dir),()=>!document.querySelector("dialog[open]"),()=>measuring.current,h);
   pager.bind(h);font.bind(h);keys.bind(window);
   return()=>{pager.unbind(h);font.unbind(h);keys.unbind(window);};
  },[book]);
@@ -55,28 +55,28 @@ export function EpubReader({book,state,update,panel,toolbar}:{book:EpubBook;stat
  const atEnd=state.chapter===book.chapters.length-1&&current===pages-1;
  const global=virtualPosition(book.chapters.map(c=>c.length),state.chapter,state.fraction,atEnd);
  const title=book.toc.find(t=>t.chapter===state.chapter)?.label??'Seção '+(state.chapter+1);
- return <section className="epub-reader" data-testid="epub-reader">
-  {toolbar&&<div className="epub-tools" data-testid="epub-tools">
-   <label>Fonte <button type="button" className="button" data-testid="epub-font-down" disabled={state.font<=FONT_MIN} onClick={()=>update({font:stepFontSize(state.font,-1)})}>−</button><select data-testid="epub-font" aria-label="Tamanho da fonte" value={state.font} onChange={e=>update({font:normalizeSize(e.target.value)})}>{FONT_SIZES.map(n=><option value={n} key={n}>{n} pt</option>)}</select><button type="button" className="button" data-testid="epub-font-up" disabled={state.font>=FONT_MAX} onClick={()=>update({font:stepFontSize(state.font,1)})}>+</button></label>
+ return <section className="epub-reader" data-testid="epub-reader" aria-label="Leitor EPUB">
+  {toolbar&&<div className="epub-tools" data-testid="epub-tools" data-focus-zone="configurações EPUB" role="group" aria-label="Configurações de leitura EPUB">
+   <label>Fonte <button type="button" className="button" data-testid="epub-font-down" aria-label="Reduzir tamanho da fonte" disabled={state.font<=FONT_MIN} onClick={()=>update({font:stepFontSize(state.font,-1)})}>−</button><select data-testid="epub-font" aria-label="Tamanho da fonte" value={state.font} onChange={e=>update({font:normalizeSize(e.target.value)})}>{FONT_SIZES.map(n=><option value={n} key={n}>{n} pt</option>)}</select><button type="button" className="button" data-testid="epub-font-up" aria-label="Aumentar tamanho da fonte" disabled={state.font>=FONT_MAX} onClick={()=>update({font:stepFontSize(state.font,1)})}>+</button></label>
    <label>Família <select data-testid="epub-family" aria-label="Família tipográfica" value={state.family} onChange={e=>update({family:normalizeFont(e.target.value)})}>{Object.entries(FONT_LABELS).map(([key,label])=><option value={key} key={key}>{key==='original'?'Padrão do leitor':label}</option>)}</select></label>
    <label>Papel <select data-testid="epub-paper-select" value={state.paper} onChange={e=>update({paper:e.target.value as EpubReadingState['paper']})}><option value="light">Claro</option><option value="sepia">Sépia</option><option value="dark">Noturno</option></select></label>
    <label>Margens <select data-testid="epub-margin" value={state.margin} onChange={e=>update({margin:Number(e.target.value) as EpubReadingState['margin']})}><option value={8}>Estreitas</option><option value={24}>Normais</option><option value={64}>Largas</option></select></label>
    <label>Entrelinhas <select data-testid="epub-line" value={state.line} onChange={e=>update({line:Number(e.target.value) as EpubReadingState['line']})}><option value={1.2}>Compactas</option><option value={1.6}>Normais</option><option value={2}>Amplas</option></select></label>
   </div>}
   <div className="epub-body">
-   {panel&&state.toc&&<aside className="epub-outline" data-testid="epub-toc"><strong>Sumário</strong>{book.toc.length?book.toc.map((t,i)=><button key={i} data-testid={'epub-toc-'+i} className={t.chapter===state.chapter?'selected':''} style={{paddingLeft:8+Math.min(5,t.depth)*10}} onClick={()=>jump(t)}>{t.label}</button>):book.chapters.map((_,i)=><button key={i} onClick={()=>update({chapter:i,fraction:0})}>Seção {i+1}</button>)}</aside>}
+   {panel&&state.toc&&<aside className="epub-outline" data-testid="epub-toc" data-focus-zone="sumário EPUB" aria-label="Sumário do EPUB"><strong>Sumário</strong>{book.toc.length?book.toc.map((t,i)=><button key={i} data-testid={'epub-toc-'+i} aria-current={t.chapter===state.chapter?"location":undefined} className={t.chapter===state.chapter?'selected':''} style={{paddingLeft:8+Math.min(5,t.depth)*10}} onClick={()=>jump(t)}>{t.label}</button>):book.chapters.map((_,i)=><button key={i} onClick={()=>update({chapter:i,fraction:0})}>Seção {i+1}</button>)}</aside>}
    <div className="epub-paper" data-paper={state.paper} data-testid="epub-paper" style={{padding:'12px '+state.margin+'px'}}>
-    <div className="epub-viewport" ref={host} data-testid="epub-viewport" tabIndex={0} aria-label="Página do EPUB">
-     <div className="epub-flow" ref={flow} data-testid="epub-content" style={{fontSize:state.font+'pt',fontFamily:FONTS[state.family]||'Georgia, serif',lineHeight:state.line}}/>
+    <div className="epub-viewport" ref={host} data-testid="epub-viewport" tabIndex={0} data-focus-zone="leitura EPUB" role="region" aria-label={"Leitura EPUB, "+title+", página "+(current+1)+" de "+pages}>
+     <div className="epub-flow" ref={flow} data-testid="epub-content" role="document" style={{fontSize:state.font+'pt',fontFamily:FONTS[state.family]||'Georgia, serif',lineHeight:state.line}}/>
     </div>
    </div>
   </div>
-  <div className="epub-footer">
+  <div className="epub-footer" data-focus-zone="navegação EPUB" role="group" aria-label="Navegação do EPUB">
    <button className="button" data-testid="epub-toc-toggle" aria-pressed={state.toc} onClick={()=>update({toc:!state.toc})}>Sumário</button>
    <button className="button" data-testid="epub-prev" disabled={state.chapter===0&&current===0} onClick={()=>turn('prev')}>‹ Anterior</button>
    <button className="button" data-testid="epub-next" disabled={atEnd} onClick={()=>turn('next')}>Próxima ›</button>
    <span className="epub-chapter-name" title={title}>{title}</span>
-   <span data-testid="epub-section">Seção: {current+1}/{pages}</span>
+   <span data-testid="epub-section" role="status">Seção: {current+1}/{pages}</span>
    <strong data-testid="epub-global" title="Posição de referência aproximada, em blocos de 1024 caracteres; não é paginação impressa.">Livro: {global.page}/{global.total} (virtual)</strong>
   </div>
  </section>;

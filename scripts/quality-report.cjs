@@ -35,7 +35,7 @@ function run(exe,argv,options={}){
   const max=8*1024*1024;
   child.stdout.on('data',c=>{text+=c.toString();if(text.length>max){overflow=true;child.kill();}if(argv.includes('--mr-quality')){pending+=c.toString();const lines=pending.split(/\r?\n/);pending=lines.pop();for(const line of lines)if(line.startsWith('QUALIDADE '))console.log(line);}});
   child.stderr.on('data',c=>{if(stderr.length<20000)stderr+=c.toString();});
-  const timer=setTimeout(()=>{timedOut=true;child.kill();},argv.includes('--mr-quality')?300000:90000);
+  const timer=setTimeout(()=>{timedOut=true;child.kill();},argv.includes('--mr-quality')?480000:90000);
   child.on('error',()=>{clearTimeout(timer);resolve({code:null,text,stderr:'Não foi possível iniciar o processo.',timedOut,overflow,elapsedMs:Date.now()-started});});
   child.on('close',code=>{clearTimeout(timer);resolve({code,text,stderr,timedOut,overflow,elapsedMs:Date.now()-started});});
  });
@@ -56,8 +56,8 @@ async function auditDependencies(){
  if(!fs.existsSync(path.join(build,'index.html')))throw Error('Execute npm.cmd run build primeiro.');
  fs.mkdirSync(out,{recursive:true});
  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
- const file=path.join(out,'MarcialReader_F1-05B_'+stamp+'.json');
- const report={version:'F1-05B',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,audit:{status:'PENDING'},errors:[]};
+ const file=path.join(out,'MarcialReader_F2-05C_'+stamp+'.json');
+ const report={version:'F2-05C',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,audit:{status:'PENDING'},errors:[]};
  function save(){const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(report,null,2)+'\n',{flag:'w'});fs.renameSync(tmp,file);}
  save();console.log('Relatório:',file);
  const electron=process.env.MR_QUALITY_ELECTRON||require('electron');
@@ -69,12 +69,14 @@ async function auditDependencies(){
    save();if(r.code!==0||!q?.complete)throw Error('Falha na medição de inicialização.');
   }
   const times=report.startupTrials.map(r=>r.ms);
-  report.startupSummary={count:times.length,medianMs:median(times),maxMs:Math.max(...times),p95Ms:percentile95(times),target:threshold(Math.max(...times),5000),note:'Tempo desde entrada no main; cinco processos novos, cache do SO não controlado.'};
+  report.startupSummary={count:times.length,medianMs:median(times),maxMs:Math.max(...times),p95Ms:percentile95(times),target:threshold(!quick&&times.length===5&&times.every(Number.isFinite)?Math.max(...times):null,5000),note:'Tempo desde entrada no main; cinco processos novos, cache do SO não controlado.'};
   console.log('Iniciando medições de abertura, abas e memória...');
   const r=await run(electron,opts);report.benchmark=parseQuality(r.text);save();
   if(!report.benchmark?.complete||r.code!==0)report.errors.push('Benchmark funcional incompleto; veja benchmark.error.');
  }catch(e){report.errors.push(String(e.message).slice(0,250));}
  report.audit=await auditDependencies();
+ if(report.benchmark?.summary?.targets)report.benchmark.summary.targets.startup=report.startupSummary?.target??threshold(null,5000);
+ report.indicativeTargets=report.benchmark?.summary?.targets??null;
  report.completed=report.errors.length===0&&report.benchmark?.complete===true&&report.startupTrials.every(t=>t.complete);
  save();
  console.log('Coleta funcional completa:',report.completed);console.log('Auditoria:',report.audit.status);console.log('Arquivo:',file);

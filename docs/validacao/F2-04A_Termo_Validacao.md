@@ -1,0 +1,2 @@
+# F2-04A — MR-026: validação
+27/11/2026. Responsável confirmou no Windows todos os 11 critérios da rotação visual: ambos os sentidos, 180°/270°, reset, PDF digitalizado, abas independentes, zoom/navegação, F7/F8, seleção, marcações e originais. Regressão/técnica 7/7: temas, Caderno/exportação, EPUB, TypeScript, 84 unitários, 49 integrados, build. Total 18/18, sem observações. F2-04A aprovada; F2-04B inicia miniaturas e ajuste automático. F2-04 e gates ainda abertos; sem sétimo commit.

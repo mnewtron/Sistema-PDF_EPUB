@@ -9,7 +9,9 @@ const http = require('node:http');
 const {ORIGIN, CSP, MIME, assetKey, shouldPermit, webPreferences} = require('./security.cjs');
 const {openStore,DEFAULTS}=require('./store.cjs');
 const {CHANNELS,createHandlers}=require('./preferences-ipc.cjs');
+const {createNotebookService}=require('./notebook.cjs');
 const {createPdfService}=require('./pdf-service.cjs');
+const {createPrintService,printJob}=require('./pdf-print.cjs');
 const quality = process.argv.includes('--mr-quality');
 const quickQuality = quality&&process.argv.includes('--mr-quick');
 const startupOnly = quality&&process.argv.includes('--mr-startup-only');
@@ -19,12 +21,13 @@ const partition = testMode ? 'marcialreader-shell-smoke' : 'persist:marcialreade
 app.setName('MarcialReader');
 const tempProfile=testMode?fs.mkdtempSync(join(require('node:os').tmpdir(),'marcialreader-qa-')):null;
 app.setPath('userData', tempProfile||join(app.getPath('appData'), 'MarcialReader-Development'));
-protocol.registerSchemesAsPrivileged([{scheme:'marcialreader',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}}]);
+protocol.registerSchemesAsPrivileged([{scheme:'marcialreader',privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true}},{scheme:'marcialreader-print',privileges:{standard:true,secure:true,supportFetchAPI:true}}]);
 const dir = resolve(__dirname,'../../dist');
 let win;
 let ses;
 let store;
 let pdfService;
+let printEvidence=null;
 const requestedAssets=new Set();
 function localFiles(){
   const files = new Map();
@@ -51,8 +54,29 @@ async function start(){
   ipcMain.handle(CHANNELS.load,handlers.load);
   ipcMain.handle(CHANNELS.save,handlers.save);
   pdfService=createPdfService(dialog,()=>win,store);
+  const notebook=createNotebookService({dialog,getWindow:()=>win,store,getOpenDocuments:pdfService.getOpenDocuments,printPdf:async html=>{
+    // Separate, in-memory, sandboxed print renderer. No network or file access.
+    if(Buffer.byteLength(html)>512*1024)throw Error('Relatório PDF muito grande; restrinja os filtros.');
+    const isolated=session.fromPartition('marcialreader-print');
+    isolated.setPermissionRequestHandler((_wc,_p,cb)=>cb(false));
+    isolated.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!d.url.startsWith('data:text/html,')}));
+    const printer=new BrowserWindow({show:false,webPreferences:{...webPreferences,session:isolated}});
+    printer.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+    printer.webContents.on('will-navigate',e=>e.preventDefault());
+    try{await printer.loadURL('data:text/html,'+encodeURIComponent(html));return await printer.webContents.printToPDF({printBackground:true,pageSize:'A4',preferCSSPageSize:true});}
+    finally{printer.destroy();}
+  }});
+  ipcMain.handle('mr:notebook:list',notebook.list);
+  ipcMain.handle('mr:notebook:export',notebook.export);
+  ipcMain.handle('mr:pdf:save-copy',pdfService.saveAnnotatedCopy);
+  ipcMain.handle('mr:pdf:print',createPrintService({getWindow:()=>win,hasPdf:pdfService.hasPdf,submit:(job,stillOpen)=>printJob({BrowserWindow,session,webPreferences},job,stillOpen,testMode?(pdf,j)=>{printEvidence={pdf,job:j};}:null)}));
   ipcMain.handle('mr:pdf:open',pdfService.open);
   ipcMain.handle('mr:pdf:release',pdfService.release);
+  ipcMain.handle('mr:study:list',pdfService.listStudy);
+  ipcMain.handle('mr:study:add',pdfService.addStudy);
+  ipcMain.handle('mr:study:update',pdfService.updateStudy);
+  ipcMain.handle('mr:documents:drop',pdfService.dropDocuments);
+  ipcMain.handle('mr:study:remove',pdfService.removeStudy);
   ipcMain.handle('mr:documents:open',pdfService.openDocuments);
   ipcMain.handle('mr:epub:load',pdfService.loadEpubState);
   ipcMain.handle('mr:epub:save',pdfService.saveEpubState);
@@ -97,8 +121,8 @@ async function start(){
 async function runSmoke(){
 
   const checks=[];
-  const run=code=>win.webContents.executeJavaScript(code);
-  const check=async(id,fn)=>{try{await fn();checks.push({id,status:'PASS'});}catch(e){checks.push({id,status:'FAIL',detail:String(e.message).slice(0,200)});}};
+  const run=async code=>{try{return await win.webContents.executeJavaScript(code);}catch(e){console.error("SMOKE_JS_FAILED",code);throw e;}};
+  const check=async(id,fn)=>{try{await fn();checks.push({id,status:'PASS'});console.log('SMOKE PASS '+id);}catch(e){checks.push({id,status:'FAIL',detail:String(e.message).slice(0,200)});console.error('SMOKE FAIL '+id,e.message);}};
   await check('janela_e_react',async()=>{
     assert.equal(win.webContents.getURL(),ORIGIN);
     for(let i=0;i<50;i++){
@@ -106,13 +130,13 @@ async function runSmoke(){
       await new Promise(ok=>setTimeout(ok,100));
     }
     assert.equal(await run("document.querySelector('h1')?.textContent"),'MarcialReader');
-    assert.equal(await run("document.querySelector('[data-testid=stage]')?.textContent"),'Interface principal 0.1.0');
+    assert.equal(await run("document.querySelector('[data-testid=stage]')?.textContent"),'Interface principal 0.2.0');
   });
   await check('motores_nao_carregados_no_inicio',async()=>{
-    assert.ok(![...requestedAssets].some(n=>/assets\/(?:pdf-module-|epub-module-|pdf\.worker)/.test(n)));
+    assert.ok(![...requestedAssets].some(n=>/assets\/(?:pdf-module-|pdf-engine-|pdf-export-|epub-module-|pdf\.worker)/.test(n)));
   });
   await check('renderer_isolado_api_minima',async()=>{
-    assert.equal(await run("typeof require==='undefined' && typeof process==='undefined' && Object.keys(window.marcialReader).sort().join(',')==='loadEpubState,loadPreferences,openDocuments,openPdf,releasePdf,saveEpubState,savePreferences'"),true);
+    assert.equal(await run("typeof require==='undefined' && typeof process==='undefined' && Object.keys(window.marcialReader).sort().join(',')==='addStudy,exportNotebook,listNotebook,listStudy,loadEpubState,loadPreferences,openDocuments,openDroppedDocuments,openPdf,printPdf,releasePdf,removeStudy,saveAnnotatedCopy,saveEpubState,savePreferences,updateStudy'"),true);
     for(const k of ['contextIsolation','sandbox','nodeIntegration','webSecurity','webviewTag'])assert.equal(win.webContents.getLastWebPreferences()[k],webPreferences[k],k);
   });
   await check('arquivos_restritos',async()=>{
@@ -404,12 +428,681 @@ async function runSmoke(){
     await expect("("+bookText+").includes('Capítulo 2')",true);await expect("document.querySelector('[data-testid=epub-font]').value",'18');
     await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);
   });
+  // Real Chromium text selection, geometry and storage in the isolated QA DB.
+  await check('marca_texto_pdf_local_e_geometria',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA]});
+    await click('quick-open');await expect(present('pdf-paper'),true);
+    await expect("document.querySelector('[data-testid=pdf-paper]').dataset.ready",'true');
+    await expect("document.querySelectorAll('[data-testid=pdf-text] span').length>0",true);
+    const pick="(()=>{const e=Array.from(document.querySelectorAll('[data-testid=pdf-text] span')).find(s=>s.textContent.trim().length>5);if(!e)return '';const r=document.createRange();r.selectNodeContents(e);const s=getSelection();s.removeAllRanges();s.addRange(r);return s.toString().trim();})()";
+    const quote=await run(pick);assert.ok(quote.length>5);
+    await click('study-highlight');await expect(present('study-list'),true);
+    await expect("document.querySelector('.study-jump span')?.textContent",quote);
+    await expect("document.querySelectorAll('.study-overlay [data-type=highlight]').length>0",true);
+    const bounds=await run("Array.from(document.querySelectorAll('.study-overlay span')).map(e=>[e.style.left,e.style.top,e.style.width,e.style.height])");
+    await click('pdf-zoom-in');await expect("document.querySelector('[data-testid=pdf-zoom]').textContent",'110%');
+    await expect("document.querySelector('[data-testid=pdf-paper]').dataset.ready",'true');
+    await expect("document.querySelectorAll('.study-overlay span').length>0",true);
+    assert.deepEqual(await run("Array.from(document.querySelectorAll('.study-overlay span')).map(e=>[e.style.left,e.style.top,e.style.width,e.style.height])"),bounds);
+    await click('pdf-next');await expect("document.querySelector('[data-testid=pdf-page]').value",'2');
+    await expect("document.querySelector('[data-testid=pdf-paper]').dataset.ready",'true');
+    await expect("document.querySelectorAll('.study-overlay span').length",0);
+    await selectValue('study-color','green');
+    assert.ok((await run(pick)).length>5);await click('study-underline');
+    await expect("document.querySelectorAll('.study-overlay [data-type=underline][data-color=green]').length>0",true);
+    await expect("document.querySelectorAll('[data-testid=study-jump]').length",2);
+    await run("document.querySelectorAll('[data-testid=study-jump]')[0].click()");
+    await expect("document.querySelector('[data-testid=pdf-page]').value",'1');
+    await expect("document.querySelectorAll('.study-overlay [data-type=highlight]').length>0",true);
+  });
+  await check('marcações_persistencia_exclusao_e_isolamento',async()=>{
+    const source=fs.readFileSync(fixtureA);
+    await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA,fixtureB]});
+    await click('quick-open');await expect("document.querySelectorAll('.tab-pair').length",2);
+    await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (0)');
+    await selectTab('estudo_A.pdf');await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (2)');
+    await click('study-toggle');await expect(present('study-list'),true);
+    await expect("document.querySelectorAll('.study-overlay [data-type=highlight]').length>0",true);
+    await click('toggle-panel');await expect(present('study-list'),false);
+    await click('toggle-panel');await expect(present('study-list'),true);
+    await click('toggle-toolbar');await expect(present('study-tools'),false);
+    await click('toggle-toolbar');await expect(present('study-tools'),true);
+    await run("document.querySelectorAll('[data-testid=study-remove]')[0].click()");
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (1)');
+    await expect("document.querySelectorAll('.study-overlay span').length",0);
+    await run("document.querySelectorAll('[data-testid=study-remove]')[0].click()");
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (0)');
+    assert.deepEqual(fs.readFileSync(fixtureA),source);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");
+    await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  await check('drop_falso_e_caminho_arbitrario_bloqueados',async()=>{
+    const res=await run("window.marcialReader.openDroppedDocuments(1, ['C:/segredo.pdf'])");assert.equal(res.ok,false);
+    await run("(()=>{const dt=new DataTransfer();dt.items.add(new File(['%PDF-1.4'],'fake.pdf'));window.dispatchEvent(new DragEvent('drop',{dataTransfer:dt,bubbles:true,cancelable:true}));})()");
+    await expect("document.querySelectorAll('.tab-pair').length",0);
+    await expect("document.querySelector('.open-notice')?.textContent.includes('Arraste arquivos reais')",true);
+  });
+  await check('drop_misto_via_evento_nativo_chromium',async()=>{
+    const debuggerApi=win.webContents.debugger;
+    debuggerApi.attach('1.3');
+    try{
+      const data={items:[],files:[fixtureA,epub3],dragOperationsMask:1};
+      const send=type=>debuggerApi.sendCommand('Input.dispatchDragEvent',{type,x:500,y:320,data});
+      await send('dragEnter');await send('dragOver');await expect(present('drop-overlay'),true);
+      await send('drop');await expect(present('drop-overlay'),false);
+      await expect("document.querySelectorAll('.tab-pair').length",2);
+      await expect(present('epub-reader'),true);
+    }finally{debuggerApi.detach();}
+    await selectTab('estudo_A.pdf');await expect(present('pdf-paper'),true);
+    await expect("document.querySelector('[data-testid=pdf-paper]').dataset.ready",'true');
+  });
+  await check('ferramentas_ativas_tachado_e_desenhos',async()=>{
+    await click('study-strikeout');
+    await expect("document.querySelector('[data-testid=study-strikeout]').getAttribute('aria-pressed')",'true');
+    const pick="(()=>{const e=Array.from(document.querySelectorAll('[data-testid=pdf-text] span')).find(s=>s.textContent.trim().length>5);const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,button:0}));})()";
+    await run(pick);await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (1)');
+    await run(pick);await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (2)');
+    await expect("document.querySelector('[data-testid=study-strikeout]').getAttribute('aria-pressed')",'true');
+    for(const [index,type] of ['freehand','arrow','rectangle','ellipse'].entries()){
+      await click('study-'+type);await expect(present('study-draw-surface'),true);
+      await run("(()=>{const e=document.querySelector('[data-testid=study-draw-surface]'),r=e.getBoundingClientRect();for(const [type,x,y] of [['pointerdown',.3,.25],['pointermove',.4,.28],['pointermove',.45,.34],['pointerup',.5,.4]])e.dispatchEvent(new PointerEvent(type,{bubbles:true,button:0,pointerId:1,clientX:r.left+x*r.width,clientY:r.top+y*r.height}));})()");
+      await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações ('+(index+3)+')');
+      await expect("!!document.querySelector('.study-overlay [data-type="+type+"]')",true);
+    }
+    await click('study-note');
+    await run("(()=>{const e=document.querySelector('[data-testid=study-draw-surface]'),r=e.getBoundingClientRect();e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:2,clientX:r.left+.4*r.width,clientY:r.top+.6*r.height}));})()");
+    await expect(present('study-note-editor'),true);
+    await run("(()=>{const t=document.querySelector('[data-testid=study-note-text]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,'Nota de revisão');t.dispatchEvent(new Event('input',{bubbles:true}));})()");
+    await click('study-note-save');await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (7)');
+    await expect("!!document.querySelector('.study-overlay [data-type=note]')",true);
+    await click('study-select');await expect(present('study-draw-surface'),false);
+    await click('study-arrow');await click('toggle-toolbar');await expect(present('study-draw-surface'),false);
+    await click('toggle-toolbar');await expect("document.querySelector('[data-testid=study-select]').getAttribute('aria-pressed')",'true');
+  });
+  await check('graficos_notas_reabertura_zoom_e_edicao',async()=>{
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");
+    await expect("document.querySelectorAll('.tab-pair').length",0);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA]});
+    await click('quick-open');await expect(present('study-tools'),true);
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (7)');
+    await click('study-toggle');await expect(present('study-list'),true);
+    await expect("document.querySelector('.study-list').textContent.includes('Nota de revisão')",true);
+    await click('pdf-zoom-in');await expect("document.querySelector('[data-testid=pdf-paper]').dataset.ready",'true');
+    await expect("document.querySelectorAll('.study-overlay [data-mark-id]').length>=7",true);
+    await run("Array.from(document.querySelectorAll('.study-item')).find(e=>e.textContent.includes('Nota de revisão')).querySelector('[data-testid=study-edit]').click()");
+    await run("(()=>{const t=document.querySelector('[data-testid=study-edit-note]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,'Nota atualizada');t.dispatchEvent(new Event('input',{bubbles:true}));})()");
+    await click('study-edit-save');await expect("document.querySelector('.study-list').textContent.includes('Nota atualizada')",true);
+    assert.equal(fs.readFileSync(fixtureA).toString('base64'),hashes[0]);
+    await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  await check('mr022a_painel_visivel_com_meu_espaco_recolhido',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA]});
+    // Reproduz a preferência da janela do usuário: Meu Espaço recolhido.
+    if(await run(present('space-panel')))await click('toggle-panel');
+    await expect(present('space-panel'),false);
+    await click('quick-open');await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (7)');
+    await expect(present('study-list'),false);
+    await click('study-toggle');await expect(present('study-list'),true);
+    await expect(present('space-panel'),false);
+    await expect("document.querySelector('[data-testid=study-toggle]').getAttribute('aria-expanded')",'true');
+    assert.equal(await run("(()=>{const r=document.querySelector('[data-testid=study-list]').getBoundingClientRect();return r.width>150&&r.left>=0&&r.right<=innerWidth&&r.height>100})()"),true);
+    await click('study-toggle');await expect(present('study-list'),false);
+    await click('study-toggle');await expect(present('study-list'),true);
+    await click('toggle-toolbar');await expect(present('study-toggle-compact'),true);
+    await click('study-toggle-compact');await expect(present('study-list'),false);
+    await click('study-toggle-compact');await expect(present('study-list'),true);
+    await click('toggle-toolbar');await expect(present('study-toggle'),true);
+  });
+  await check('mr022a_edita_nota_etiqueta_e_comentario_no_trecho',async()=>{
+    const item=type=>"document.querySelector('.study-item[data-study-type="+type+"]')";
+    const input=(id,value)=>run("(()=>{const t=document.querySelector('[data-testid="+id+"]');const proto=t.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(t,"+JSON.stringify(value)+");t.dispatchEvent(new Event('input',{bubbles:true}));})()");
+    await run(item('note')+".querySelector('[data-testid=study-edit]').click()");await expect(present('study-edit-note'),true);
+    await input('study-edit-note','Comentário atualizado com acentuação');
+    await input('study-edit-tag','Revisão');
+    await selectValue('study-edit-color','purple');
+    await click('study-edit-save');
+    await expect(item('note')+".textContent.includes('Comentário atualizado com acentuação')",true);
+    await expect(item('note')+".textContent.includes('Etiqueta: Revisão')",true);
+    await expect(item('note')+".textContent.includes('Roxo')",true);
+    await run(item('strikeout')+".querySelector('[data-testid=study-edit]').click()");await expect(present('study-edit-note'),true);
+    await input('study-edit-note','Comentário associado ao trecho');
+    await input('study-edit-tag','Estudo');
+    await click('study-edit-save');
+    await expect(item('strikeout')+".textContent.includes('Comentário associado ao trecho')",true);
+    await expect(item('strikeout')+".textContent.includes('Etiqueta: Estudo')",true);
+    // Reabrir confirma persistência dos dados editados.
+    await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);
+    await click('quick-open');await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (7)');
+    await click('study-toggle');await expect(present('study-list'),true);
+    await expect(item('note')+".textContent.includes('Etiqueta: Revisão')",true);
+    await expect(item('strikeout')+".textContent.includes('Comentário associado ao trecho')",true);
+  });
+  await check('mr022a_navega_entre_paginas_foco_e_exclusao_individual',async()=>{
+    await click('pdf-next');await expect("document.querySelector('[data-testid=pdf-page]').value",'2');
+    await expect("document.querySelector('[data-testid=pdf-paper]').dataset.renderPage",'2');
+    const pick="(()=>{const e=Array.from(document.querySelectorAll('[data-testid=pdf-text] span')).find(s=>s.textContent.trim().length>5);const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);})()";
+    await run(pick);await click('study-highlight');
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (8)');
+    const arrow="document.querySelector('.study-item[data-study-type=arrow]')";
+    const target=await run(arrow+".dataset.studyId");
+    await run(arrow+".querySelector('[data-testid=study-jump]').click()");
+    await expect("document.querySelector('[data-testid=pdf-paper]').dataset.renderPage",'1');
+    await expect(present('study-focus'),true);
+    await expect(arrow+".dataset.selected",'true');
+    await run("document.querySelector('.study-item[data-study-type=highlight]').querySelector('[data-testid=study-jump]').click()");
+    await expect("document.querySelector('[data-testid=pdf-paper]').dataset.renderPage",'2');
+    await expect(present('study-focus'),true);
+    await run(arrow+".querySelector('[data-testid=study-remove]').click()");
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (7)');
+    await expect("Array.from(document.querySelectorAll('[data-study-id]')).some(e=>e.dataset.studyId==="+JSON.stringify(target)+")",false);
+    await expect("!!document.querySelector('.study-item[data-study-type=note]')",true);
+    assert.equal(fs.readFileSync(fixtureA).toString('base64'),hashes[0]);
+    await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);
+    await click('toggle-panel');await expect(present('space-panel'),true);
+  });
+  const originalSave=dialog.showSaveDialog;
+  await check('caderno_global_filtros_pdfs_fechados',async()=>{
+    await click('quick-notebook');await expect(present('notebook'),true);
+    await expect("document.querySelector('[data-testid=notebook-count]')?.textContent",'7 de 7 marcações');
+    await expect("document.querySelectorAll('[data-testid=notebook-go]:disabled').length",7);
+    await selectValue('notebook-tag','Estudo');await expect("document.querySelector('[data-testid=notebook-count]')?.textContent",'1 de 7 marcações');
+    await selectValue('notebook-color','yellow');await expect("document.querySelector('[data-testid=notebook-count]')?.textContent",'1 de 7 marcações');
+    await selectValue('notebook-group','tag');await expect("document.querySelector('.notebook-group h2')?.textContent",'Estudo (1)');
+    await run("(()=>{const t=document.querySelector('[data-testid=notebook-query]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(t,'comentario associado');t.dispatchEvent(new Event('input',{bubbles:true}));})()");
+    await expect("document.querySelector('[data-testid=notebook-count]')?.textContent",'1 de 7 marcações');
+  });
+  await check('caderno_exporta_txt_md_docx_pdf_sem_sobrescrita',async()=>{
+    for(const format of ['txt','md','docx','pdf']){
+      const output=join(tempProfile,'caderno.'+format);
+      dialog.showSaveDialog=async()=>({canceled:false,filePath:output});
+      await selectValue('notebook-format',format);await click('notebook-export');
+      await expect("document.querySelector('[data-testid=notebook-status]')?.textContent",'1 marcações exportadas: caderno.'+format);
+      const bytes=fs.readFileSync(output);assert.ok(bytes.length>100);
+      if(format==='txt'||format==='md')assert.match(bytes.toString(),/Comentário associado ao trecho/);
+      if(format==='docx')assert.equal(bytes.readUInt32LE(0),0x04034b50);
+      if(format==='pdf')assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
+      await click('notebook-export');await expect("document.querySelector('[data-testid=notebook-status]')?.textContent.includes('Arquivo já existe')",true);
+      assert.deepEqual(fs.readFileSync(output),bytes);
+    }
+    dialog.showSaveDialog=async()=>({canceled:true});await click('notebook-export');
+    await expect("document.querySelector('[data-testid=notebook-status]')?.textContent",'Exportação cancelada.');
+    await click('notebook-close');await expect(present('notebook'),false);
+  });
+  await check('caderno_navegacao_para_marcacao_aberta',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA]});
+    await click('quick-open');await expect(present('pdf-paper'),true);
+    await click('export-marks');await expect(present('notebook'),true);
+    await expect("document.querySelector('[data-testid=notebook-count]')?.textContent",'7 de 7 marcações');
+    await expect("document.querySelectorAll('[data-testid=notebook-go]:disabled').length",0);
+    await run("Array.from(document.querySelectorAll('[data-testid=notebook-row]')).find(e=>e.textContent.includes('Página 2')).querySelector('[data-testid=notebook-go]').click()");
+    await expect(present('notebook'),false);await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.renderPage",'2');await expect(present('study-focus'),true);
+  });
+  await check('salvar_pdf_anotado_copia_reabre_e_preserva_original',async()=>{
+    const output=join(tempProfile,'estudo_anotado.pdf');
+    // Complement the remaining highlight, strikeout, pencil, ellipse, rectangle and note with underline and arrow.
+    const pick="(()=>{const e=Array.from(document.querySelectorAll('[data-testid=pdf-text] span')).find(s=>s.textContent.trim().length>5);const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);})()";
+    await run(pick);await click('study-underline');await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (8)');
+    await click('study-arrow');await expect(present('study-draw-surface'),true);
+    await run("(()=>{const e=document.querySelector('[data-testid=study-draw-surface]'),r=e.getBoundingClientRect();for(const [type,x,y] of [['pointerdown',.3,.25],['pointermove',.4,.3],['pointerup',.5,.4]])e.dispatchEvent(new PointerEvent(type,{bubbles:true,button:0,pointerId:1,clientX:r.left+x*r.width,clientY:r.top+y*r.height}));})()");
+    await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (9)');
+    dialog.showSaveDialog=async()=>({canceled:false,filePath:output});
+    await click('save-pdf-copy');
+    await expect("document.querySelector('.open-notice')?.textContent.includes('Cópia PDF anotada salva')",true);
+    const bytes=fs.readFileSync(output),original=fs.readFileSync(fixtureA);
+    assert.ok(bytes.length>original.length);assert.deepEqual(bytes.subarray(0,original.length),original);
+    assert.equal(original.toString('base64'),hashes[0]);
+    dialog.showSaveDialog=async()=>({canceled:false,filePath:fixtureA});await click('save-pdf-copy');await expect("document.querySelector('.open-notice')?.textContent.includes('já existe')",true);
+    assert.deepEqual(fs.readFileSync(fixtureA),original);
+    // Reopen using the actual reader, verifying embedded appearance (local study DB is still empty for the new revision).
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[output]});
+    await click('quick-open');await expect("document.querySelectorAll('.tab-pair').length",2);
+    await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (0)');
+    await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.ready",'true');
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");
+    await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  await check('salvar_pdf_protegido_bloqueado',async()=>{
+    const protectedPdf=join(__dirname,'../../resources/fixtures/estudo_protegido.pdf'),source=fs.readFileSync(protectedPdf);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[protectedPdf]});
+    await click('quick-open');await expect(present('pdf-paper'),true);
+    await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.ready",'true');
+    const pick="(()=>{const e=Array.from(document.querySelectorAll('[data-testid=pdf-text] span')).find(s=>s.textContent.trim().length>5);const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);})()";
+    await run(pick);await click('study-highlight');await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (1)');
+    let called=false;dialog.showSaveDialog=async()=>{called=true;return {canceled:true};};
+    await click('save-pdf-copy');await expect("document.querySelector('.open-notice')?.textContent.includes('protegido')",true);
+    assert.equal(called,false);assert.deepEqual(fs.readFileSync(protectedPdf),source);
+    await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  dialog.showSaveDialog=originalSave;
+  const scanFixture=join(__dirname,'../../resources/fixtures/estudo_rotacao.pdf');
+  const scanBytes=fs.readFileSync(scanFixture);
+  const paperExpr="document.querySelector('[data-testid=pdf-paper]')";
+  const angle=async(offset,effective=offset)=>{await expect("("+paperExpr+"?.dataset.ready==='true'&&"+paperExpr+"?.dataset.viewRotation==='"+offset+"'&&"+paperExpr+"?.dataset.rotation==='"+effective+"')",true);};
+  const dims="(()=>{const c=document.querySelector('[data-testid=pdf-paper] canvas');return c.width+'x'+c.height;})()";
+  const corner="(()=>{const c=document.querySelector('[data-testid=pdf-paper] canvas'),d=c.getContext('2d').getImageData(20,20,1,1).data;return Array.from(d).slice(0,3).join(',');})()";
+  await check('rotacao_pdf_digitalizado_quatro_angulos_pixels',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[scanFixture]});
+    await click('quick-open');await angle(0);await expect(dims,'400x600');
+    await expect(corner,'32,64,224');
+    await expect("document.querySelector('[data-testid=pdf-status]').textContent.includes('Sem texto extraível')",true);
+    await click('pdf-rotate-left');await angle(270);await expect(dims,'600x400');await expect(corner,'224,32,32');
+    await click('pdf-rotate-left');await angle(180);await expect(dims,'400x600');await expect(corner,'32,176,32');
+    await click('pdf-rotate-left');await angle(90);await expect(dims,'600x400');await expect(corner,'224,192,32');
+    await click('pdf-rotate-right');await angle(180);
+    await click('pdf-rotate-reset');await angle(0);await expect(dims,'400x600');
+    assert.deepEqual(fs.readFileSync(scanFixture),scanBytes);
+  });
+  await check('rotacao_intrinseca_abas_zoom_paineis',async()=>{
+    await click('pdf-next');await expect(paperExpr+"?.dataset.renderPage",'2');await angle(0,90);await expect(dims,'600x400');
+    await click('pdf-rotate-left');await angle(270,0);await expect(dims,'400x600');
+    await click('pdf-zoom-in');await expect(dims,'440x660');
+    await click('pdf-dark');await expect(paperExpr+"?.dataset.dark",'true');
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA]});
+    await click('quick-open');await angle(0);
+    await selectTab('estudo_rotacao.pdf');await angle(270,0);await expect(paperExpr+"?.dataset.renderPage",'2');await expect(dims,'440x660');await expect(paperExpr+"?.dataset.dark",'true');
+    await key('F7');await key('F8');await expect(present('upper-bars'),false);await expect(present('pdf-rotate-left'),true);
+    await click('pdf-rotate-right');await angle(0,90);await expect(dims,'660x440');
+    await key('F8');await key('F7');await expect(present('upper-bars'),true);
+    await selectTab('estudo_A.pdf');await angle(0);
+    await click('pdf-rotate-reset');await angle(0);
+    assert.deepEqual(fs.readFileSync(scanFixture),scanBytes);
+  });
+  await check('rotacao_texto_marcacoes_geometria_e_original',async()=>{
+    // Select actual text and annotate while rotated; selection canonical geometry is restored at 0°.
+    await click('pdf-rotate-right');await angle(90);
+    const textBox="(()=>{const p=document.querySelector('[data-testid=pdf-paper]').getBoundingClientRect(),e=Array.from(document.querySelectorAll('[data-testid=pdf-text] span')).find(s=>s.textContent.trim().length>5),r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();getSelection().removeAllRanges();getSelection().addRange(r);return [(b.left-p.left)/p.width,(b.top-p.top)/p.height,b.width/p.width,b.height/p.height];})()";
+    const rotatedBox=await run(textBox);assert.ok(rotatedBox.every(Number.isFinite));assert.ok(rotatedBox[0]>=0&&rotatedBox[1]>=0&&rotatedBox[0]+rotatedBox[2]<=1.01&&rotatedBox[1]+rotatedBox[3]<=1.01);
+    const count=await run("Number(document.querySelector('[data-testid=study-toggle]').textContent.match(/[0-9]+/)[0])");
+    await click('study-underline');await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações ('+(count+1)+')');
+    const lastId=await run("Array.from(document.querySelectorAll('.study-item[data-study-type=underline]')).find(e=>e.textContent.includes('p. 1'))?.dataset.studyId");
+    // StudyList may be collapsed via F7; use rendered DOM overlay instead if needed.
+    const mark=lastId||await run("Array.from(document.querySelectorAll('.study-overlay [data-type=underline]')).at(-1)?.dataset.markId");
+    assert.ok(mark);
+    const marker="document.querySelector('.study-overlay [data-mark-id="+JSON.stringify(mark)+"]')";
+    await expect("!!"+marker,true);
+    const info="(()=>{const e="+marker+";return ['left','top','width','height'].map(k=>parseFloat(e.style[k])/100);})()";
+    const before=await run(info);
+    await expect("("+marker+"&&getComputedStyle("+marker+").borderLeftWidth)",'2px');
+    await click('pdf-rotate-reset');await angle(0);await expect("!!"+marker,true);
+    const after=await run(info);
+    const near=(a,b)=>assert.ok(Math.abs(a-b)<.015,JSON.stringify({a,b,before,after}));
+    near(before[0],1-after[1]-after[3]);near(before[1],after[0]);near(before[2],after[3]);near(before[3],after[2]);
+    await expect("("+marker+"&&getComputedStyle("+marker+").borderBottomWidth)",'2px');
+    const zeroBox=await run(textBox);
+    for(let i=0;i<4;i++)near(after[i],zeroBox[i]);
+    await click('pdf-rotate-left');await angle(270);await expect("("+marker+"&&getComputedStyle("+marker+").borderRightWidth)",'2px');
+    await click('pdf-rotate-left');await angle(180);await expect("("+marker+"&&getComputedStyle("+marker+").borderTopWidth)",'2px');
+    await click('pdf-rotate-reset');await angle(0);
+    assert.equal(fs.readFileSync(fixtureA).toString('base64'),hashes[0]);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  const thumbsFixture=join(__dirname,'../../resources/fixtures/estudo_miniaturas.pdf'),thumbsOriginal=fs.readFileSync(thumbsFixture);
+  const fitReady=mode=>"("+paperExpr+"?.dataset.ready==='true'&&"+paperExpr+"?.dataset.fit==='"+mode+"')";
+  const pageFits="(()=>{const p=document.querySelector('[data-testid=pdf-paper]'),v=document.querySelector('.pdf-scroll'),s=getComputedStyle(v);return p.clientWidth<=v.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)+1&&p.clientHeight<=v.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom)+1;})()";
+  const widthFits="(()=>{const p=document.querySelector('[data-testid=pdf-paper]'),v=document.querySelector('.pdf-scroll'),s=getComputedStyle(v);const w=v.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);return p.clientWidth<=w&&p.clientWidth>=w-6;})()";
+  await check('ajustes_automaticos_largura_pagina_rotacao',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[scanFixture]});await click('quick-open');await angle(0);
+    await selectValue('pdf-fit','width');await expect(fitReady('width'),true);await expect(widthFits,true);
+    await selectValue('pdf-fit','page');await expect(fitReady('page'),true);await expect(pageFits,true);
+    await click('pdf-rotate-left');await angle(270);await expect(pageFits,true);
+    await click('pdf-next');await expect(paperExpr+"?.dataset.renderPage",'2');await angle(270,0);await expect(pageFits,true);
+    await click('pdf-rotate-reset');await angle(0,90);await expect(pageFits,true);
+    await click('pdf-actual-size');await expect(fitReady('manual'),true);await expect("document.querySelector('[data-testid=pdf-zoom]').textContent",'100%');await expect(dims,'600x400');
+    await selectValue('pdf-fit','width');await expect(fitReady('width'),true);await expect(widthFits,true);
+    await click('pdf-zoom-out');await expect(fitReady('manual'),true);await expect("document.querySelector('[data-testid=pdf-fit]').value",'manual');
+    await selectValue('pdf-fit','page');await expect(fitReady('page'),true);
+    await run("document.querySelector('.pdf-scroll').dispatchEvent(new WheelEvent('wheel',{ctrlKey:true,deltaY:-100,bubbles:true,cancelable:true}))");await expect(fitReady('manual'),true);
+    assert.deepEqual(fs.readFileSync(scanFixture),scanBytes);
+  });
+  await check('ajuste_responde_a_paineis_e_abas_independentes',async()=>{
+    await selectValue('pdf-fit','width');await expect(fitReady('width'),true);await expect(widthFits,true);
+    const before=await run(dims);
+    await click('pdf-thumbnails');await expect(present('pdf-thumb-panel'),true);await expect(widthFits,true);
+    const after=await run(dims);assert.notEqual(after,before);
+    await click('pdf-thumb-close');await expect(present('pdf-thumb-panel'),false);await expect(widthFits,true);await expect(dims,before);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[thumbsFixture]});await click('quick-open');await expect(fitReady('manual'),true);
+    await expect("document.querySelector('[data-testid=pdf-fit]').value",'manual');
+    await selectTab('estudo_rotacao.pdf');await expect(fitReady('width'),true);await expect(widthFits,true);
+    await selectTab('estudo_miniaturas.pdf');await expect(fitReady('manual'),true);
+  });
+  await check('miniaturas_limitadas_navegacao_e_paineis',async()=>{
+    await click('pdf-thumbnails');await expect(present('pdf-thumb-panel'),true);
+    await expect("document.querySelectorAll('canvas[data-thumb]').length",20);
+    await expect("document.querySelector('canvas[data-thumb=\"1\"]').dataset.ready",'true');
+    await expect("document.querySelector('[data-testid=pdf-thumb-1]').getAttribute('aria-current')",'page');
+    await click('pdf-thumb-next');await expect("document.querySelector('[data-testid=pdf-thumb-range]').textContent",'21–40 / 45');
+    await click('pdf-thumb-25');await expect(paperExpr+"?.dataset.renderPage",'25');
+    await expect("document.querySelector('[data-testid=pdf-thumb-25]').getAttribute('aria-current')",'page');
+    await click('pdf-thumb-next');await expect("document.querySelectorAll('canvas[data-thumb]').length",5);
+    await click('pdf-thumb-45');await expect(paperExpr+"?.dataset.renderPage",'45');
+    await expect("document.querySelector('canvas[data-thumb=\"45\"]').dataset.ready",'true');
+    await click('pdf-rotate-right');await angle(90);await expect("document.querySelector('canvas[data-thumb=\"45\"]').dataset.ready",'true');
+    await expect("(()=>{const c=document.querySelector('canvas[data-thumb=\"45\"]');return c.width>c.height;})()",true);
+    await key('F7');await expect(present('pdf-thumb-panel'),false);await key('F7');await expect(present('pdf-thumb-panel'),true);
+    await key('F8');await expect(present('upper-bars'),false);await click('pdf-thumb-close');await expect(present('pdf-thumb-panel'),false);
+    await click('pdf-thumbnails');await expect(present('pdf-thumb-panel'),true);await key('F8');
+    await click('pdf-toc');await expect(present('pdf-thumb-panel'),false);await expect(present('pdf-outline'),true);
+    await click('pdf-toc');await expect(present('pdf-outline'),false);
+    assert.deepEqual(fs.readFileSync(thumbsFixture),thumbsOriginal);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  const setPage=async n=>{await run("(()=>{const e=document.querySelector('[data-testid=pdf-page]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+JSON.stringify(String(n))+");e.dispatchEvent(new Event('input',{bubbles:true}));})()");await run("document.querySelector('[data-testid=pdf-page]').form.requestSubmit()");};
+  const activePage=async n=>{await expect("document.querySelector('[data-testid=pdf-page]')?.value",String(n));await expect("("+paperExpr+"?.dataset.renderPage==='"+n+"'&&"+paperExpr+"?.dataset.ready==='true')",true);};
+  const surfaceReady=n=>"document.querySelector('.pdf-paper[data-page=\""+n+"\"]')?.dataset.ready==='true'";
+  await check('rolagem_continua_virtual_navegacao_e_limite',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[thumbsFixture]});await click('quick-open');await activePage(1);
+    await selectValue('pdf-layout','continuous');await expect(present('pdf-continuous'),true);await expect(surfaceReady(1),true);await expect(surfaceReady(2),true);
+    await expect("document.querySelectorAll('.pdf-continuous canvas').length<=8",true);
+    await run("(()=>{const v=document.querySelector('[data-testid=pdf-scroll]'),r=document.querySelector('[data-virtual-page=\"2\"]');v.scrollTop=r.offsetTop+20;})()");
+    await activePage(2);
+    await setPage(25);await activePage(25);await expect("document.querySelectorAll('.pdf-continuous canvas').length<=8",true);
+    await click('pdf-next');await activePage(26);await click('pdf-prev');await activePage(25);
+    await setPage(45);await activePage(45);await expect("document.querySelector('[data-testid=pdf-next]').disabled",true);
+    await setPage(1);await activePage(1);
+    await selectValue('pdf-fit','page');await expect(fitReady('page'),true);
+    await click('pdf-rotate-right');await angle(90);await expect(pageFits,true);
+    await click('pdf-rotate-reset');await angle(0);
+    await click('pdf-actual-size');await expect(fitReady('manual'),true);
+    assert.deepEqual(fs.readFileSync(thumbsFixture),thumbsOriginal);
+  });
+  await check('duas_paginas_consecutivas_ultima_impar_e_abas',async()=>{
+    await selectValue('pdf-layout','spread');await expect(present('pdf-spread'),true);await expect(surfaceReady(1),true);await expect(surfaceReady(2),true);
+    await expect("document.querySelectorAll('.pdf-spread canvas').length",2);
+    await selectValue('pdf-fit','page');await expect(fitReady('page'),true);
+    await expect("(()=>{const a=document.querySelector('.pdf-paper[data-page=\"1\"]').getBoundingClientRect(),b=document.querySelector('.pdf-paper[data-page=\"2\"]').getBoundingClientRect(),v=document.querySelector('.pdf-scroll').getBoundingClientRect();return a.right<=b.left&&a.left>=v.left&&b.right<=v.right;})()",true);
+    await click('pdf-next');await activePage(3);await expect(surfaceReady(4),true);
+    await click('pdf-prev');await activePage(1);await expect(surfaceReady(2),true);
+    await setPage(45);await activePage(45);await expect("document.querySelectorAll('.pdf-spread canvas').length",1);await expect("document.querySelector('[data-testid=pdf-next]').disabled",true);
+    await setPage(2);await activePage(2);await expect(surfaceReady(1),true);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[scanFixture]});await click('quick-open');await activePage(1);await expect("document.querySelector('[data-testid=pdf-layout]').value",'single');
+    await selectTab('estudo_miniaturas.pdf');await expect("document.querySelector('[data-testid=pdf-layout]').value",'spread');await activePage(2);
+    await expect(surfaceReady(1),true);await key('F7');await key('F8');await expect(present('pdf-layout'),true);await key('F8');await key('F7');
+  });
+  await check('marcacoes_em_ambas_paginas_sem_trocar_ancora',async()=>{
+    await selectValue('pdf-fit','page');await expect(surfaceReady(1),true);await expect(surfaceReady(2),true);
+    const choose=n=>"(()=>{const e=Array.from(document.querySelector('.pdf-paper[data-page=\""+n+"\"] .textLayer').querySelectorAll('span')).find(s=>s.textContent.trim().length>5);const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);return getSelection().toString();})()";
+    assert.match(await run(choose(2)),/Pagina 2/);
+    await click('study-highlight');await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (1)');
+    await expect("!!document.querySelector('.pdf-paper[data-page=\"2\"] [data-type=highlight]')",true);
+    await expect("!!document.querySelector('.pdf-paper[data-page=\"1\"] [data-type=highlight]')",false);
+    await click('study-select');await expect(surfaceReady(1),true);await expect(surfaceReady(2),true);
+    assert.match(await run(choose(1)),/Pagina 1/);await click('study-underline');await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (2)');
+    await expect("!!document.querySelector('.pdf-paper[data-page=\"1\"] [data-type=underline]')",true);
+    await click('study-arrow');await run("(()=>{const e=document.querySelector('.pdf-paper[data-page=\"2\"] .study-draw-surface'),r=e.getBoundingClientRect();for(const [type,x,y] of [['pointerdown',.2,.4],['pointermove',.4,.5],['pointerup',.6,.6]])e.dispatchEvent(new PointerEvent(type,{bubbles:true,button:0,pointerId:1,clientX:r.left+x*r.width,clientY:r.top+y*r.height}));})()");
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (3)');
+    await expect("!!document.querySelector('.pdf-paper[data-page=\"2\"] [data-type=arrow]')",true);
+    await click('study-note');await run("(()=>{const e=document.querySelector('.pdf-paper[data-page=\"1\"] .study-draw-surface'),r=e.getBoundingClientRect();e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:1,clientX:r.left+.5*r.width,clientY:r.top+.5*r.height}));})()");
+    await expect(present('study-note-editor'),true);
+    await run("(()=>{const t=document.querySelector('[data-testid=study-note-text]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(t,'Nota na primeira página');t.dispatchEvent(new Event('input',{bubbles:true}));})()");
+    await click('study-note-save');await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (4)');
+    await expect("!!document.querySelector('.pdf-paper[data-page=\"1\"] [data-type=note]')",true);
+    await click('study-select');await selectValue('pdf-layout','continuous');await activePage(1);await expect("!!document.querySelector('.pdf-paper[data-page=\"1\"] [data-type=note]')",true);
+    await setPage(25);await activePage(25);assert.match(await run(choose(25)),/Pagina 25/);await click('study-highlight');await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (5)');
+    await click('study-select');await expect("!!document.querySelector('.pdf-paper[data-page=\"25\"] [data-type=highlight]')",true);
+    await click('export-marks');await expect(present('notebook'),true);
+    await expect("Array.from(document.querySelectorAll('[data-testid=notebook-row]')).some(e=>e.textContent.includes('Página 2 · estudo_miniaturas.pdf')&&!e.querySelector('[data-testid=notebook-go]').disabled)",true);
+    await run("Array.from(document.querySelectorAll('[data-testid=notebook-row]')).find(e=>e.textContent.includes('Página 2 · estudo_miniaturas.pdf')&&!e.querySelector('[data-testid=notebook-go]').disabled).querySelector('[data-testid=notebook-go]').click()");
+    await expect(present('notebook'),false);await activePage(2);await expect("!!document.querySelector('.pdf-paper[data-page=\"2\"] [data-type=arrow]')",true);
+    await setPage(1);await activePage(1);await expect("!!document.querySelector('.pdf-paper[data-page=\"1\"] [data-type=underline]')",true);
+    await selectValue('pdf-layout','single');await activePage(1);await expect("!!document.querySelector('.pdf-paper[data-page=\"1\"] [data-type=underline]')",true);
+    await click('pdf-next');await activePage(2);await expect("!!document.querySelector('.pdf-paper[data-page=\"2\"] [data-type=highlight]')",true);
+    assert.deepEqual(fs.readFileSync(thumbsFixture),thumbsOriginal);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  const searchFixture=join(__dirname,'../../resources/fixtures/estudo_busca.pdf');
+  const searchOriginal=fs.readFileSync(searchFixture);
+  const setSearch=async(q)=>run("(()=>{const e=document.querySelector('[data-testid=search-query]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+JSON.stringify(q)+");e.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  const searchCount=async count=>{await click('search-submit');await expect("document.querySelector('[data-testid=search-status]')?.textContent.startsWith('"+count+" ocorrência(s)')",true);};
+  await check('busca_avancada_filtros_e_contagem',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[searchFixture]});await click('quick-open');await activePage(1);
+    if(!await run(present('search-panel')))await click('quick-search');await expect(present('search-panel'),true);
+    await setSearch('ação');await searchCount(5);
+    await click('search-case');await click('search-whole');await searchCount(2);
+    await click('search-case');await click('search-accents');await setSearch('acao');await searchCount(5);
+    await click('search-whole');await searchCount(7);
+    await click('search-accents');await setSearch('a.b');await searchCount(1);
+    await setSearch('inexistente-exemplo');await searchCount(0);
+    await expect(present('search-hit-0'),false);
+  });
+  await check('busca_destaque_exato_rotacao_e_modos',async()=>{
+    await setSearch('termo comum');await searchCount(2);
+    await click('search-hit-0');await activePage(1);
+    await expect("document.querySelectorAll('.pdf-paper[data-page=\"1\"] .pdf-search-marker.active').length>=2",true);
+    await expect("document.querySelector('[data-testid=search-position]').textContent",'1 / 2');
+    await click('pdf-rotate-right');await angle(90);
+    await expect("document.querySelectorAll('.pdf-paper[data-page=\"1\"] .pdf-search-marker.active').length>=2",true);
+    await click('pdf-rotate-reset');await angle(0);
+    await selectValue('pdf-layout','spread');await expect(surfaceReady(2),true);
+    await expect("!!document.querySelector('.pdf-paper[data-page=\"2\"] .pdf-search-marker')",true);
+    await click('search-next');await activePage(2);
+    await expect("!!document.querySelector('.pdf-paper[data-page=\"2\"] .pdf-search-marker.active')",true);
+    await expect("document.querySelector('[data-testid=search-position]').textContent",'2 / 2');
+    await selectValue('pdf-layout','continuous');await activePage(2);
+    await click('search-prev');await activePage(1);
+    await expect("!!document.querySelector('.pdf-paper[data-page=\"1\"] .pdf-search-marker.active')",true);
+    await click('quick-search');await expect(present('search-panel'),false);
+    await expect("document.querySelectorAll('.pdf-search-marker').length",0);
+    assert.deepEqual(fs.readFileSync(searchFixture),searchOriginal);
+  });
+  await check('busca_avancada_navega_entre_documentos_e_limpa_escopo',async()=>{
+    await selectValue('pdf-layout','single');await activePage(1);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA,fixtureB]});await click('quick-open');
+    await expect("document.querySelectorAll('.tab-pair').length",3);await click('quick-search');await expect(present('search-panel'),true);
+    await setSearch('termo comum');await searchCount(4);
+    await click('search-hit-0');await expect("document.querySelector('.tab-pair.active .tab').textContent",'estudo_busca.pdf');
+    await click('search-next');await activePage(2);
+    await click('search-next');await expect("document.querySelector('.tab-pair.active .tab').textContent",'estudo_A.pdf');await activePage(2);
+    await click('search-next');await expect("document.querySelector('.tab-pair.active .tab').textContent",'estudo_B.pdf');await activePage(1);
+    await expect("document.querySelector('[data-testid=search-position]').textContent",'4 / 4');
+    await expect("document.querySelector('[data-testid=search-next]').disabled",true);
+    await click('search-prev');await expect("document.querySelector('.tab-pair.active .tab').textContent",'estudo_A.pdf');
+    await selectValue('search-scope','current');await searchCount(1);
+    await expect(present('search-hit-1'),false);
+    await selectTab('estudo_B.pdf');await expect("document.querySelectorAll('.pdf-search-marker').length",0);
+    await click('quick-search');await expect(present('search-panel'),false);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+    assert.deepEqual([fixtureA,fixtureB].map(p=>fs.readFileSync(p).toString('base64')),hashes);
+  });
+  await check('mr033_escape_fecha_busca_sem_alterar_marcacoes_e_pagina',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[searchFixture]});await click('quick-open');await activePage(1);
+    await setPage(2);await activePage(2);
+    await click('study-highlight');await expect("document.querySelector('[data-testid=study-highlight]').getAttribute('aria-pressed')",'true');
+    const count=await run("document.querySelector('[data-testid=study-toggle]').textContent");
+    await run("window.dispatchEvent(new KeyboardEvent('keydown',{key:'f',ctrlKey:true,bubbles:true,cancelable:true}))");
+    await expect(present('search-panel'),true);await expect("document.activeElement.dataset.testid",'search-query');
+    await setSearch('ação');await searchCount(5);
+    await expect("!!document.querySelector('.pdf-search-marker')",true);
+    await run("document.querySelector('[data-testid=search-query]').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+    await expect(present('search-panel'),false);await expect("document.querySelectorAll('.pdf-search-marker').length",0);await activePage(2);
+    await expect("document.activeElement.dataset.testid",'pdf-scroll');
+    await expect("document.querySelector('[data-testid=study-highlight]').getAttribute('aria-pressed')",'true');
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",count);
+    await key('Escape',true);await expect("document.querySelector('[data-testid=study-highlight]').getAttribute('aria-pressed')",'true');
+    await key('Escape');await expect("document.querySelector('[data-testid=study-select]').getAttribute('aria-pressed')",'true');
+    assert.deepEqual(fs.readFileSync(searchFixture),searchOriginal);
+  });
+  await check('mr033_escape_prioridade_menu_e_barras_recolhidas',async()=>{
+    await click('quick-search');await expect(present('search-panel'),true);
+    await run("document.querySelector('.tab-pair .tab').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))");
+    await expect(present('context-menu'),true);await key('Escape');await expect(present('context-menu'),false);await expect(present('search-panel'),true);
+    await run("document.querySelector('[data-testid=pdf-scroll]').focus()");
+    await key('F7');await key('F8');await expect(present('upper-bars'),false);await expect(present('space-panel'),false);
+    await key('Escape');await expect(present('search-panel'),false);await expect("document.activeElement.dataset.testid",'pdf-scroll');await activePage(2);
+    await key('F8');await key('F7');await expect(present('upper-bars'),true);await expect(present('space-panel'),true);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  const printBlockedFixture=join(__dirname,'../../resources/fixtures/estudo_impressao_bloqueada.pdf');
+  const printBlockedOriginal=fs.readFileSync(printBlockedFixture);
+  const printShortcut=async()=>run("window.dispatchEvent(new KeyboardEvent('keydown',{key:'p',ctrlKey:true,bubbles:true,cancelable:true}))");
+  const setRange=async value=>run("(()=>{const e=document.querySelector('[data-testid=print-range]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  const printReady=async()=>{await expect(present('print-preview'),true);await expect("document.querySelector('[data-testid=print-submit]').disabled",false);};
+  await check('impressao_dialogo_previa_intervalos_e_cancelamento',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[searchFixture]});await click('quick-open');await activePage(1);
+    await setPage(2);await activePage(2);await printShortcut();await expect(present('print-dialog'),true);await printReady();
+    await expect("document.querySelector('[data-testid=print-count]').textContent",'Página 1 de 2 · PDF 1');
+    await click('print-preview-next');await expect("document.querySelector('[data-testid=print-count]').textContent",'Página 2 de 2 · PDF 2');
+    await click('print-current');await expect("document.querySelector('[data-testid=print-count]').textContent",'Página 1 de 1 · PDF 2');await printReady();
+    await click('print-custom');await setRange('1-3');await expect(present('print-range-error'),true);await expect("document.querySelector('[data-testid=print-submit]').disabled",true);
+    await setRange('2, 1-2');await expect("document.querySelector('[data-testid=print-count]').textContent",'Página 1 de 2 · PDF 1');await printReady();
+    await selectValue('print-paper','Letter');await selectValue('print-orientation','landscape');await printReady();
+    await key('Escape');await expect(present('print-dialog'),false);await activePage(2);assert.equal(printEvidence,null);
+    await key('F7');await key('F8');await expect(present('upper-bars'),false);await click('quick-print');await printReady();
+    await click('print-cancel');await expect(present('print-dialog'),false);await key('F8');await key('F7');
+  });
+  await check('impressao_prova_pdf_dois_lotes_e_orientacao',async()=>{
+    await click('quick-print');await printReady();await selectValue('print-orientation','landscape');await selectValue('print-paper','Letter');await printReady();await click('print-submit');
+    await expect(present('print-dialog'),false);assert.ok(printEvidence);
+    const {pdf,job}=printEvidence;assert.equal(job.pages.length,2);assert.equal(job.paper,'Letter');assert.equal(job.orientation,'landscape');assert.equal(pdf.subarray(0,5).toString(),'%PDF-');
+    const raw=pdf.toString('latin1');assert.match(raw,/\/Count\s+2\b/);assert.match(raw,/\/MediaBox\s*\[0 0 792 612\]/);
+    await printShortcut();await printReady();await click('print-current');await printReady();await click('print-submit');await expect(present('print-dialog'),false);
+    assert.equal(printEvidence.job.pages.length,1);assert.match(printEvidence.pdf.toString('latin1'),/\/Count\s+1\b/);
+    const box=/\/MediaBox\s*\[0 0 ([\d.]+) ([\d.]+)\]/.exec(printEvidence.pdf.toString('latin1'));assert.ok(box&&Math.abs(Number(box[1])-595)<3&&Math.abs(Number(box[2])-842)<3,box?.[0]);
+    assert.deepEqual(fs.readFileSync(searchFixture),searchOriginal);await activePage(2);
+  });
+  await check('impressao_marcacoes_opcionais_e_pdf_bloqueado',async()=>{
+    await setPage(1);await activePage(1);
+    await run("(()=>{const e=Array.from(document.querySelector('[data-testid=pdf-text]').querySelectorAll('span')).find(s=>s.textContent.includes('Ação'));const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);})()");
+    await click('study-highlight');await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (1)');await click('study-select');
+    await printShortcut();await printReady();await click('print-current');await printReady();await click('print-submit');await expect(present('print-dialog'),false);
+    const original=Buffer.from(printEvidence.job.pages[0]);
+    await printShortcut();await printReady();await click('print-current');await printReady();await click('print-marks');await printReady();
+    await click('print-submit');await expect(present('print-dialog'),false);
+    assert.notDeepEqual(printEvidence.job.pages[0],original);assert.deepEqual(fs.readFileSync(searchFixture),searchOriginal);
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (1)');
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[printBlockedFixture]});await click('quick-open');await expect("document.querySelector('.tab-pair.active .tab')?.textContent",'estudo_impressao_bloqueada.pdf');await activePage(1);await click('quick-print');await expect(present('print-blocked'),true);await expect("document.querySelector('[data-testid=print-submit]').disabled",true);
+    await click('print-cancel');await expect(present('print-dialog'),false);assert.deepEqual(fs.readFileSync(printBlockedFixture),printBlockedOriginal);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+    assert.equal((await run("marcialReader.printPdf('invalid',{paper:'A4',orientation:'portrait',pages:[]})")).ok,false);
+  });
+  const freeTextItem="document.querySelector('.study-item[data-study-type=freetext]')";
+  const freeTextOverlay="document.querySelector('.study-freetext [data-type=freetext]')";
+  const inputStudy=(id,value)=>run("(()=>{const t=document.querySelector('[data-testid="+id+"]');const proto=t.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(t,"+JSON.stringify(value)+");t.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  await check('mr035_texto_livre_criacao_edicao_zoom_rotacao_e_persistencia',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[searchFixture]});await click('quick-open');await expect("document.querySelector('.tab-pair.active .tab')?.textContent",'estudo_busca.pdf');await activePage(1);
+    await setPage(2);await activePage(2);await click('study-freetext');await selectValue('study-color','red');await selectValue('study-text-size','24');
+    await run("(()=>{const e=document.querySelector('[data-testid=study-draw-surface]'),r=e.getBoundingClientRect();e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:3,clientX:r.left+.2*r.width,clientY:r.top+.4*r.height}));})()");
+    await expect(present('study-note-editor'),true);await inputStudy('study-note-text','Ação de revisão\nSegunda linha');await click('study-note-save');
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (2)');
+    await expect(freeTextOverlay+".querySelector('text').textContent",'Ação de revisãoSegunda linha');
+    await expect(freeTextOverlay+".dataset.color",'red');await expect(freeTextOverlay+".querySelector('text').getAttribute('font-size')",'24');
+    await key('Escape');await expect("document.querySelector('[data-testid=study-select]').getAttribute('aria-pressed')",'true');
+    await click('pdf-zoom-in');await expect(freeTextOverlay+"!==null",true);await click('pdf-rotate-right');await angle(90);await expect(freeTextOverlay+"!==null",true);await click('pdf-rotate-reset');await angle(0);
+    await run(freeTextItem+".querySelector('[data-testid=study-edit]').click()");await expect(present('study-edit-text'),true);
+    await inputStudy('study-edit-text','Correção de ação\nSegunda linha');await inputStudy('study-edit-note','Nota associada');await inputStudy('study-edit-tag','Texto livre');await selectValue('study-edit-color','blue');await selectValue('study-edit-size','18');await click('study-edit-save');
+    await expect(freeTextOverlay+".querySelector('text').textContent",'Correção de açãoSegunda linha');await expect(freeTextOverlay+".dataset.color",'blue');await expect(freeTextOverlay+".querySelector('text').getAttribute('font-size')",'18');
+    await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);await click('quick-open');await activePage(1);
+    await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (2)');await setPage(2);await activePage(2);await expect(freeTextOverlay+".querySelector('text').textContent",'Correção de açãoSegunda linha');
+  });
+  await check('mr035_texto_livre_caderno_e_copia_pdf_nativa',async()=>{
+    await click('export-marks');await expect(present('notebook'),true);await selectValue('notebook-type','freetext');await inputStudy('notebook-query','correcao de acao');await expect("document.querySelectorAll('[data-testid=notebook-row]').length",1);
+    await expect("document.querySelector('[data-testid=notebook-row]').textContent.includes('Nota associada')",true);await click('notebook-go');await expect(present('notebook'),false);await activePage(2);
+    const output=join(tempProfile,'texto_livre_copia.pdf');dialog.showSaveDialog=async()=>({canceled:false,filePath:output});await click('save-pdf-copy');
+    await expect("document.querySelector('.open-notice')?.textContent.includes('Cópia PDF anotada salva')",true);
+    const bytes=fs.readFileSync(output);assert.deepEqual(bytes.subarray(0,searchOriginal.length),searchOriginal);assert.match(bytes.toString('latin1'),/\/Subtype\s*\/FreeText/);assert.deepEqual(fs.readFileSync(searchFixture),searchOriginal);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[output]});await click('quick-open');await expect("document.querySelector('.tab-pair.active .tab')?.textContent",'texto_livre_copia.pdf');await activePage(1);await setPage(2);await activePage(2);await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (0)');
+    await run("document.querySelector('.tab-pair.active .close-tab').click()");await expect("document.querySelector('.tab-pair.active .tab')?.textContent",'estudo_busca.pdf');await activePage(2);
+  });
+  await check('mr035_texto_livre_impressao_opcional_e_exclusao',async()=>{
+    await printShortcut();await printReady();await click('print-current');await printReady();await click('print-submit');await expect(present('print-dialog'),false);
+    const original=Buffer.from(printEvidence.job.pages[0]);
+    await printShortcut();await printReady();await click('print-current');await printReady();await click('print-marks');await printReady();await click('print-submit');await expect(present('print-dialog'),false);
+    assert.notDeepEqual(printEvidence.job.pages[0],original);assert.deepEqual(fs.readFileSync(searchFixture),searchOriginal);
+    if(!await run(present('study-list')))await click('study-toggle');
+    await run(freeTextItem+".querySelector('[data-testid=study-remove]').click()");await expect("document.querySelector('[data-testid=study-toggle]').textContent",'Marcações (1)');await expect(freeTextOverlay+"===null",true);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  const a11yKey=(k,options={})=>run("(()=>{const e=new KeyboardEvent('keydown',"+JSON.stringify({key:k,bubbles:true,cancelable:true,...options})+");(document.activeElement||window).dispatchEvent(e);return e.defaultPrevented;})()");
+  const focused="document.activeElement?.dataset.testid";
+  const focusTest=id=>run("document.querySelector('[data-testid="+id+"]')?.focus()");
+  const zone="document.activeElement?.closest('[data-focus-zone]')?.dataset.focusZone";
+  await check('f205b_ajuda_teclado_modal_e_retorno_foco',async()=>{
+    await focusTest('quick-help');assert.equal(await a11yKey('F1'),true);
+    await expect(present('keyboard-help'),true);await expect(focused,'help-close');
+    await expect("document.querySelector('[data-testid=keyboard-help]').open",true);
+    await a11yKey('F8');await expect(present('upper-bars'),true);
+    await a11yKey('F6');await expect(focused,'help-close');
+    await a11yKey('Tab',{ctrlKey:true});await expect(focused,'help-close');
+    await run("document.querySelector('[data-testid=home-tab]').focus()");await expect(focused,'help-close');
+    await a11yKey('Escape');await expect(present('keyboard-help'),false);await expect(focused,'quick-help');
+  });
+  await check('f205b_regioes_f6_foco_visivel_e_paineis',async()=>{
+    await focusTest('home-tab');await expect(zone,'abas');await a11yKey('F6');await expect(zone,'controles rápidos');
+    await a11yKey('F6');await expect(zone,'meu espaço');await a11yKey('F6',{shiftKey:true});await expect(zone,'controles rápidos');
+    await a11yKey('F6',{shiftKey:true});await expect(zone,'abas');await a11yKey('F6',{shiftKey:true});await expect(zone,'ferramentas');
+    await a11yKey('F8');await expect(present('upper-bars'),false);await expect(focused,'toggle-toolbar');
+    await a11yKey('F6');await expect(zone,'meu espaço');await a11yKey('F7');await expect(present('space-panel'),false);await expect(focused,'toggle-panel');
+    await a11yKey('F7');await a11yKey('F8');await expect(present('upper-bars'),true);await expect(present('space-panel'),true);
+    // Headless smoke hides the native window. Emulate document focus only inside this test.
+    const dbg=win.webContents.debugger;dbg.attach('1.3');
+    try{
+      await dbg.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:true});
+      await focusTest('quick-help');await expect(focused,'quick-help');
+      assert.ok(await run("(()=>{const e=document.activeElement,s=getComputedStyle(e);return document.hasFocus()&&e.matches(':focus')&&parseFloat(s.outlineWidth)>=3&&s.outlineStyle==='solid';})()"));
+      await dbg.sendCommand('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
+      await dbg.sendCommand('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
+      await expect(focused,'toggle-panel');
+      await dbg.sendCommand('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',modifiers:8,windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
+      await dbg.sendCommand('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',modifiers:8,windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});
+      await expect(focused,'quick-help');
+    }finally{await dbg.sendCommand('Emulation.setFocusEmulationEnabled',{enabled:false});dbg.detach();}
+  });
+  await check('f205b_abas_ctrl_tab_menu_contextual_e_pagina_pdf',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[searchFixture,fixtureA]});await click('quick-open');await expect("document.querySelectorAll('.tab-pair').length",2);await expect("document.querySelector('.tab-pair.active .tab')?.textContent",'estudo_A.pdf');await activePage(1);
+    await a11yKey('Tab',{ctrlKey:true});await expect("document.querySelector('[data-testid=home-tab]').getAttribute('aria-pressed')",'true');await expect(focused,'home-tab');
+    await a11yKey('Tab',{ctrlKey:true});await expect("document.querySelector('.tab-pair.active .tab')?.textContent",'estudo_busca.pdf');await activePage(1);
+    await a11yKey('Tab',{ctrlKey:true,shiftKey:true});await expect(focused,'home-tab');
+    await a11yKey('Tab',{ctrlKey:true});await activePage(1);await expect("document.activeElement.classList.contains('tab')",true);
+    await a11yKey('F10',{shiftKey:true});await expect(present('context-menu'),true);
+    await a11yKey('ArrowDown');await expect("document.activeElement.textContent",'Fechar outras abas');
+    await a11yKey('Escape');await expect(present('context-menu'),false);await expect("document.activeElement.classList.contains('tab')",true);
+    await focusTest('pdf-scroll');await a11yKey('PageDown');await activePage(2);await a11yKey('Home');await activePage(1);await a11yKey('End');await activePage(2);await a11yKey('PageUp');await activePage(1);
+    await focusTest('pdf-page');await a11yKey('End');await activePage(1);
+    assert.deepEqual(fs.readFileSync(searchFixture),searchOriginal);
+  });
+  await check('f205b_nomes_acessiveis_e_texto_extraivel_ax',async()=>{
+    const dbg=win.webContents.debugger;dbg.attach('1.3');
+    try{
+      await dbg.sendCommand('Accessibility.enable');const {nodes}=await dbg.sendCommand('Accessibility.getFullAXTree');
+      const names=nodes.filter(n=>!n.ignored).map(n=>n.name?.value).filter(Boolean);
+      for(const label of ['Próxima página','Reduzir zoom','Aumentar zoom','Inserir texto livre','Ajuda de teclado (F1)','Leitura PDF, página 1 de 2'])assert.ok(names.includes(label),label);
+      assert.ok(nodes.some(n=>!n.ignored&&n.role?.value==='StaticText'&&String(n.name?.value).includes('Ação')), 'Texto PDF na árvore de acessibilidade');
+    }finally{dbg.detach();}
+    await click('quick-notebook');await expect(present('notebook'),true);await expect(focused,'notebook-query');await click('notebook-close');await expect(focused,'quick-notebook');
+    await click('quick-print');await expect(present('print-dialog'),true);await a11yKey('F1');await expect(present('keyboard-help'),false);await key('Escape');await expect(present('print-dialog'),false);await expect(focused,'pdf-scroll');
+  });
+  await check('f205b_epub_teclas_na_leitura_sem_interferir_nos_controles',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[epub3]});await click('quick-open');await expect(present('epub-reader'),true);
+    await click('epub-toc-1');await expect("("+idx+").startsWith('Seção: 1/')",true);await expect("Number(("+idx+").split('/')[1])>1",true);
+    await focusTest('epub-viewport');await a11yKey('ArrowDown');await expect("("+idx+").startsWith('Seção: 2/')",true);
+    await focusTest('epub-font');assert.equal(await a11yKey('ArrowUp'),false);await expect("("+idx+").startsWith('Seção: 2/')",true);
+    await focusTest('quick-help');await a11yKey('F1');await expect(present('keyboard-help'),true);await a11yKey('ArrowUp');await a11yKey('Escape');await expect("("+idx+").startsWith('Seção: 2/')",true);
+    await focusTest('epub-viewport');await a11yKey('ArrowUp');await expect("("+idx+").startsWith('Seção: 1/')",true);
+  });
+  await check('f205b_janela_menor_ampliacao_150_200_e_temas',async()=>{
+    const saved=win.getBounds(),factor=win.webContents.getZoomFactor();
+    try{
+      await selectTab('estudo_busca.pdf');await activePage(1);
+      win.setSize(900,600);
+      for(const zoom of [1,1.5,2]){
+        win.webContents.setZoomFactor(zoom);await new Promise(ok=>setTimeout(ok,200));
+        await expect("(()=>{const a=document.querySelector('.app'),b=a.getBoundingClientRect();return b.width<=innerWidth+1&&b.height<=innerHeight+1;})()",true);
+        await focusTest('toggle-toolbar');await expect(focused,'toggle-toolbar');
+        await a11yKey('F8');await expect(present('upper-bars'),false);await a11yKey('F7');await expect(present('space-panel'),false);
+        await expect("document.querySelector('[data-testid=pdf-scroll]').clientHeight>50",true);
+        await a11yKey('F1');await expect(present('keyboard-help'),true);await expect("document.querySelector('[data-testid=keyboard-help]').getBoundingClientRect().width<=innerWidth+1",true);await a11yKey('Escape');
+        await a11yKey('F7');await a11yKey('F8');await expect(present('upper-bars'),true);
+      }
+      await click('theme');await expect("document.documentElement.dataset.theme",'dark');await click('theme');await expect("document.documentElement.dataset.theme",'light');
+    }finally{win.webContents.setZoomFactor(factor);win.setBounds(saved);}
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
   await check('motores_carregados_sob_demanda',async()=>{
     for(const name of ['pdf-module-','epub-module-','pdf.worker'])assert.ok([...requestedAssets].some(n=>n.startsWith('assets/'+name)),name);
   });
   dialog.showOpenDialog=originalDialog;
   const approved=checks.every(c=>c.status==='PASS');
-  console.log(JSON.stringify({version:'F1-05B',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
+  console.log(JSON.stringify({version:'F2-05B',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
   store.close();store=null;app.exit(approved?0:1);
 }
 if(!testMode&&!app.requestSingleInstanceLock()){app.quit();}else app.whenReady().then(start).catch(e=>{console.error('Falha na fundação:',e.message);app.exit(1);});

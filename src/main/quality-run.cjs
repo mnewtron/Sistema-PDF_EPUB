@@ -1,13 +1,15 @@
 'use strict';
 const {join}=require('node:path'),{createHash}=require('node:crypto'),fs=require('node:fs'),os=require('node:os'),assert=require('node:assert/strict');
-const {metricRow,memorySummary,median,percentile95,threshold,round}=require('./quality-model.cjs');
+const {metricRow,memorySummary,median,percentile95,threshold,round,completeMedian,memoryDelta,baselineCycleValues}=require('./quality-model.cjs');
 const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
 function digest(p){return createHash('sha256').update(fs.readFileSync(p)).digest('hex');}
 async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requestedAssets}){
  const root=join(__dirname,'../..'),bench=join(root,'resources/quality'),fixtures=join(root,'resources/fixtures');
  const pdfs=[100,500,1000].map(n=>join(bench,'benchmark_'+n+'.pdf'));
  const files=[...pdfs,join(fixtures,'MarcialReader_teste_epub2.epub'),join(bench,'benchmark_livro.epub')];
- const report={version:'F1-05B',date:new Date().toISOString(),quick,startupOnly,complete:false,platform:process.platform,arch:process.arch,osRelease:os.release(),processor:os.cpus()[0]?.model??null,logicalCpus:os.cpus().length,ramMiB:round(os.totalmem()/1048576),runtime:{electron:process.versions.electron,node:process.versions.node,chromium:process.versions.chrome,sqlite:store.version()},method:{startup:'From first main-module timestamp to React shell ready; excludes distributor/OS process launch.',opening:'From scripted click through native service with simulated chooser to canvas and selectable text ready; warm process/file cache uncontrolled.',memory:'Three samples per stage; aggregate Electron working set and private bytes if supplied, may double-count shared pages. Samples are not absolute peaks.',cycles:quick?1:5,openingCount:quick?4:20,settleSeconds:quick?1:5,finalRestSeconds:quick?2:30},fixtures:files.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),memory:[],openings:[],cycles:[],checks:[],error:null};
+ const extra=[join(fixtures,'estudo_rotacao.pdf'),join(fixtures,'MarcialReader_teste_epub3.epub')];
+ const compatFiles=[pdfs[0],pdfs[1],extra[0],files[3],extra[1]];
+ const report={version:'F2-05C',date:new Date().toISOString(),quick,startupOnly,complete:false,platform:process.platform,arch:process.arch,osRelease:os.release(),processor:os.cpus()[0]?.model??null,logicalCpus:os.cpus().length,ramMiB:round(os.totalmem()/1048576),runtime:{electron:process.versions.electron,node:process.versions.node,chromium:process.versions.chrome,sqlite:store.version()},method:{startup:'From first main-module timestamp to React shell ready; excludes distributor/OS process launch.',opening:'From scripted click through native service with simulated chooser to canvas and selectable text ready; warm process/file cache uncontrolled.',memory:'Three samples per stage; aggregate Electron working set and private bytes if supplied, may double-count shared pages. Samples are not absolute peaks.',cycles:quick?1:5,openingCount:quick?4:20,settleSeconds:quick?1:5,finalRestSeconds:quick?2:30},fixtures:files.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),compatibilityFixtures:compatFiles.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),study:{steps:[],complete:false},memory:[],openings:[],cycles:[],checks:[],error:null};
  const run=code=>win.webContents.executeJavaScript(code);
  async function expect(code,expected,ms=30000){
   const end=Date.now()+ms;while(Date.now()<end){if(await run(code)===expected)return;await sleep(25);}
@@ -38,14 +40,103 @@ async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requ
   await expect("!document.querySelector('[role=status].open-notice')",true);
   return round(performance.now()-start);
  }
- async function select(p){
+ async function select(p,scan=false){
   await run("Array.from(document.querySelectorAll('.tab-pair .tab')).find(e=>e.textContent==="+JSON.stringify(base(p))+")?.click()");
-  await expect(active,base(p));await expect(p.endsWith('.pdf')?readyPdf:readyEpub,true);
+  await expect(active,base(p));await expect(scan?"document.querySelector('[data-testid=pdf-paper]')?.dataset.ready==='true'":p.endsWith('.pdf')?readyPdf:readyEpub,true);
  }
- const original=dialog.showOpenDialog;
+ const original=dialog.showOpenDialog,originalSave=dialog.showSaveDialog;
+ async function selectValue(id,value){
+  await run("(()=>{const e=document.querySelector('[data-testid="+id+"]');e.value="+JSON.stringify(value)+";e.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await expect("document.querySelector('[data-testid="+id+"]')?.value",value);
+ }
+ async function inputValue(id,value){
+  await run("(()=>{const e=document.querySelector('[data-testid="+id+"]');const proto=e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));})()");
+ }
+ async function page(n){await inputValue('pdf-page',String(n));await run("document.querySelector('[data-testid=pdf-page]').form.requestSubmit()");await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.renderPage",String(n));await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.ready",'true');}
+ async function studyStep(id,fn){
+  const start=performance.now();
+  try{const details=await fn();report.study.steps.push({id,pass:true,ms:round(performance.now()-start),...(details??{})});progress('estudo '+id+' OK');}
+  catch(e){report.study.steps.push({id,pass:false,ms:round(performance.now()-start),error:String(e.message).slice(0,200)});throw e;}
+ }
+ async function study(){
+  // Extra workload follows baseline final rest, so SAD measures remain comparable.
+  await studyStep('mixed_compatibility',async()=>{
+   await open(compatFiles);await expect(count,5);
+   for(const p of compatFiles){
+    await select(p,p===extra[0]);
+    if(p===extra[0]){
+     await expect("document.querySelector('[data-testid=pdf-status]')?.textContent.includes('Sem texto extraível')",true);
+     await click('pdf-rotate-right');await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.viewRotation",'90');
+     await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.ready",'true');await click('pdf-rotate-reset');
+    }else if(p.endsWith('.epub')){
+     const section=await run("document.querySelector('[data-testid=epub-section]')?.textContent");
+     const before=await run("document.querySelector('[data-testid=epub-global]')?.textContent");
+     await click('epub-next');await expect("document.querySelector('[data-testid=epub-section]')?.textContent!=="+JSON.stringify(section)+"||document.querySelector('[data-testid=epub-global]')?.textContent!=="+JSON.stringify(before),true);
+    }
+   }
+   return {documents:compatFiles.map(base),scannedPdf:true,epub2:true,epub3:true};
+  });
+  await memory('study_five_open');
+  await studyStep('search_600_text_pages_plus_scan',async()=>{
+   await select(pdfs[0]);await click('quick-search');await expect(present('search-panel'),true);
+   await inputValue('search-query','MARCADOR FINAL DE TESTE');const t=performance.now();await click('search-submit');
+   await expect("document.querySelector('[data-testid=search-status]')?.textContent.startsWith('2 ocorrência(s)')",true,45000);
+   const status=await run("document.querySelector('[data-testid=search-status]').textContent");
+   assert.match(status,/602 examinada/);assert.ok(!/parciais|não puderam/.test(status),status);
+   await click('search-hit-0');await expect(active,base(pdfs[0]));await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.renderPage",'100');await expect("!!document.querySelector('.pdf-search-marker.active')",true);
+   await click('search-next');await expect(active,base(pdfs[1]));await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.renderPage",'500');await expect("!!document.querySelector('.pdf-search-marker.active')",true);
+   await click('quick-search');await expect(present('search-panel'),false);
+   return {searchAndNavigationMs:round(performance.now()-t),occurrences:2,pagesExamined:602};
+  });
+  await studyStep('layout_and_annotations',async()=>{
+   await select(pdfs[0]);await page(1);await selectValue('pdf-layout','spread');
+   await expect("document.querySelector('.pdf-paper[data-page=\"2\"]')?.dataset.ready",'true');
+   await selectValue('pdf-layout','continuous');await page(50);
+   await selectValue('pdf-layout','single');await page(1);
+   const selected=await run("(()=>{const e=Array.from(document.querySelectorAll('[data-testid=pdf-text] span')).find(s=>s.textContent.trim().length>5);const r=document.createRange();r.selectNodeContents(e);getSelection().removeAllRanges();getSelection().addRange(r);return getSelection().toString();})()");
+   assert.ok(selected.length>5);await click('study-highlight');await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (1)');await click('study-select');
+   await click('study-freetext');await expect(present('study-draw-surface'),true);
+   await run("(()=>{const e=document.querySelector('[data-testid=study-draw-surface]'),r=e.getBoundingClientRect();e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,button:0,pointerId:3,clientX:r.left+.2*r.width,clientY:r.top+.4*r.height}));})()");
+   await expect(present('study-note-editor'),true);await inputValue('study-note-text','Ação de qualidade: texto sintético');await click('study-note-save');
+   await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (2)');await click('study-select');
+   await click('pdf-rotate-right');await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.viewRotation",'90');await expect("!!document.querySelector('.study-overlay [data-type=freetext]')",true);await click('pdf-rotate-reset');
+   return {marks:2,modes:['single','spread','continuous']};
+  });
+  await memory('study_after_search_marks');
+  const copy=join(app.getPath('userData'),'qualidade_copia.pdf');
+  await studyStep('annotated_copy',async()=>{
+   dialog.showSaveDialog=async()=>({canceled:false,filePath:copy});await click('save-pdf-copy');
+   await expect("document.querySelector('.open-notice')?.textContent.includes('Cópia PDF anotada salva')",true);
+   const b=fs.readFileSync(copy),src=fs.readFileSync(pdfs[0]);
+   assert.ok(b.length>src.length);assert.deepEqual(b.subarray(0,src.length),src);assert.match(b.toString('latin1'),/\/Subtype\s*\/FreeText/);
+   return {bytes:b.length,sha256:digest(copy)};
+  });
+  await closeAll();
+  await studyStep('notebook_closed_documents_exports',async()=>{
+   await click('export-marks');await expect(present('notebook'),true);
+   await expect("document.querySelector('[data-testid=notebook-count]')?.textContent",'2 de 2 marcações');
+   await expect("document.querySelectorAll('[data-testid=notebook-go]:disabled').length",2);
+   const outputs=[];
+   for(const format of ['txt','md','docx','pdf']){
+    const output=join(app.getPath('userData'),'qualidade_caderno.'+format);
+    dialog.showSaveDialog=async()=>({canceled:false,filePath:output});await selectValue('notebook-format',format);await click('notebook-export');
+    await expect("document.querySelector('[data-testid=notebook-status]')?.textContent",'2 marcações exportadas: qualidade_caderno.'+format);
+    const b=fs.readFileSync(output);assert.ok(b.length>100);
+    if(format==='txt'||format==='md')assert.match(b.toString(),/Ação de qualidade: texto sintético/);
+    if(format==='docx')assert.equal(b.readUInt32LE(0),0x04034b50);
+    if(format==='pdf')assert.equal(b.subarray(0,5).toString(),'%PDF-');
+    outputs.push({format,bytes:b.length,sha256:digest(output)});
+   }
+   await click('notebook-close');await expect(present('notebook'),false);
+   return {outputs};
+  });
+  await studyStep('reopen_copy',async()=>{await open([copy]);await expect("document.querySelector('[data-testid=pdf-pagination]')?.textContent.trim()",'/ 100');await expect("document.querySelector('[data-testid=study-toggle]')?.textContent",'Marcações (0)');await page(100);await expect("document.querySelector('[data-testid=pdf-text]')?.textContent.includes('MARCADOR FINAL DE TESTE')",true);await closeAll();});
+  await sleep(quick?1000:5000);await memory('study_closed');
+  report.study.complete=report.study.steps.length===6&&report.study.steps.every(s=>s.pass);
+ }
  try{
   await expect(present('shell'),true);report.startupMs=round(performance.now()-startTime);progress('startup '+report.startupMs+' ms');
-  const loadedInitially=[...requestedAssets].filter(n=>/assets\/(?:pdf-module-|epub-module-|pdf\.worker)/.test(n));
+  const loadedInitially=[...requestedAssets].filter(n=>/assets\/(?:pdf-module-|pdf-engine-|pdf-export-|epub-module-|pdf\.worker)/.test(n));
   report.checks.push({id:'lazy_engines_startup',pass:loadedInitially.length===0});
   if(startupOnly){report.complete=report.checks.every(c=>c.pass);return report;}
   // Warm-process runs, interleaved corpus sizes, first-page text and actual UI, not only parsing.
@@ -79,15 +170,16 @@ async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requ
    report.cycles.push({cycle,batchMs,visited,closed:true});
   }
   await sleep(quick?2000:30000);await memory('final_rest');
-  report.checks.push({id:'lazy_engines_opened',pass:['pdf-module-','epub-module-','pdf.worker'].every(name=>[...requestedAssets].some(n=>n.startsWith('assets/'+name)))},{id:'sqlite_integrity',pass:store.integrity()},{id:'originals_unchanged',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)},{id:'five_tabs_repeated',pass:report.cycles.length===(quick?1:5)});
+  await study();
+  report.checks.push({id:'lazy_engines_opened',pass:['pdf-module-','epub-module-','pdf.worker'].every(name=>[...requestedAssets].some(n=>n.startsWith('assets/'+name)))},{id:'sqlite_integrity',pass:store.integrity()},{id:'originals_unchanged',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)},{id:'five_tabs_repeated',pass:report.cycles.length===(quick?1:5)},{id:'study_workload',pass:report.study.complete},{id:'compatibility_originals_unchanged',pass:compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)});
   report.complete=report.checks.every(c=>c.pass);
- }catch(e){report.error=String(e.message).slice(0,240);}
- finally{dialog.showOpenDialog=original;}
+ }catch(e){report.error=String(e.message).slice(0,240);report.checks.push({id:'sqlite_integrity_after_error',pass:store.integrity()},{id:'originals_unchanged_after_error',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)&&compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)});}
+ finally{dialog.showOpenDialog=original;dialog.showSaveDialog=originalSave;}
  const pdfTimes=report.openings.filter(r=>r.kind==='pdf').map(r=>r.ms);
  const get=stage=>report.memory.find(r=>r.stage===stage)?.median.workingSetMiB??null;
- const five=report.memory.filter(r=>r.stage.endsWith('_five_open')).map(x=>x.median.workingSetMiB);
- const closed=report.memory.filter(r=>r.stage.endsWith('_closed')).map(x=>x.median.workingSetMiB);
- report.summary={pdfMedianMs:median(pdfTimes),pdfP95Ms:percentile95(pdfTimes),pdfCount:pdfTimes.length,emptyMiB:get('empty'),onePdfMiB:get('one_pdf'),fiveTabsMedianMiB:median(five),closedMedianMiB:median(closed),finalRestMiB:get('final_rest'),targets:{startup:threshold(report.startupMs??null,5000),pdfP95:threshold(pdfTimes.length===20?percentile95(pdfTimes):null,3000),empty:threshold(get('empty'),250),onePdf:threshold(get('one_pdf'),500),fiveTabs:threshold(median(five),1000)},note:'Indicative synthetic baseline, not a product acceptance verdict. No cold-cache or full representative corpus.'};
+ const five=baselineCycleValues(report.memory,'open');
+ const closed=baselineCycleValues(report.memory,'closed');
+ report.summary={pdfMedianMs:median(pdfTimes),pdfP95Ms:percentile95(pdfTimes),pdfCount:pdfTimes.length,emptyMiB:get('empty'),onePdfMiB:get('one_pdf'),fiveTabsMedianMiB:completeMedian(five,quick?1:5),closedMedianMiB:median(closed),finalRestMiB:get('final_rest'),retentionMiB:memoryDelta(get('final_rest'),get('empty')),retentionPrivateMiB:memoryDelta(report.memory.find(r=>r.stage==='final_rest')?.median.privateMiB,report.memory.find(r=>r.stage==='empty')?.median.privateMiB),maxFiveTabsStageMedianMiB:five.length&&five.every(Number.isFinite)?Math.max(...five):null,studyFiveMiB:get('study_five_open'),studyAfterMarksMiB:get('study_after_search_marks'),studyClosedMiB:get('study_closed'),targets:{startup:threshold(report.startupMs??null,5000),pdfP95:threshold(pdfTimes.length===20?percentile95(pdfTimes):null,3000),empty:threshold(get('empty'),250),onePdf:threshold(get('one_pdf'),500),fiveTabs:threshold(quick?null:completeMedian(five,5),1000)},note:'Indicative synthetic baseline, not a product acceptance verdict. No cold-cache or full representative corpus.'};
  return report;
 }
 module.exports={runQuality};

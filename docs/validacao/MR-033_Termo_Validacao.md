@@ -1,0 +1,2 @@
+# MR-033 — Reteste Windows
+27/11/2026. Responsável confirmou 13/13 critérios: Ctrl+F, Escape no campo e no PDF, remoção dos destaques, preservação da página, reabertura, F7/F8 recolhidos, retorno ao cursor quando a busca está fechada, marcações permanentes, TypeScript, 99 testes unitários, 60 integrados e build. Sem observações. MR-033 aprovada. F2-04 encerrada; F2-05A inicia impressão. Sem sétimo commit.

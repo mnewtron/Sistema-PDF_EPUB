@@ -1,39 +1,59 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
 import type {Area} from '../../renderer/shell-model';
-import {matches,pageText,snippet,MAX_SEARCH_PAGES,MAX_HITS,type SearchHit} from './search-model';
-export function SearchPanel({areas,active,docs,go,setHighlight,close}:{areas:Area[],active:number,docs:Map<string,PDFDocumentProxy>,go:(id:number,page:number)=>void,setHighlight:(query:string)=>void,close:()=>void}){
- const [query,setQuery]=useState(''),[scope,setScope]=useState<'current'|'all'>('all'),[hits,setHits]=useState<SearchHit[]>([]),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);
- const token=useRef(0),field=useRef<HTMLInputElement>(null);
+import {matches,pageIndex,snippet,occurrenceAt,DEFAULT_SEARCH,queryPattern,MAX_SEARCH_PAGES,MAX_HITS,MAX_PAGE_MATCHES,type SearchOptions,type SearchHighlight,type SearchHit} from './search-model';
+export function SearchPanel({areas,active,docs,go,setHighlight,close}:{areas:Area[],active:number,docs:Map<string,PDFDocumentProxy>,go:(id:number,page:number)=>void,setHighlight:(search:SearchHighlight|null)=>void,close:()=>void}){
+ const [query,setQuery]=useState(''),[scope,setScope]=useState<'current'|'all'>('all'),[options,setOptions]=useState(DEFAULT_SEARCH);
+ const [hits,setHits]=useState<SearchHit[]>([]),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[selected,setSelected]=useState(-1);
+ const token=useRef(0),field=useRef<HTMLInputElement>(null),keys=useRef<string[]>([]),navigation=useRef(0);
+ const partial=useRef<{hits:SearchHit[];checked:number;failed:number;limited:boolean}>({hits:[],checked:0,failed:0,limited:false});
  const identity=areas.filter(a=>a.pdf).map(a=>a.pdf!.key).join(',');
+ const total=hits.reduce((n,h)=>n+h.count,0),current=occurrenceAt(hits,selected);
  useEffect(()=>{field.current?.focus();return()=>{token.current++;};},[]);
- useEffect(()=>{token.current++;setBusy(false);setHits([]);setStatus('');setHighlight('');},[identity]);
- const cancel=()=>{token.current++;setBusy(false);setStatus('Pesquisa interrompida.');};
+ function reset(){token.current++;setBusy(false);setHits([]);setSelected(-1);setStatus('');setHighlight(null);}
+ useEffect(reset,[identity]);
+ function resultStatus(r:typeof partial.current,interrupted=false){
+  const count=r.hits.reduce((n,h)=>n+h.count,0);
+  return count+' ocorrência(s) · '+r.hits.length+' página(s) com resultados · '+r.checked+' examinada(s)'+(interrupted?' · pesquisa interrompida; resultados parciais':r.limited?' · limite atingido; resultados parciais':'')+(r.failed?' · '+r.failed+' não puderam ser lidas':'');
+ }
+ function cancel(){token.current++;const r=partial.current;setHits([...r.hits]);setBusy(false);setStatus(resultStatus(r,true));}
+ function jump(position:number){
+  const o=occurrenceAt(hits,position);if(!o)return;
+  setSelected(position);setHighlight({query:query.trim(),options,keys:keys.current,target:{key:o.hit.key,page:o.hit.page,index:o.index,seq:++navigation.current}});go(o.hit.id,o.hit.page);
+ }
  async function search(){
-  const q=query.trim();if(!q)return;
-  const selected=areas.filter(a=>a.pdf&&(scope==='all'||a.id===active));
-  if(!selected.length){setStatus('Nenhum PDF no escopo selecionado.');return;}
-  const seq=++token.current;setBusy(true);setHits([]);setHighlight(q);setStatus('Pesquisando…');
-  const result:SearchHit[]=[];let checked=0,failed=0,limited=false;const started=Date.now();
-  outer:for(const a of selected){
+  const q=query.trim();if(!queryPattern(q,options))return;
+  const documents=areas.filter(a=>a.pdf&&(scope==='all'||a.id===active));
+  if(!documents.length){reset();setStatus('Nenhum PDF no escopo selecionado.');return;}
+  const seq=++token.current;keys.current=documents.map(a=>a.pdf!.key);setBusy(true);setHits([]);setSelected(-1);setHighlight({query:q,options,keys:keys.current});setStatus('Pesquisando…');
+  const r={hits:[] as SearchHit[],checked:0,failed:0,limited:false};partial.current=r;
+  const started=Date.now();
+  outer:for(const a of documents){
    const d=docs.get(a.pdf!.key);if(!d)continue;
    for(let p=1;p<=d.numPages;p++){
     if(token.current!==seq)return;
-    if(checked>=MAX_SEARCH_PAGES||result.length>=MAX_HITS||Date.now()-started>30000){limited=true;break outer;}
-    checked++;
+    if(r.checked>=MAX_SEARCH_PAGES||r.hits.length>=MAX_HITS||Date.now()-started>30000){r.limited=true;break outer;}
     try{
-     const page=await d.getPage(p);const text=pageText((await page.getTextContent()).items as {str?:string}[]);
+     const page=await d.getPage(p);const indexed=pageIndex((await page.getTextContent()).items as {str?:string;hasEOL?:boolean}[]);
      if(token.current!==seq)return;
-     const indices=matches(text,q);
-     if(indices.length)result.push({id:a.id,title:a.title,page:p,count:indices.length,snippet:snippet(text,indices[0])});
-    }catch{failed++;}
-    if(checked%10===0){setStatus('Pesquisando… '+checked+' páginas');await new Promise(ok=>setTimeout(ok,0));}
+     const found=matches(indexed.text,q,MAX_PAGE_MATCHES+1,options);
+     if(indexed.truncated||found.length>MAX_PAGE_MATCHES)r.limited=true;
+     if(found.length)r.hits.push({id:a.id,key:a.pdf!.key,title:a.title,page:p,count:Math.min(found.length,MAX_PAGE_MATCHES),snippet:snippet(indexed.text,found[0])});
+    }catch{if(token.current!==seq)return;r.failed++;}
+    r.checked++;
+    if(r.checked%10===0){setStatus('Pesquisando… '+r.checked+' páginas');await new Promise(ok=>setTimeout(ok,0));}
    }
   }
-  if(token.current===seq){setHits(result);setBusy(false);setStatus(result.length+' página(s) com resultados · '+checked+' examinada(s)'+(limited?' · limite atingido; resultados parciais':'')+(failed?' · '+failed+' não puderam ser lidas':''));}
+  if(token.current===seq){setHits([...r.hits]);setBusy(false);setStatus(resultStatus(r));}
  }
- return <section className="search-panel" data-testid="search-panel"><div className="search-top"><strong>Pesquisar PDFs</strong><button aria-label="Fechar pesquisa" onClick={close}>×</button></div>
- <form className="search-form" onSubmit={e=>{e.preventDefault();void search();}}><input ref={field} data-testid="search-query" aria-label="Termo de pesquisa" maxLength={120} value={query} onChange={e=>{setQuery(e.target.value);if(busy)cancel();setHits([]);setHighlight('');setStatus('');}} placeholder="Palavra ou expressão"/><select data-testid="search-scope" aria-label="Escopo da busca" value={scope} onChange={e=>{setScope(e.target.value as 'current'|'all');if(busy)cancel();setHits([]);setHighlight('');setStatus('');}}><option value="current">Documento atual</option><option value="all">Todos os PDFs abertos</option></select><button className="primary" data-testid="search-submit" disabled={busy||!query.trim()}>Pesquisar</button>{busy&&<button className="button" type="button" onClick={cancel}>Cancelar</button>}</form>
+ const changeOption=(key:keyof SearchOptions,value:boolean)=>{setOptions(o=>({...o,[key]:value}));reset();};
+ let offset=0;
+ return <section className="search-panel" data-testid="search-panel" data-focus-zone="busca PDF" aria-label="Pesquisar documentos PDF"><div className="search-top"><strong>Pesquisar PDFs</strong><button aria-label="Fechar pesquisa (Esc)" title="Fechar pesquisa (Esc)" onClick={close}>×</button></div>
+ <form className="search-form" onSubmit={e=>{e.preventDefault();void search();}}><input ref={field} data-testid="search-query" data-focus-default="true" aria-label="Termo de pesquisa" maxLength={120} value={query} onChange={e=>{setQuery(e.target.value);reset();}} placeholder="Palavra ou expressão"/><select data-testid="search-scope" aria-label="Escopo da busca" value={scope} onChange={e=>{setScope(e.target.value as 'current'|'all');reset();}}><option value="current">Documento atual</option><option value="all">Todos os PDFs abertos</option></select><button className="primary" data-testid="search-submit" disabled={busy||!queryPattern(query,options)}>Pesquisar</button>{busy&&<button className="button" type="button" data-testid="search-cancel" onClick={cancel}>Cancelar</button>}</form>
+ <div className="search-options" role="group" aria-label="Opções da pesquisa">
+ {([['caseSensitive','Diferenciar maiúsculas e minúsculas','search-case'],['wholeWord','Palavras inteiras','search-whole'],['ignoreAccents','Ignorar acentos','search-accents']] as const).map(([key,label,id])=><label key={key}><input type="checkbox" data-testid={id} checked={options[key]} onChange={e=>changeOption(key,e.target.checked)}/>{label}</label>)}
+ </div>
  <div className="search-status" role="status" data-testid="search-status">{status||'Pesquisa textual local; PDFs digitalizados precisam de OCR.'}</div>
- <div className="search-results">{hits.map((h,i)=><button key={h.id+'-'+h.page} data-testid={'search-hit-'+i} onClick={()=>go(h.id,h.page)}><strong>{h.title} · p. {h.page}</strong><span>{h.snippet}</span><small>{h.count} ocorrência(s)</small></button>)}</div></section>;
+ {total>0&&<div className="search-nav"><button className="button" data-testid="search-prev" aria-label="Ocorrência anterior" disabled={selected<=0} onClick={()=>jump(selected-1)}>‹ Anterior</button><span data-testid="search-position" role="status">{selected+1} / {total}</span><button className="button" data-testid="search-next" aria-label="Próxima ocorrência" disabled={selected>=total-1} onClick={()=>jump(selected+1)}>Próxima ›</button></div>}
+ <div className="search-results" role="group" aria-label="Resultados de pesquisa">{hits.map((h,i)=>{const start=offset;offset+=h.count;return <button key={h.id+'-'+h.page} data-testid={'search-hit-'+i} aria-current={current?.row===i?'true':undefined} onClick={()=>jump(start)}><strong>{h.title} · p. {h.page}</strong><span>{h.snippet}</span><small>{h.count} ocorrência(s)</small></button>;})}</div></section>;
 }

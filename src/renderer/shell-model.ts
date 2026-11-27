@@ -41,16 +41,21 @@ export function shortcut(key:string,repeat:boolean,modified:boolean,editable:boo
   if(repeat||modified||editable)return null;
   return key==='F7'?'panel':key==='F8'?'toolbar':null;
 }
-export type PdfState={key:string;pages:number;page:number;zoom:number;dark:boolean};
+import {normalizeRotation,type Rotation} from '../modules/pdf/rotation-model.ts';
+import {fitMode,layoutMode,type FitMode,type LayoutMode,MAX_CONTINUOUS_PAGES} from '../modules/pdf/view-model.ts';
+export type PdfState={key:string;pages:number;page:number;zoom:number;dark:boolean;rotation:Rotation;fit:FitMode;layout:LayoutMode};
 export function addPdfArea(s:Workspace,title:string,key:string,pages:number):Workspace{
  if(s.areas.length>=MAX_AREAS||!Number.isInteger(pages)||pages<1)return s;
- return {...s,areas:[...s.areas,{id:s.next,title,pdf:{key,pages,page:1,zoom:100,dark:false}}],active:s.next,next:s.next+1};
+ return {...s,areas:[...s.areas,{id:s.next,title,pdf:{key,pages,page:1,zoom:100,dark:false,rotation:0,fit:'manual',layout:'single'}}],active:s.next,next:s.next+1};
 }
-export function updatePdfArea(s:Workspace,id:number,patch:Partial<Pick<PdfState,'page'|'zoom'|'dark'>>):Workspace{
+export function updatePdfArea(s:Workspace,id:number,patch:Partial<Pick<PdfState,'page'|'zoom'|'dark'|'rotation'|'fit'|'layout'>>):Workspace{
  return {...s,areas:s.areas.map(a=>a.id===id&&a.pdf?{...a,pdf:{...a.pdf,
   page:Number.isFinite(patch.page)?Math.max(1,Math.min(a.pdf.pages,Math.round(patch.page!))):a.pdf.page,
   zoom:Number.isFinite(patch.zoom)?Math.max(50,Math.min(200,Math.round(patch.zoom!))):a.pdf.zoom,
-  dark:typeof patch.dark==='boolean'?patch.dark:a.pdf.dark}}:a)};
+  dark:typeof patch.dark==='boolean'?patch.dark:a.pdf.dark,
+  layout:layoutMode(patch.layout)&&(patch.layout!=='continuous'||a.pdf.pages<=MAX_CONTINUOUS_PAGES)?patch.layout:a.pdf.layout,
+  fit:fitMode(patch.fit)?patch.fit:Number.isFinite(patch.zoom)?'manual':a.pdf.fit,
+  rotation:typeof patch.rotation==='number'&&Number.isFinite(patch.rotation)&&patch.rotation%90===0?normalizeRotation(patch.rotation):a.pdf.rotation}}:a)};
 }
 
 export function addEpubArea(s:Workspace,title:string,key:string,state:EpubReadingState):Workspace{
@@ -59,4 +64,10 @@ export function addEpubArea(s:Workspace,title:string,key:string,state:EpubReadin
 }
 export function updateEpubArea(s:Workspace,id:number,patch:Partial<EpubReadingState>):Workspace{
  return {...s,areas:s.areas.map(a=>a.id===id&&a.epub?{...a,epub:{key:a.epub.key,state:{...a.epub.state,...patch}}}:a)};
+}
+
+// One Escape dismisses only the topmost transient shell surface.
+export function escapeAction(key:string,repeat:boolean,modified:boolean,composing:boolean,menu:boolean,search:boolean):'menu'|'search'|null {
+ if(key!=='Escape'||repeat||modified||composing)return null;
+ return menu?'menu':search?'search':null;
 }
