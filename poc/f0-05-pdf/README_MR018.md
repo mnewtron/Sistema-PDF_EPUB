@@ -1,0 +1,3 @@
+# MR-018 — Diagnóstico de tela vazia
+
+Instrumentação opt-in: MR018_DIAGNOSTICO=1. Não altera a lógica de leitura nem os limites de segurança. Registra eventos Electron de renderer e GPU/filhos, responsividade, etapas de seleção e tamanhos. Não grava nomes/caminhos de PDFs, conteúdo ou mensagens livres. Logs locais em poc/f0-07-quality/saida/mr018_*.jsonl. Desligar removendo a variável de ambiente. O registro não garante a identificação da causa de toda tela vazia. Usar documentos sintéticos ou confiáveis. Não prosseguir com MR-016A enquanto o aplicativo estiver travado; manter os mesmos cinco arquivos em todos os ciclos do benchmark.

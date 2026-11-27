@@ -1,0 +1,25 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {emptyTabs,activeTab,addTab,selectTab,closeTab,closeTabs,adjustTab,canOpen,MAX_TOTAL_BYTES,MAX_TABS} from '../src/pdf-tabs.ts';
+const item=(id,bytes=100,pageCount=10)=>({id,name:`${id}.pdf`,bytes,doc:{id},pageCount});
+const two=()=>addTab(addTab(emptyTabs(),item(1)),item(2));
+test('abre primeira aba em página 1 e zoom 100',()=>{const s=addTab(emptyTabs(),item(1));assert.equal(s.activeId,1);assert.equal(activeTab(s).page,1);assert.equal(activeTab(s).zoom,100);});
+test('abrir novo PDF mantém anterior e ativa novo',()=>{const s=two();assert.deepEqual(s.tabs.map(t=>t.id),[1,2]);assert.equal(s.activeId,2);});
+test('página e zoom independentes ao trocar de aba',()=>{let s=two();s=adjustTab(s,2,{pageDelta:3,zoomDelta:50});s=selectTab(s,1);assert.equal(activeTab(s).page,1);assert.equal(activeTab(s).zoom,100);s=adjustTab(s,1,{pageDelta:1,zoomDelta:-25});s=selectTab(s,2);assert.equal(activeTab(s).page,4);assert.equal(activeTab(s).zoom,150);assert.equal(s.tabs[0].page,2);assert.equal(s.tabs[0].zoom,75);});
+test('fechar aba inativa mantém ativa e seu documento',()=>{let s=two();const doc=activeTab(s).doc;s=closeTab(s,1);assert.equal(s.activeId,2);assert.equal(activeTab(s).doc,doc);});
+test('fechar ativa escolhe vizinha à direita ou esquerda',()=>{let s=addTab(two(),item(3));s=selectTab(s,2);s=closeTab(s,2);assert.equal(s.activeId,3);s=closeTab(s,3);assert.equal(s.activeId,1);});
+test('fechar última aba retorna início',()=>{assert.deepEqual(closeTab(addTab(emptyTabs(),item(1)),1),emptyTabs());});
+test('limites de página e zoom',()=>{let s=two();s=adjustTab(s,2,{pageDelta:100,zoomDelta:500});assert.equal(activeTab(s).page,10);assert.equal(activeTab(s).zoom,200);s=adjustTab(s,2,{pageDelta:-100,zoomDelta:-500});assert.equal(activeTab(s).page,1);assert.equal(activeTab(s).zoom,50);});
+test('limite de abas e liberação de vaga',()=>{let s=emptyTabs();for(let i=0;i<MAX_TABS;i++)s=addTab(s,item(i));assert.equal(canOpen(s),false);assert.equal(addTab(s,item(99)),s);s=closeTab(s,0);assert.equal(canOpen(s),true);});
+test('limite agregado dos bytes e liberação ao fechar',()=>{let s=addTab(emptyTabs(),item(1,100*1024*1024));assert.equal(canOpen(s,51*1024*1024),false);s=addTab(s,item(2,50*1024*1024));assert.equal(s.tabs.reduce((a,t)=>a+t.bytes,0),MAX_TOTAL_BYTES);assert.equal(canOpen(s,1),false);s=closeTab(s,1);assert.equal(canOpen(s,100*1024*1024),true);});
+test('operações inválidas não removem abas existentes',()=>{const s=two();assert.equal(selectTab(s,99),s);assert.equal(closeTab(s,99),s);assert.equal(addTab(s,item(1)),s);assert.equal(addTab(s,item(3,1,0)),s);assert.equal(canOpen(s,-1),false);});
+
+const three=()=>addTab(two(),item(3));
+test('MR-015 fechar esta aba inativa preserva a ativa',()=>{const s=three(),n=closeTabs(s,1,'one');assert.equal(n.activeId,3);assert.deepEqual(n.tabs.map(t=>t.id),[2,3]);assert.equal(n.tabs[1],s.tabs[2]);});
+test('MR-015 fechar esta aba ativa seleciona vizinha',()=>{const s=selectTab(three(),2),n=closeTabs(s,2,'one');assert.equal(n.activeId,3);assert.deepEqual(n.tabs.map(t=>t.id),[1,3]);});
+test('MR-015 fechar outras a partir de aba inativa mantém a clicada e suas preferências',()=>{const s=adjustTab(three(),1,{pageDelta:4,zoomDelta:50});const n=closeTabs(s,1,'others');assert.equal(n.activeId,1);assert.equal(n.tabs.length,1);assert.equal(n.tabs[0],s.tabs[0]);assert.equal(n.tabs[0].page,5);assert.equal(n.tabs[0].zoom,150);});
+test('MR-015 fechar outras a partir da ativa conserva objeto e bytes',()=>{const s=three(),n=closeTabs(s,3,'others');assert.equal(n.activeId,3);assert.equal(n.tabs[0],s.tabs[2]);assert.equal(n.tabs.length,1);assert.equal(canOpen(n),true);});
+test('MR-015 fechar todas retorna início e libera vagas',()=>{let s=emptyTabs();for(let i=1;i<=MAX_TABS;i++)s=addTab(s,item(i));const n=closeTabs(s,2,'all');assert.deepEqual(n,emptyTabs());assert.equal(canOpen(n,MAX_TOTAL_BYTES),true);assert.equal(s.tabs.length,MAX_TABS);});
+test('MR-015 alvo obsoleto não fecha documentos',()=>{const s=three();for(const action of ['one','others','all'])assert.equal(closeTabs(s,999,action),s);});
+test('MR-015 fechar outras com uma aba mantém documento; fechar esta encerra',()=>{const s=addTab(emptyTabs(),item(1));assert.deepEqual(closeTabs(s,1,'others'),s);assert.deepEqual(closeTabs(s,1,'one'),emptyTabs());});
+test('MR-015 operações sequenciais permitem reabrir documentos',()=>{const s=closeTabs(closeTabs(three(),2,'others'),2,'all');const n=addTab(s,item(4));assert.equal(n.activeId,4);assert.equal(n.tabs.length,1);});

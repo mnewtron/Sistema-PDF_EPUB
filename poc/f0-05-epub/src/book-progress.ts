@@ -5,11 +5,11 @@ export function virtualPage(index:number,total:number,atEnd=false):{page:number,
   return {page:atEnd?total:index+1,total};
 }
 // Eventos de teclado de um iframe não chegam ao window pai.
-export function createToolbarShortcut(toggle:()=>void){
+function createPanelShortcut(key: 'F7' | 'F8',toggle:()=>void){
   const bound=new WeakSet<EventTarget>();
   const handle=(raw:Event)=>{
     const e=raw as KeyboardEvent;
-    if(e.key!=='F8'||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing)return;
+    if(e.key!==key||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.isComposing)return;
     if(e.cancelable)e.preventDefault();
     e.stopPropagation();
     if(!e.repeat)toggle();
@@ -19,3 +19,6 @@ export function createToolbarShortcut(toggle:()=>void){
     unbind(target:EventTarget){if(bound.has(target)){target.removeEventListener('keydown',handle,{capture:true});bound.delete(target)}}
   };
 }
+
+export function createToolbarShortcut(toggle:()=>void){return createPanelShortcut('F8',toggle)}
+export function createTocShortcut(toggle:()=>void){return createPanelShortcut('F7',toggle)}

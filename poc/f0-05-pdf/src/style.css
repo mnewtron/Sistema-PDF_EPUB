@@ -1,1 +1,47 @@
 *{box-sizing:border-box}html,body,#root{height:100%;margin:0}body{font:14px var(--mr-font-ui);color:var(--mr-text);background:var(--mr-bg)}button{font:inherit;cursor:pointer;border:1px solid var(--mr-border);border-radius:var(--mr-radius-control);padding:8px 13px;background:var(--mr-surface);color:var(--mr-text)}button:disabled{opacity:.48;cursor:default}button:focus-visible{outline:3px solid var(--mr-focus);outline-offset:2px}.primary{background:var(--mr-primary);color:var(--mr-on-primary);border-color:var(--mr-primary);font-weight:600}.app{height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}header,.ribbon,footer{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--mr-surface);border-bottom:1px solid var(--mr-border)}header{justify-content:space-between}.brand{display:flex;gap:12px;align-items:center}.brand strong{display:block;font-size:21px}.brand small{font-size:10px;color:var(--mr-muted);letter-spacing:.08em}.mark{border-radius:12px;background:#0A5CB0;color:white;padding:13px;font-weight:700}.ribbon{background:var(--mr-surface-alt);flex-wrap:wrap}.separator{width:1px;height:24px;background:var(--mr-border)}main{min-height:0;display:grid;grid-template-columns:210px minmax(0,1fr)}aside{padding:18px;background:var(--mr-sidebar);color:var(--mr-sidebar-text);overflow:auto}aside h2{font-size:11px;letter-spacing:.08em;color:var(--mr-sidebar-muted)}aside p{font-size:13px;line-height:1.5;color:var(--mr-sidebar-muted)}aside hr{border:0;border-top:1px solid #64748b}.side-action{width:100%;color:white;background:#1e3e60;border-color:#8aa9c6}.workspace{min-height:0;display:flex;flex-direction:column;min-width:0}.tab{background:var(--mr-surface);border-bottom:1px solid var(--mr-border);padding:10px 16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.reader{overflow:auto;flex:1;min-height:0;background:var(--mr-reader-bg);padding:20px}.reader>div{width:max-content;min-width:100%;display:flex;justify-content:center}.reader canvas{display:block;background:white;box-shadow:0 3px 12px #0003}.welcome{padding:24px;overflow:auto}.welcome-card{max-width:800px;border:1px solid var(--mr-border);border-radius:var(--mr-radius-card);background:var(--mr-surface);padding:32px}.eyebrow{font-size:11px;color:var(--mr-primary);font-weight:700;letter-spacing:.08em}h1{font-size:28px;margin:12px 0}.muted{color:var(--mr-muted);line-height:1.5}.error,.message{margin:8px 12px;padding:9px;border-radius:8px}.error{color:var(--mr-danger);background:var(--mr-surface)}footer{justify-content:space-between;font-size:12px;padding:8px 16px;border-bottom:0;border-top:1px solid var(--mr-border);flex-wrap:wrap}@media(max-width:900px){main{grid-template-columns:160px minmax(0,1fr)}.ribbon{gap:6px}.welcome-card{padding:20px}}
+
+/* MR-012: apenas a página da aba ativa é renderizada. */
+.tabstrip{display:flex;align-items:center;gap:5px;padding:6px 8px;background:var(--mr-surface-alt);border-bottom:1px solid var(--mr-border);overflow-x:auto;flex-shrink:0}
+.pdf-tab{display:flex;align-items:stretch;flex:0 0 auto;max-width:240px;min-width:0;border:1px solid var(--mr-border);border-radius:8px;background:var(--mr-surface-alt);overflow:hidden}
+.pdf-tab.active{background:var(--mr-surface);border-color:var(--mr-primary);box-shadow:inset 0 -2px var(--mr-primary)}
+.pdf-tab button{background:transparent;border:0;border-radius:0;padding:8px 10px;min-width:0}.pdf-tab .tab-select{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.pdf-tab.active .tab-select{font-weight:600;color:var(--mr-primary)}.pdf-tab .tab-close{flex:0 0 auto;font-size:16px;padding:4px 9px}.pdf-tab button:focus-visible{outline-offset:-3px}.tab-add{flex-shrink:0}.tab-empty{padding:6px 10px;color:var(--mr-muted)}
+
+/* MR-015: menu contextual fora da área de rolagem das abas. */
+.tab-context-menu{position:fixed;z-index:100;left:4px;top:4px;min-width:205px;max-width:calc(100vw - 8px);padding:5px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--mr-border);border-radius:8px;background:var(--mr-surface);color:var(--mr-text);box-shadow:0 8px 24px #0004}
+.tab-context-menu button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:5px;padding:9px 12px;white-space:normal}
+.tab-context-menu button:not(:disabled):hover,.tab-context-menu button:focus-visible{background:var(--mr-surface-alt)}
+.tab-context-menu button:focus-visible{outline-offset:-2px}
+.context-divider{height:1px;background:var(--mr-border);margin:3px 4px}
+
+/* MR-019 — Layout recolhível. Linhas explícitas mantêm o leitor no lugar
+   mesmo quando cabeçalho e ferramentas são ocultados. */
+.pdf-layout > header{grid-row:1}
+.pdf-layout > .ribbon{grid-row:2}
+.pdf-layout > main{grid-row:3}
+.pdf-layout > footer{grid-row:4}
+.pdf-layout.pdf-tools-hidden{grid-template-rows:0 0 minmax(0,1fr) auto}
+.pdf-layout > header[hidden],.pdf-layout > .ribbon[hidden],.pdf-layout aside[hidden]{display:none}
+.pdf-layout > main.pdf-sidebar-hidden{grid-template-columns:minmax(0,1fr)}
+.header-actions{display:flex;gap:8px;align-items:center;flex-shrink:0}
+.pdf-tools-compact > header{padding:4px 12px;gap:8px}
+.pdf-tools-compact .brand{gap:7px}
+.pdf-tools-compact .brand strong{font-size:15px;line-height:1.2}
+.pdf-tools-compact .brand small{display:none}
+.pdf-tools-compact .mark{padding:4px 7px;border-radius:5px;font-size:11px}
+.pdf-tools-compact > .ribbon{padding:4px 12px;gap:6px}
+.pdf-tools-compact > header button,.pdf-tools-compact > .ribbon button{padding:4px 9px;font-size:12px;min-height:26px;border-radius:6px}
+.pdf-tools-compact .separator{height:18px}
+.workspace-top{display:flex;align-items:stretch;flex-shrink:0;min-width:0;background:var(--mr-surface-alt);border-bottom:1px solid var(--mr-border)}
+.workspace-top .tabstrip{flex:1;min-width:0;border-bottom:0}
+.layout-controls{display:flex;flex-shrink:0;align-items:center;gap:5px;padding:4px 7px;border-left:1px solid var(--mr-border)}
+.layout-toggle{font-size:11px;white-space:nowrap;min-height:27px;padding:3px 7px;border-radius:6px}
+.layout-toggle span{font-size:14px;line-height:1}
+.layout-toggle[aria-expanded="false"]{border-color:var(--mr-primary);color:var(--mr-primary)}
+.footer-page{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.footer-nav{padding:1px 8px;min-height:24px;font-size:17px;line-height:1;border-radius:5px}
+.pdf-tools-hidden .reader{padding:10px}
+@media(max-width:900px){
+ .header-actions{gap:4px}
+ .layout-controls{padding:4px;gap:3px}
+ .layout-toggle{padding:3px 5px}
+}

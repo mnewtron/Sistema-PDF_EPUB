@@ -1,0 +1,133 @@
+{
+  "version": "POC-05C-1",
+  "electron": "45.5.0",
+  "chromium": "156.0.8078.109",
+  "checks": [
+    {
+      "id": "renderer_isolado",
+      "status": "PASS"
+    },
+    {
+      "id": "rede_bloqueada",
+      "status": "PASS"
+    },
+    {
+      "id": "rejeita_campo_path",
+      "status": "PASS"
+    },
+    {
+      "id": "rejeita_protocolo",
+      "status": "PASS"
+    },
+    {
+      "id": "abrir_texto",
+      "status": "PASS"
+    },
+    {
+      "id": "abrir_imagem",
+      "status": "PASS"
+    },
+    {
+      "id": "substituir_texto",
+      "status": "PASS"
+    },
+    {
+      "id": "formatar",
+      "status": "PASS"
+    },
+    {
+      "id": "inserir",
+      "status": "PASS"
+    },
+    {
+      "id": "substituir",
+      "status": "PASS"
+    },
+    {
+      "id": "mover",
+      "status": "PASS"
+    },
+    {
+      "id": "excluir",
+      "status": "PASS"
+    },
+    {
+      "id": "salvar_exclusivo",
+      "status": "PASS"
+    },
+    {
+      "id": "outro_renderer_negado",
+      "status": "PASS"
+    },
+    {
+      "id": "cancelar_e_retomar",
+      "status": "PASS"
+    },
+    {
+      "id": "sem_resultado_apos_abrir",
+      "status": "PASS"
+    },
+    {
+      "id": "interface_previa_navegacao_tema",
+      "status": "PASS"
+    }
+  ],
+  "approved": true,
+  "runtime_verificado": {
+    "pypdfium2": "5.15.2",
+    "pdfium": {
+      "major": 159,
+      "minor": 0,
+      "build": 8149,
+      "patch": 0,
+      "n_commits": 0,
+      "hash": null,
+      "origin": "sourcebuild-toolchained",
+      "flags": []
+    },
+    "dll_sha256": "42d87f68957d745ce9377dfb1d8d63691e19082a7ec29ff421d22779d3142b29",
+    "python": "3.14.10",
+    "sqlite": "3.50.4",
+    "openssl": "OpenSSL 3.5.9 29 Sep 2026",
+    "avisos_licenca": [
+      "LICENSES/Apache-2.0.txt",
+      "LICENSES/BSD-3-Clause.txt",
+      "LICENSES/CC-BY-4.0.txt",
+      "BUILD_LICENSES/SHARED/Apache-2.0.txt",
+      "BUILD_LICENSES/abseil.txt",
+      "BUILD_LICENSES/agg23.txt",
+      "BUILD_LICENSES/all_except_musl/llvm-libc.txt",
+      "BUILD_LICENSES/android/catapult.txt",
+      "BUILD_LICENSES/android/cpu_features.txt",
+      "BUILD_LICENSES/android/libunwind.txt",
+      "BUILD_LICENSES/cibw_musl/libgcc_and_libstdc++.txt",
+      "BUILD_LICENSES/dragonbox-Apache2-LLVM.txt",
+      "BUILD_LICENSES/dragonbox-Boost.txt",
+      "BUILD_LICENSES/fast_float.txt",
+      "BUILD_LICENSES/freetype.txt",
+      "BUILD_LICENSES/harfbuzz.txt",
+      "BUILD_LICENSES/highway.txt",
+      "BUILD_LICENSES/icu.txt",
+      "BUILD_LICENSES/lcms.txt",
+      "BUILD_LICENSES/libjpeg_turbo.ijg",
+      "BUILD_LICENSES/libjpeg_turbo.md",
+      "BUILD_LICENSES/libopenjpeg.txt",
+      "BUILD_LICENSES/libpng.txt",
+      "BUILD_LICENSES/libtiff.txt",
+      "BUILD_LICENSES/pbin_and_sbuild/brotli.txt",
+      "BUILD_LICENSES/pbin_and_sbuild/libyuv.txt",
+      "BUILD_LICENSES/pbin_musl/musl.txt",
+      "BUILD_LICENSES/pdfium-binaries.txt",
+      "BUILD_LICENSES/pdfium.txt",
+      "BUILD_LICENSES/simdutf.txt",
+      "BUILD_LICENSES/v8_xfa/bigint.txt",
+      "BUILD_LICENSES/v8_xfa/fdlibm.txt",
+      "BUILD_LICENSES/v8_xfa/fp16.txt",
+      "BUILD_LICENSES/v8_xfa/inspector_protocol.txt",
+      "BUILD_LICENSES/v8_xfa/strongtalk.txt",
+      "BUILD_LICENSES/v8_xfa/v8.txt",
+      "BUILD_LICENSES/zlib.txt"
+    ]
+  },
+  "candidato_preservado": true
+}
