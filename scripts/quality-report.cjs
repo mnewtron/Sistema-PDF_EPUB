@@ -1,0 +1,82 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),{spawn}=require('node:child_process');
+const {median,percentile95,threshold,round}=require('../src/main/quality-model.cjs');
+const ROOT=path.resolve(__dirname,'..');
+const args=process.argv.slice(2),quick=args.includes('--quick'),audit=args.includes('--audit'),headless=args.includes('--headless');
+function option(name){const i=args.indexOf(name);return i<0?undefined:args[i+1];}
+const out=path.resolve(option('--output')??os.tmpdir());
+const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+const packageFile=path.join(ROOT,'package-lock.json'),lock=JSON.parse(fs.readFileSync(packageFile));
+const lockHash=hash(fs.readFileSync(packageFile));
+const build=path.join(ROOT,'dist');
+const versions=Object.entries(lock.packages).filter(([n])=>n).map(([location,p])=>({location,version:p.version??null,license:p.license??null,dev:!!p.dev,optional:!!p.optional,integrity:p.integrity??null}));
+function buildFingerprint(){
+ const f=['index.html',...fs.readdirSync(path.join(build,'assets')).sort().map(n=>'assets/'+n)];
+ const h=crypto.createHash('sha256');for(const n of f)h.update(n+'\0'+hash(fs.readFileSync(path.join(build,n)))+'\n');return h.digest('hex');
+}
+const missingLicenses=versions.filter(p=>!p.license).length;
+function installedLicenses(){
+ const rows=[];
+ for(const v of versions){
+  const dir=path.resolve(ROOT,v.location);
+  if(!dir.startsWith(path.join(ROOT,'node_modules')+path.sep)&&dir!==path.join(ROOT,'node_modules'))continue;
+  try{
+   const pkg=JSON.parse(fs.readFileSync(path.join(dir,'package.json')));
+   const notices=fs.readdirSync(dir,{withFileTypes:true}).filter(e=>e.isFile()&&/^(licen[cs]e|copying|notice|third.party)/i.test(e.name)).map(e=>({name:e.name,sha256:hash(fs.readFileSync(path.join(dir,e.name)))}));
+   rows.push({location:v.location,version:pkg.version??null,license:pkg.license??null,notices,versionMatches:pkg.version===v.version});
+  }catch{}
+ }
+ return rows;
+}
+function run(exe,argv,options={}){
+ return new Promise(resolve=>{
+  let text='',stderr='',pending='',timedOut=false,overflow=false;const started=Date.now();
+  const child=spawn(exe,argv,{cwd:ROOT,windowsHide:true,stdio:['ignore','pipe','pipe'],...options});
+  const max=8*1024*1024;
+  child.stdout.on('data',c=>{text+=c.toString();if(text.length>max){overflow=true;child.kill();}if(argv.includes('--mr-quality')){pending+=c.toString();const lines=pending.split(/\r?\n/);pending=lines.pop();for(const line of lines)if(line.startsWith('QUALIDADE '))console.log(line);}});
+  child.stderr.on('data',c=>{if(stderr.length<20000)stderr+=c.toString();});
+  const timer=setTimeout(()=>{timedOut=true;child.kill();},argv.includes('--mr-quality')?300000:90000);
+  child.on('error',()=>{clearTimeout(timer);resolve({code:null,text,stderr:'Não foi possível iniciar o processo.',timedOut,overflow,elapsedMs:Date.now()-started});});
+  child.on('close',code=>{clearTimeout(timer);resolve({code,text,stderr,timedOut,overflow,elapsedMs:Date.now()-started});});
+ });
+}
+function parseQuality(text){const line=text.split(/\r?\n/).reverse().find(l=>l.startsWith('MR_QUALITY_JSON '));return line?JSON.parse(line.slice('MR_QUALITY_JSON '.length)):null;}
+async function auditDependencies(){
+ if(!audit)return {status:'NOT_RUN',note:'Execute com --audit para consulta de vulnerabilidades ao registry npm.'};
+ const npm=process.env.npm_execpath;if(!npm||!fs.existsSync(npm))return {status:'ERROR',note:'npm execpath indisponível; execute npm.cmd audit --json separadamente.'};
+ const result=await run(process.execPath,[npm,'audit','--json','--registry=https://registry.npmjs.org/','--fetch-retries=0','--fetch-timeout=30000']);
+ try{
+  const raw=JSON.parse(result.text);
+  if(raw.error||!raw.metadata?.vulnerabilities)return {status:'ERROR',code:raw.error?.code??result.code,note:'Consulta não concluída; não equivale a zero vulnerabilidades.'};
+  const findings=Object.entries(raw.vulnerabilities??{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,via:(v.via??[]).map(a=>typeof a==='string'?a:{source:a.source,title:a.title,url:a.url,severity:a.severity,range:a.range}),fixAvailable:v.fixAvailable}));
+  return {status:'COMPLETED',exitCode:result.code,counts:raw.metadata.vulnerabilities,findings};
+ }catch{return {status:'ERROR',code:result.code,timeout:result.timedOut,note:'Resposta npm audit não pôde ser interpretada; não equivale a zero vulnerabilidades.'};}
+}
+(async()=>{
+ if(!fs.existsSync(path.join(build,'index.html')))throw Error('Execute npm.cmd run build primeiro.');
+ fs.mkdirSync(out,{recursive:true});
+ const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+ const file=path.join(out,'MarcialReader_F1-05B_'+stamp+'.json');
+ const report={version:'F1-05B',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,audit:{status:'PENDING'},errors:[]};
+ function save(){const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(report,null,2)+'\n',{flag:'w'});fs.renameSync(tmp,file);}
+ save();console.log('Relatório:',file);
+ const electron=process.env.MR_QUALITY_ELECTRON||require('electron');
+ const opts=['.',...(headless?['--ozone-platform=headless','--headless','--disable-gpu']:[]),'--mr-quality',...(quick?['--mr-quick']:[])];
+ try{
+  for(let i=0;i<(quick?1:5);i++){
+   const r=await run(electron,[...opts,'--mr-startup-only']);const q=parseQuality(r.text);
+   report.startupTrials.push({trial:i+1,complete:r.code===0&&q?.complete===true,ms:q?.startupMs??null,processElapsedMs:r.elapsedMs});
+   save();if(r.code!==0||!q?.complete)throw Error('Falha na medição de inicialização.');
+  }
+  const times=report.startupTrials.map(r=>r.ms);
+  report.startupSummary={count:times.length,medianMs:median(times),maxMs:Math.max(...times),p95Ms:percentile95(times),target:threshold(Math.max(...times),5000),note:'Tempo desde entrada no main; cinco processos novos, cache do SO não controlado.'};
+  console.log('Iniciando medições de abertura, abas e memória...');
+  const r=await run(electron,opts);report.benchmark=parseQuality(r.text);save();
+  if(!report.benchmark?.complete||r.code!==0)report.errors.push('Benchmark funcional incompleto; veja benchmark.error.');
+ }catch(e){report.errors.push(String(e.message).slice(0,250));}
+ report.audit=await auditDependencies();
+ report.completed=report.errors.length===0&&report.benchmark?.complete===true&&report.startupTrials.every(t=>t.complete);
+ save();
+ console.log('Coleta funcional completa:',report.completed);console.log('Auditoria:',report.audit.status);console.log('Arquivo:',file);
+ process.exitCode=report.completed?0:1;
+})().catch(e=>{console.error('Falha na coleta:',e.message);process.exitCode=1;});

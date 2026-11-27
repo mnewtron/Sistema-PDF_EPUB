@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 27/11/2026 | Revisão 0.41 | Fase 0 — 7/8 tarefas concluídas | F0-08 aprovação registrada; checkpoint Git pendente | Fase 1 autorizada
+Atualização: 27/11/2026 | Revisão 0.49 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 5/6; F1-06 checkpoint pendente | Baseline Git 34be833c60119cc45a6ba9c85988fc817234205c
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -31,7 +31,7 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F0-05 — Concluída no escopo de validação funcional das provas de leitura. POC-01/02 (shell/PDF) aceitas pelo responsável: 15/15 verificações após reteste MR-001 (6/6 verificações específicas). Segundo commit c5776da confirmado pelo responsável (19 arquivos alterados, árvore limpa). POC-03 EPUB executada no Windows: 21/21 itens originais aceitos após correções MR-002/003 (16/16 retestes); MR-004–009 validadas funcionalmente nos itens relatados; MR-010 aprovada e persistência revalidada (16/16 retestes); MR-011 aprovada (15/15 retestes, incluindo 43 testes automatizados aprovados no Windows segundo relato). Terceiro commit d220b58 confirmado (27 arquivos, 2195 inserções, 6 exclusões, branch main, árvore limpa). Auditoria de segurança, licenças e desempenho abrangente ficam em F0-07.
 - [x] F0-06 — Viabilidade de edição real de texto e imagens por PDFium demonstrada pelas POC-04A–04D no escopo sintético. 45 testes automatizados e 19 verificações da última rodada confirmados no Windows pelo responsável.
 - [x] F0-07 — Consolidação da viabilidade: POC-05A/B/C, MR-016A, SEC-001–003C.1, SAD-001 v1.1, ADR-007 e riscos residuais documentados. Metas e gates de produção permanecem abertos.
-- [ ] F0-08 — SAD v1.1/ADR-007 e tratamento de riscos aprovados expressamente em 27/11/2026; resta confirmar quinto commit.
+- [x] F0-08 — Aprovação registrada em 27/11/2026; quinto commit 34be833c60119cc45a6ba9c85988fc817234205c verificado localmente antes da fundação.
 
 ## Ambiente de desenvolvimento (diagnóstico informado pelo usuário)
 - Windows 10 IoT Enterprise LTSC, build 19044, x64.
@@ -41,11 +41,19 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - Node.js v24.22.3; npm 11.19.1; Git 2.56.0.windows.4; Python 3.14.2; VS Code 1.107.1 x64.
 - Ambiente básico suficiente para iniciar; acompanhar espaço livre e memória. Evitar instalar dependências desnecessárias e modelos de IA locais nesta etapa. Testar compatibilidade das bibliotecas e desempenho; Python global 3.14.2 preservado; runtime privado 3.14.10 aprovado com PDFium 5.15.2 nas provas controladas.
 
+## Backlog da Fase 1 — MarcialReader v0.1.0
+- [x] F1-01 — Fundação validada no Windows: captura confirma janela, build 233 ms e smoke 5/5; regressão técnica executada antes da F1-02.
+- [x] F1-02 — Shell integrado e Design System validados no Windows; 19/19 itens, 18 testes unitários, 11 integrados.
+- [x] F1-03 — Serviços, persistência SQLite e base de estudo validados no Windows; 33 unitários e 15 integrados.
+- [x] F1-04 — PDF (23/23) e EPUB (31/31) aprovados no Windows; cinco abas mistas, busca e regressão aprovadas. Edição segue restrita.
+- [x] F1-05 — Diagnóstico e otimização aprovados no escopo de desenvolvimento; F1-05B 12/12, 4/5 metas preliminares. Riscos residuais aceitos sem alterar metas; gate final aberto.
+- [ ] F1-06 — Checkpoint da fundação v0.1.0.
+
 ## Próxima ação prática
-Último commit confirmado fdd366e (main). Kit de transição F0/F1: preparar.py --preparar atualiza documentos aprovados e prepara somente mudanças autorizadas e conferidas. Revisar git diff --cached --stat e git status; criar quinto commit com mensagem "chore: consolida fase 0 e aprova arquitetura". Confirmar árvore limpa. preparar.py --fundacao confirma o checkpoint e instala a fundação 0.1.0 em src/ sem alterar poc/. F1-01 em preparação, validação Windows pendente. Sem incorporar dependências, ambientes privados ou saídas ao Git.
+Checkpoint F0: 34be833c60119cc45a6ba9c85988fc817234205c. Fase 1 aprovada para desenvolvimento; F1-06 preparado após regressão local 65/32. Conferir staged, criar sexto commit com mensagem `chore: consolida fase 1 e valida fundacao`, confirmar árvore limpa. Aplicar F2-01 somente depois de verificar o hash real. Ver docs/validacao/F1-06_Termo_Checkpoint.md.
 
 ## Limitações atuais
-Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs não constituem MVP ou aplicativo unificado. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. Metas de RAM startup/uma aba não atendidas nos dados experimentais, p95 e startup não concluídos, retenção de memória a investigar. SQLite apenas candidato, migrate/provisioning e integração pendentes. Identidade visual aprovada; marca jurídica, ícone final, acessibilidade e fonte original seguem pendentes. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
+Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F1-05B Windows: 4/5 metas preliminares, 440,15 MiB vazio vs 250; retenção após fechamento e EPUB maior a investigar. Não homologação final. SQLite local validado no Windows em F1-03; persistência e anotações internas implementadas, UI de estudo e backup/restauração produtivos pendentes. Identidade visual aprovada; marca jurídica, ícone final, acessibilidade e fonte original seguem pendentes. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
 
 ## Evidências da validação POC-01/02 (relato do responsável)
 - 14 itens integrais na rodada inicial: instalação de dependências, build, janela, PDF real, textos/imagens, tema noturno, check TypeScript, alternância de tema, navegação multipágina, PDF inválido sem travar, persistência de tema, leitura offline, Ctrl+O e fechamento de documento.
@@ -275,3 +283,54 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 - Manifestação do responsável recebida em 27/11/2026, registrada integralmente no F0-08_Termo_Aceitacao.md. SAD-001 v1.1 e ADR-007 aprovados para desenvolvimento, riscos residuais aceitos para tratamento nos gates definidos; autorização de quinto commit e entrada na Fase 1.
 - F0-08 está aprovada em decisão, aguardando checkpoint Git. Não afirmar quinto commit sem hash real e árvore limpa. Nenhum requisito ou gate foi dispensado.
 - Kit de transição preserva as PoCs e separa fisicamente o checkpoint F0 da fundação F1. Usar commit específico após revisão; não fazer git add .; não versionar dados pessoais, backups, logs, node_modules, dist, .venv ou runtime/saida. Fase 0 permanece 7/8 no controle de tarefas até o checkpoint.
+
+
+## Revisão 0.42 — Fase 0 encerrada e F1-01 aplicada
+- O script de transição verificou branch main, pai fdd366e, commit de consolidação 34be833c60119cc45a6ba9c85988fc817234205c, documentação aprovada registrada no HEAD e árvore limpa antes de aplicar a fundação.
+- Fundação 0.1.0: package.json e lock próprios na raiz; Electron 45.5.0/React 19.3.1/Vite 8.3.8/TypeScript 5.9.3 conforme SAD. Lock com 67 entradas e integridades; instalação offline Linux sem scripts concluída a partir do cache. Dependências nativas/leitores ainda não promovidos. UI mínima informativa, sem acesso a arquivos ou IPC; protocolo local, origem restrita e CSP, rede do renderer bloqueada por sessão, sandbox e isolamento de contexto, perfil separado.
+- Validação na preparação: TypeScript/sintaxe, 6/6 testes Node, build Vite, 5/5 testes Electron real em Linux headless (GPU desativada apenas no ambiente de teste), versão 45.5.0/Chromium 156.0.8078.109. Smoke: janela React, isolamento, ativos restritos, popup e conexão loopback controlada bloqueados. Não certifica segurança nativa nem performance. Windows npm ci, smoke e GUI ainda pendentes. Sem alterar PoCs ou arquivos pessoais.
+- Fase 0 encerrada 8/8; Fase 1 iniciada com F1-01 em validação (0/6 concluídas). Não registrar F1-01 como concluída antes dos testes locais. Persistência, temas/menus, leitores e edição serão integrados por etapas.
+
+
+## Revisão 0.43 — F1-01 validada e F1-02 interface principal
+- Quinto commit 34be833 confirmado em captura do responsável. Captura F1-01 mostra build 233 ms, smoke 5/5 PASS approved=true (Electron 45.5.0/Chromium 156.0.8078.109) e janela aberta normalmente. O script verificou versão dos arquivos F1-01, executou check, seis testes Node, build e smoke no Windows antes de aplicar F1-02. Fechamento normal e preservação funcional das PoCs continuam verificações manuais.
+- F1-02: shell DS-001 claro/noturno, Ribbon, Meu Espaço, F7/F8, compactação, início e até cinco áreas vazias de teste com menu contextual; tema/layout localStorage em partição dedicada persistente, smoke separado. Sem abertura de arquivos, sem IPC, sem motores integrados. Versões/lock inalterados; testes ampliados. PoCs não modificadas.
+- Preparação Linux: TypeScript, 18/18 Node, build e 11/11 Electron real headless aprovados; persistência entre duas execuções em perfil isolado, inspeção visual 1366×768 e 900×600. Validação Windows F1-02 pendente. Fase 1 1/6 (16,7%). Após reteste, F1-03.
+
+
+## Revisão 0.44 — F1-02 aprovada; F1-03 serviços e estudo PDF
+- Responsável confirmou 19/19 itens de F1-02, incluindo tema, F7/F8 independentes, compactação, cinco áreas, menu e fechamento, persistência, janela reduzida/maximizada, offline, fechamento normal, TypeScript, 18 testes, 11 integrados e preservação das PoCs. Fase 1: 2/6 (33,3%).
+- Sugestões transmitidas pelo responsável: texto selecionável, boa busca, marcações não destrutivas, sumário clicável, exportação e agrupamento dos trechos marcados. CR-002 EST-01–08 registra requisitos propostos e Caderno de Estudos, sem mudança formal de baseline ou redução de escopo. Busca e sumário na fase de leitura; marcações e exportação nas fases correspondentes; OCR para scanners futuro.
+- F1-03: prova node:sqlite no Electron 45.5.0/Node 24.22.3, SQLite 3.54.1 observado. Banco local, schema v1 transacional, WAL/foreign keys, parâmetros, inicialização de preferências F1-02 uma única vez, bridge load/save validada, smoke em memória, instância única normal. Contratos e serviço interno de documento por SHA-256/revisão, anotações locais por página/retângulos/trechos, filtros cor/tipo/etiqueta, ordenação e geração TXT em memória. Somente dados sintéticos; não abre PDF real nem grava arquivo de exportação. Biblioteca e Caderno ainda planejados no shell. Nenhuma dependência nova; lock e PoCs preservados.
+- Verificações Linux: 33/33 Node, check/build, 15/15 Electron real headless. Migração entre três execuções em perfil temporário aprovada com bypass de singleton apenas no teste devido a restrição de socket do ambiente; singleton normal Windows pendente. Sem prova de desempenho, backup/restauração produtivos, criptografia, edição/integração de leitores. ADR-008 candidato e documentos de validação entregues.
+- F1-03 Windows pendente; F1-04 após validação; não assumir requisitos de estudo já implementados nem dispensar riscos do SAD.
+
+
+## Revisão 0.45 — F1-03 aprovada; F1-04A PDF
+- Responsável confirmou F1-03: atualização, TypeScript, 33 unitários, build, 15 integrados, UI, SQLite local Offline, migração e persistência das preferências, temas, F7/F8, abas/menu, instância única, offline, fechamento e preservação das PoCs. Fase 1: 3/6 (50%).
+- Feedback de leitura: pesquisar termo simultaneamente nos PDFs abertos, modo noturno. CR-003 EST-09/10/11 registra pesquisa atual/todas as abas, papel escuro independente e possível pesquisa futura em biblioteca local; complementa CR-002 sem alterar baseline.
+- F1-04A: PDF.js 6.5.438, worker por documento, abertura pelo diálogo nativo com limites e somente leitura, diretório SQLite separado, páginas/zoom por aba, camada textual, sumário, busca atual/todas as abas com navegação por resultado e destaque temporário, papel invertido opcional. Gates de segurança/memória e EPUB ainda pendentes; não confundir com OCR ou anotações persistentes. PoCs intactas.
+- Preparação Linux: check/build, 46/46 unitários, 22/22 integrados Electron real headless, incluindo PDFs sintéticos, busca, navegação e originais intactos. Windows e desempenho amplo pendentes. Consultar roteiro F1-04A e CR-003. Sem novo commit.
+
+
+## Revisão 0.46 — F1-04A aprovada; F1-04B EPUB
+- Responsável confirmou F1-04A 23/23, sem observações: instalação, TypeScript, 46 unitários, build, 22 integrados; múltiplos PDFs, seleção/cópia, sumário, busca atual/todos PDFs e navegação, página/zoom por aba, Ctrl+Scroll, papel escuro, temas, F7/F8, cinco abas, cancelamento/inválido, diretório, preferências, originais, offline e fechamento. F1-04A aprovada.
+- F1-04B: diálogo PDF/EPUB, cinco abas mistas, EPUB.js 0.3.93 e yauzl 3.4.0, xmldom 0.8.15, apresentação estrutural restrita sem executar CSS/scripts do livro, sem iframe, preserva CSP. EPUB 2/3 refluíveis, sumário, paginação por tela e virtual aproximada, papel claro/sépia/noturno, controle de fontes 8–52 pt, margens, entrelinhas, atalhos e posição por capítulo/fração no SQLite por hash; diretório separado. Não altera livros nem PoCs. Busca apenas PDFs preservada.
+- ADR-009 proposta técnica registra diferença da PoC (sem CFI ou fidelidade CSS do autor; recursos avançados e gates pendentes); não reduz requisitos finais. Sem validação de licenças/segurança/desempenho completa. 58/58 unitários, 30/30 integrados no Electron Linux headless, check/build aprovados; Windows pendente, F1-04 ainda não concluída. Fase 1: 3/6 (50%). F1-05 depois da aprovação Windows.
+
+
+## Revisão 0.47 — F1-04 concluída; F1-05A
+- Responsável confirmou F1-04B 31/31, sem observações: instalação, TypeScript, 58 unitários, build, 30 integrados; EPUB 2/3 e próprio, PDF/EPUB simultâneos, texto/imagens, sumário, navegação, fontes 8–52 pt, margens/entrelinhas, papéis, paginação de seção e global virtual, F7/F8, persistência, posição aproximada, diretório, cinco abas mistas, inválidos, pesquisa PDF, regressões, originais, offline e fechamento. F1-04 aprovada. Fase 1: 4/6 (66,7%).
+- F1-05A coleta real de UI Electron com fixtures sintéticas (PDF 100/500/1000 páginas e 2 EPUBs), perfil isolado, SQLite em memória, 20 aberturas PDF, 5 ciclos de 5 abas mistas, integridade e hashes, 5 novos processos para inicialização; CPU/working set/private bytes quando disponível. Inventário e auditoria npm opcionais, sem alterar versões. 7 novos testes (65 no total); smoke de 30 verificações preservado. Métricas preliminares SAD inalteradas. Diagnóstico Windows pendente; retenção e metas anteriores não resolvidas. Sem novo commit.
+- F1-05B: analisar JSON, corrigir problemas encontrados, repetir evidências; depois F1-06 checkpoint da fundação, não release público. Anotações visuais/exportação e edição continuam no roadmap; nenhuma ampliação de escopo.
+
+
+## Revisão 0.48 — Evidência F1-05A Windows e F1-05B
+- Coleta Windows completa no i3-9100T, 8001,07 MiB: cinco inicializações (máx. 456,21 ms), 20 aberturas PDF (p95 310,03 ms), cinco ciclos/5 abas sem erro no coletor, integridade SQLite e originais preservados. Working set vazio 457,18 MiB e um PDF 504,54 MiB (acima das metas 250 e 500), cinco abas 704,23 MiB (meta 1000), maior mediana por ciclo 732,67 MiB, fechamento 653,37 MiB, repouso final 496,72 MiB; private 170,73 -> 198,53 MiB vazio/repouso. Retenção não prova vazamento. Evidência original preservada em docs/validacao/evidencias. Auditoria npm total 0, 113 entradas do lock, 71 instaladas encontradas, versões coincidem; licenças de distribuição/gates continuam abertos. Saídas Windows check/test/build/smoke não anexadas.
+- F1-05B carrega PDF/EPUB e validador ZIP sob demanda; reduz JS inicial e cópias de bytes, melhora descarte de recursos PDF/EPUB. Mantém CSP, IPC, limites, perfil normal e lock. Testes integrados acrescentam verificação de carregamento por formato; 65 unitários, 32 integrados; coleta com métricas por processo. Não força GC/trim nem altera metas. Reteste Windows pendente. Fase 1: 4/6.
+
+
+## Revisão 0.49 — F1-05 concluída; F1-06 preparação
+- Responsável validou F1-05B 12/12 (PDF/EPUB simultâneos, busca, zoom, seleção, sumário, fontes, papéis, abas, persistência, F7/F8, offline e saída). Relatório: 5 inicializações, 20 PDFs, 5 ciclos, 5/5 checks, audit npm 0. Startup máx. 357,04 ms, p95 310,37 ms; vazio 440,15 MiB, 1 PDF 495,40, 5 abas 703,27, EPUB 644,73, após fechar 667,26, repouso final 514,39. 4/5 metas; riscos PERF-001/002/003 e demais gates mantidos. Evidências em docs/validacao/evidencias, resumo e termo em docs/validacao.
+- Aprovação expressa do responsável em 27/11/2026: “Aprovo a validação funcional da F1-05B e aceito manter os riscos residuais de desempenho registrados, sem alterar as metas originais. Autorizo a consolidação da Fase 1, a preparação do sexto commit e o início da Fase 2.” F1-05 concluída; F1-06 exige commit confirmado. Sem release público. Check/test/build/smoke executados localmente antes de preparar, resultados em F1-06_Verificacao.json.
+- Entregas extraídas fora do repositório, em Projetos/MarcialReader-Entregas; Downloads só trânsito. Não apagar backups/evidências únicas antes de verificar checkpoint. Fase 2 preparada separadamente.

@@ -1,0 +1,15 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const m=require('../src/renderer/shell-model.ts');
+test('tema claro e painel padrão',()=>assert.deepEqual(m.readPreferences(null),m.defaults));
+test('preferências inválidas são normalizadas',()=>{assert.deepEqual(m.readPreferences('bad'),m.defaults);assert.deepEqual(m.readPreferences('{"theme":"x","panel":1,"toolbar":false,"compact":null}'),{...m.defaults,toolbar:false});});
+test('preferências válidas preservadas',()=>{const p={theme:'dark',panel:false,toolbar:false,compact:false};assert.deepEqual(m.readPreferences(JSON.stringify(p)),p);});
+test('alternâncias independentes',()=>{const p=m.toggle(m.toggle(m.defaults,'panel'),'toolbar');assert.equal(p.panel,false);assert.equal(p.toolbar,false);assert.equal(p.theme,'light');assert.equal(m.toggle(p,'panel').toolbar,false);});
+test('alternar tema e compactação não mexe em painel',()=>{const p=m.toggle(m.toggle(m.defaults,'theme'),'compact');assert.deepEqual(p,{theme:'dark',compact:false,toolbar:true,panel:true});});
+test('F7/F8 e ignora modificadores/repetições/campos editáveis',()=>{assert.equal(m.shortcut('F7',false,false,false),'panel');assert.equal(m.shortcut('F8',false,false,false),'toolbar');for(const opts of [[true,false,false],[false,true,false],[false,false,true]])assert.equal(m.shortcut('F8',...opts),null);assert.equal(m.shortcut('F6',false,false,false),null);});
+test('cinco áreas e limite',()=>{let s=m.newWorkspace();for(let i=0;i<5;i++)s=m.addArea(s);assert.equal(s.areas.length,5);assert.equal(s.active,5);assert.equal(m.addArea(s),s);});
+test('seleção válida e inválida',()=>{const s=m.addArea(m.newWorkspace());assert.equal(m.selectArea(s,0).active,0);assert.equal(m.selectArea(s,999),s);});
+test('fechar aba inativa mantém ativa',()=>{const s=m.addArea(m.addArea(m.newWorkspace()));const t=m.closeArea(s,1);assert.equal(t.active,2);assert.equal(t.areas.length,1);});
+test('fechar aba ativa e retornar ao início',()=>{const s=m.addArea(m.addArea(m.newWorkspace()));const t=m.closeArea(s,2);assert.equal(t.active,1);assert.equal(m.closeArea(t,1).active,0);});
+test('fechar outras preserva aba escolhida',()=>{const s=m.addArea(m.addArea(m.newWorkspace()));const t=m.closeOthers(s,1);assert.deepEqual(t.areas,[{id:1,title:'Área 1'}]);assert.equal(t.active,1);});
+test('fechar tudo mantém Início e identidade não reciclada',()=>{const s=m.addArea(m.newWorkspace());const t=m.closeAll(s);assert.deepEqual(t.areas,[]);assert.equal(t.active,0);assert.equal(m.addArea(t).active,2);});
