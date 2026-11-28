@@ -9,7 +9,15 @@ export type LibraryOrganizationChange={type:'create';name:string}|{type:'rename'
 export type LibraryItem={id:string;title:string;format:'pdf'|'epub';addedAt:string};
 export type ReadingEntry={id:string;title:string;format:'pdf'|'epub';updatedAt:string;position:number;total:number};
 export type CatalogEntry={id:string;terms:string;progress:ReadingEntry|null};
+export type BlankPdfOptions={paper:'A4'|'A5'|'Letter'|'Legal';orientation:'portrait'|'landscape';pages:number};
+export type ImageSource={name:string;width:number;height:number;mime:'image/jpeg'|'image/png';bytes:Uint8Array};
+export type ImagePdfJob={paper:BlankPdfOptions['paper'];orientation:BlankPdfOptions['orientation'];margin:0|10|20;images:Uint8Array[]};
 export interface PreferencesBridge {
+  choosePdfImages():Promise<Result<{canceled:boolean;grant:string|null;files:{name:string}[]}>>;
+  readPdfImage(grant:string,index:number):Promise<Result<ImageSource>>;
+  releasePdfImages(grant:string):Promise<Result<null>>;
+  createImagePdf(job:ImagePdfJob):Promise<Result<{canceled:boolean;name?:string;pages?:number;bytes?:number}>>;
+  createBlankPdf(options:BlankPdfOptions):Promise<Result<{canceled:boolean;name?:string;pages?:number;bytes?:number}>>;
   recordReading(id:string,position:number,total:number):Promise<Result<ReadingEntry>>;
   listHistory():Promise<Result<ReadingEntry[]>>;
   clearHistory():Promise<Result<boolean>>;
@@ -34,6 +42,7 @@ export interface PreferencesBridge {
   openPdf(slots:number):Promise<Result<{files:{id:string;name:string;bytes:Uint8Array}[];errors:string[]}>>;
   listNotebook(filter:NotebookFilter):Promise<Result<NotebookData>>;
   exportNotebook(filter:NotebookFilter,format:NotebookFormat):Promise<Result<{canceled:boolean;count:number;name?:string}>>;
+  saveOrganizedCopy(id:string,bytes:Uint8Array):Promise<Result<{canceled:boolean;name?:string}>>;
   saveAnnotatedCopy(id:string,bytes:Uint8Array):Promise<Result<{canceled:boolean;name?:string}>>;
   printPdf(id:string,job:{paper:'A4'|'Letter';orientation:'portrait'|'landscape';pages:Uint8Array[]}):Promise<Result<{canceled:boolean;pages:number}>>;
   listStudy(id:string):Promise<Result<StoredMark[]>>;

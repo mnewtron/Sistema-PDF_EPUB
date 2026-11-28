@@ -35,7 +35,7 @@ test('orientação intrínseca do PDF é combinada com o deslocamento visual',()
 });
 test('rotação por aba preserva página, zoom e tema; reabertura começa na orientação original',()=>{
  let w=m.addPdfArea(m.newWorkspace(),'A','a',3);w=m.addPdfArea(w,'B','b',2);
- w=m.updatePdfArea(w,1,{page:2,zoom:150,dark:true,rotation:270});assert.deepEqual(w.areas[0].pdf,{key:'a',pages:3,page:2,zoom:150,dark:true,rotation:270,fit:'manual',layout:'single'});assert.equal(w.areas[1].pdf.rotation,0);
+ w=m.updatePdfArea(w,1,{page:2,zoom:150,dark:true,rotation:270});assert.deepEqual(w.areas[0].pdf,{key:'a',pages:3,page:2,zoom:150,dark:true,rotation:270,fit:'manual',layout:'continuous'});assert.equal(w.areas[1].pdf.rotation,0);
  w=m.updatePdfArea(w,1,{rotation:45});assert.equal(w.areas[0].pdf.rotation,270);
  w=m.updatePdfArea(w,1,{rotation:0});assert.equal(w.areas[0].pdf.page,2);assert.equal(w.areas[0].pdf.zoom,150);
  w=m.closeArea(w,1);w=m.addPdfArea(w,'A','new',3);assert.equal(w.areas.at(-1).pdf.rotation,0);
@@ -55,7 +55,7 @@ test('limites da renderização automática mantêm 8 milhões de pixels e 8192 
 });
 test('ajuste automático independente por aba; zoom manual desativa o ajuste',()=>{
  let w=m.addPdfArea(m.newWorkspace(),'A','a',3);w=m.addPdfArea(w,'B','b',2);
- w=m.updatePdfArea(w,1,{fit:'width'});assert.equal(w.areas[0].pdf.fit,'width');assert.equal(w.areas[1].pdf.fit,'manual');
+ w=m.updatePdfArea(w,1,{fit:'width'});assert.equal(w.areas[0].pdf.fit,'width');assert.equal(w.areas[1].pdf.fit,'page');
  w=m.updatePdfArea(w,1,{page:2,rotation:90});assert.equal(w.areas[0].pdf.fit,'width');
  w=m.updatePdfArea(w,1,{fit:'invalid'});assert.equal(w.areas[0].pdf.fit,'width');
  w=m.updatePdfArea(w,1,{zoom:150});assert.equal(w.areas[0].pdf.fit,'manual');assert.equal(w.areas[0].pdf.zoom,150);

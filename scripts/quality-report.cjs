@@ -35,7 +35,7 @@ function run(exe,argv,options={}){
   const max=8*1024*1024;
   child.stdout.on('data',c=>{text+=c.toString();if(text.length>max){overflow=true;child.kill();}if(argv.includes('--mr-quality')){pending+=c.toString();const lines=pending.split(/\r?\n/);pending=lines.pop();for(const line of lines)if(line.startsWith('QUALIDADE '))console.log(line);}});
   child.stderr.on('data',c=>{if(stderr.length<20000)stderr+=c.toString();});
-  const timer=setTimeout(()=>{timedOut=true;child.kill();},argv.includes('--mr-quality')?480000:90000);
+  const timer=setTimeout(()=>{timedOut=true;child.kill();},argv.includes('--mr-quality')?720000:90000);
   child.on('error',()=>{clearTimeout(timer);resolve({code:null,text,stderr:'Não foi possível iniciar o processo.',timedOut,overflow,elapsedMs:Date.now()-started});});
   child.on('close',code=>{clearTimeout(timer);resolve({code,text,stderr,timedOut,overflow,elapsedMs:Date.now()-started});});
  });
@@ -56,8 +56,8 @@ async function auditDependencies(){
  if(!fs.existsSync(path.join(build,'index.html')))throw Error('Execute npm.cmd run build primeiro.');
  fs.mkdirSync(out,{recursive:true});
  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
- const file=path.join(out,'MarcialReader_F3-06_'+stamp+'.json');
- const report={version:'F3-06',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,audit:{status:'PENDING'},errors:[]};
+ const file=path.join(out,'MarcialReader_F4-06_'+stamp+'.json');
+ const report={version:'F4-06',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,audit:{status:'PENDING'},errors:[]};
  function save(){const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(report,null,2)+'\n',{flag:'w'});fs.renameSync(tmp,file);}
  save();console.log('Relatório:',file);
  const electron=process.env.MR_QUALITY_ELECTRON||require('electron');

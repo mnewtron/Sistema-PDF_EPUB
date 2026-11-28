@@ -9,7 +9,8 @@ async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requ
  const files=[...pdfs,join(fixtures,'MarcialReader_teste_epub2.epub'),join(bench,'benchmark_livro.epub')];
  const extra=[join(fixtures,'estudo_rotacao.pdf'),join(fixtures,'MarcialReader_teste_epub3.epub')];
  const compatFiles=[pdfs[0],pdfs[1],extra[0],files[3],extra[1]];
- const report={version:'F3-06',date:new Date().toISOString(),quick,startupOnly,complete:false,platform:process.platform,arch:process.arch,osRelease:os.release(),processor:os.cpus()[0]?.model??null,logicalCpus:os.cpus().length,ramMiB:round(os.totalmem()/1048576),runtime:{electron:process.versions.electron,node:process.versions.node,chromium:process.versions.chrome,sqlite:store.version()},method:{startup:'From first main-module timestamp to React shell ready; excludes distributor/OS process launch.',opening:'From scripted click through native service with simulated chooser to canvas and selectable text ready; warm process/file cache uncontrolled.',memory:'Three samples per stage; aggregate Electron working set and private bytes if supplied, may double-count shared pages. Samples are not absolute peaks.',cycles:quick?1:5,openingCount:quick?4:20,settleSeconds:quick?1:5,finalRestSeconds:quick?2:30},fixtures:files.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),compatibilityFixtures:compatFiles.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),study:{steps:[],complete:false},memory:[],openings:[],cycles:[],checks:[],error:null};
+ const phase4Files=['imagem_teste_a.jpg','imagem_teste_b.png','estudo_organizador.pdf','estudo_recorte_otimizacao.pdf','estudo_compactacao_scan.pdf'].map(n=>join(fixtures,n));
+ const report={version:'F4-06',date:new Date().toISOString(),quick,startupOnly,complete:false,platform:process.platform,arch:process.arch,osRelease:os.release(),processor:os.cpus()[0]?.model??null,logicalCpus:os.cpus().length,ramMiB:round(os.totalmem()/1048576),runtime:{electron:process.versions.electron,node:process.versions.node,chromium:process.versions.chrome,sqlite:store.version()},method:{startup:'From first main-module timestamp to React shell ready; excludes distributor/OS process launch.',opening:'From scripted click through native service with simulated chooser to canvas and selectable text ready; warm process/file cache uncontrolled.',memory:'Three samples per stage; aggregate Electron working set and private bytes if supplied, may double-count shared pages. Samples are not absolute peaks.',cycles:quick?1:5,openingCount:quick?4:20,settleSeconds:quick?1:5,finalRestSeconds:quick?2:30},fixtures:files.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),compatibilityFixtures:compatFiles.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),study:{steps:[],complete:false},phase4:{steps:[],complete:false,fixtures:phase4Files.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)}))},memory:[],openings:[],cycles:[],checks:[],error:null};
  const run=code=>win.webContents.executeJavaScript(code);
  async function expect(code,expected,ms=30000){
   const end=Date.now()+ms;while(Date.now()<end){if(await run(code)===expected)return;await sleep(25);}
@@ -31,11 +32,12 @@ async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requ
   await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");
   await expect(count,0);await expect(present('quick-open'),true);await expect("document.querySelector('[data-testid=quick-open]').disabled",false);await sleep(quick?150:350);
  }
- async function open(paths){
+ const readyCanvas="document.querySelector('[data-testid=pdf-paper]')?.dataset.ready==='true'";
+ async function open(paths,scan=false){
   dialog.showOpenDialog=async()=>({canceled:false,filePaths:paths});
   const start=performance.now();
   await click('quick-open');await expect(count,paths.length,60000);
-  const last=paths.at(-1);await expect(active,base(last));await expect(last.endsWith('.pdf')?readyPdf:readyEpub,true,60000);
+  const last=paths.at(-1);await expect(active,base(last));await expect(last.endsWith('.pdf')?(scan?readyCanvas:readyPdf):readyEpub,true,60000);
   // Wait for completion of the opening batch, including async state persistence.
   await expect("!document.querySelector('[role=status].open-notice')",true);
   return round(performance.now()-start);
@@ -78,7 +80,7 @@ async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requ
   });
   await memory('study_five_open');
   await studyStep('search_600_text_pages_plus_scan',async()=>{
-   await select(pdfs[0]);await click('quick-search');await expect(present('search-panel'),true);
+   await select(pdfs[1]);await selectValue('pdf-layout','single');await click('pdf-actual-size');await select(pdfs[0]);await selectValue('pdf-layout','single');await click('pdf-actual-size');await click('quick-search');await expect(present('search-panel'),true);
    await inputValue('search-query','MARCADOR FINAL DE TESTE');const t=performance.now();await click('search-submit');
    await expect("document.querySelector('[data-testid=search-status]')?.textContent.startsWith('2 ocorrência(s)')",true,45000);
    const status=await run("document.querySelector('[data-testid=search-status]').textContent");
@@ -134,6 +136,66 @@ async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requ
   await sleep(quick?1000:5000);await memory('study_closed');
   report.study.complete=report.study.steps.length===6&&report.study.steps.every(s=>s.pass);
  }
+
+ async function phase4Step(id,fn){
+  const start=performance.now();
+  try{const details=await fn();report.phase4.steps.push({id,pass:true,ms:round(performance.now()-start),...details});progress('fase4 '+id+' OK');}
+  catch(e){report.phase4.steps.push({id,pass:false,ms:round(performance.now()-start),error:String(e.message).slice(0,240)});throw e;}
+ }
+ async function phase4(){
+  const [photoA,photoB,organizer,processSource,scanSource]=phase4Files;
+  const output=name=>join(app.getPath('userData'),'qualidade_f4_'+name+'.pdf');
+  const saved=path=>{dialog.showSaveDialog=async()=>({canceled:false,filePath:path});};
+  const details=(out,source)=>({bytes:fs.statSync(out).size,sha256:digest(out),...(source?{originalBytes:fs.statSync(source).size,economyPercent:round(100*(1-fs.statSync(out).size/fs.statSync(source).size))}:{})});
+  const pagination=n=>expect("document.querySelector('[data-testid=pdf-pagination]')?.textContent.trim()",'/ '+n);
+  async function verify(out,terms,rotation){
+   await closeAll();await open([out],!terms);await selectValue('pdf-layout','single');
+   if(terms){await pagination(terms.length);for(let i=0;i<terms.length;i++){await page(i+1);await expect("document.querySelector('[data-testid=pdf-text]')?.textContent.includes("+JSON.stringify(terms[i])+")",true);}}
+   if(rotation){await page(rotation.page);await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.rotation",String(rotation.degrees));}
+   await closeAll();
+  }
+  async function processing(source,scan=false){
+   await open([source],scan);await selectValue('pdf-layout','single');await click('quick-processing');
+   await expect(present('processing-dialog'),true);await expect("document.querySelector('[data-testid=processing-generate]')?.disabled",false);
+  }
+  async function generate(out){
+   await click('processing-generate');await expect(present('processing-result'),true,120000);
+   saved(out);await click('processing-save');await expect(present('processing-dialog'),false,120000);assert.ok(fs.statSync(out).size>100);
+  }
+  await phase4Step('blank_pdf',async()=>{
+   const out=output('branco');await click('home-tab');await click('home-create-pdf');await expect(present('create-pdf-dialog'),true);saved(out);
+   await click('create-pdf-save');await expect("document.querySelector('.open-notice')?.textContent.includes('Novo PDF criado:')",true);
+   await open([out],true);await pagination(1);await closeAll();return details(out);
+  });
+  await phase4Step('image_pdf',async()=>{
+   const out=output('imagens');await click('home-tab');await click('home-create-image-pdf');await expect(present('image-pdf-dialog'),true);
+   dialog.showOpenDialog=async()=>({canceled:false,filePaths:[photoA,photoB]});await click('image-pdf-choose');await expect("document.querySelectorAll('[data-testid=image-pdf-row]').length",2,120000);
+   saved(out);await click('image-pdf-save');await expect("document.querySelector('.open-notice')?.textContent.includes('PDF de imagens criado:')",true,120000);
+   await open([out],true);await pagination(2);await closeAll();return details(out);
+  });
+  await phase4Step('organize_pdf',async()=>{
+   const out=output('organizado');await open([organizer]);await click('quick-organizer');await expect("document.querySelectorAll('.organizer-thumb').length",3);
+   await click('organizer-page-2');await click('organizer-duplicate');await expect("document.querySelectorAll('.organizer-thumb').length",4);
+   saved(out);await click('organizer-save');await expect(present('organizer-dialog'),false,120000);
+   await verify(out,['ALFA','BRAVO','BRAVO','CHARLIE']);return details(out,organizer);
+  });
+  await memory('phase4_after_create_organize');
+  await phase4Step('crop_pdf',async()=>{
+   const out=output('recortado');await processing(processSource);
+   await inputValue('processing-margin-left','10');await inputValue('processing-margin-top','10');await inputValue('processing-range','1');
+   await generate(out);await verify(out,['RECORTE ALFA','RECORTE BRAVO'],{page:2,degrees:90});return details(out,processSource);
+  });
+  await phase4Step('optimize_pdf',async()=>{
+   const out=output('otimizado');await processing(processSource);await click('processing-mode-optimize');
+   await generate(out);assert.ok(fs.statSync(out).size<fs.statSync(processSource).size);await verify(out,['RECORTE ALFA','RECORTE BRAVO']);return details(out,processSource);
+  });
+  await phase4Step('compress_scan',async()=>{
+   const out=output('scan');await processing(scanSource,true);await click('processing-mode-scan');await selectValue('processing-quality','balanced');await click('processing-confirm');
+   await generate(out);assert.ok(fs.statSync(out).size<fs.statSync(scanSource).size);await closeAll();await open([out],true);await selectValue('pdf-layout','single');await pagination(2);await page(2);await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.rotation",'90');await closeAll();return details(out,scanSource);
+  });
+  await sleep(quick?1000:5000);await memory('phase4_closed');
+  report.phase4.complete=report.phase4.steps.length===6&&report.phase4.steps.every(s=>s.pass);
+ }
  try{
   await expect(present('shell'),true);report.startupMs=round(performance.now()-startTime);progress('startup '+report.startupMs+' ms');
   const loadedInitially=[...requestedAssets].filter(n=>/assets\/(?:pdf-module-|pdf-engine-|pdf-export-|epub-module-|pdf\.worker)/.test(n));
@@ -171,15 +233,16 @@ async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requ
   }
   await sleep(quick?2000:30000);await memory('final_rest');
   await study();
-  report.checks.push({id:'lazy_engines_opened',pass:['pdf-module-','epub-module-','pdf.worker'].every(name=>[...requestedAssets].some(n=>n.startsWith('assets/'+name)))},{id:'sqlite_integrity',pass:store.integrity()},{id:'originals_unchanged',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)},{id:'five_tabs_repeated',pass:report.cycles.length===(quick?1:5)},{id:'study_workload',pass:report.study.complete},{id:'compatibility_originals_unchanged',pass:compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)});
+  await phase4();
+  report.checks.push({id:'lazy_engines_opened',pass:['pdf-module-','epub-module-','pdf.worker'].every(name=>[...requestedAssets].some(n=>n.startsWith('assets/'+name)))},{id:'sqlite_integrity',pass:store.integrity()},{id:'originals_unchanged',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)},{id:'five_tabs_repeated',pass:report.cycles.length===(quick?1:5)},{id:'study_workload',pass:report.study.complete},{id:'compatibility_originals_unchanged',pass:compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)},{id:'phase4_workload',pass:report.phase4.complete},{id:'phase4_originals_unchanged',pass:phase4Files.every((p,i)=>digest(p)===report.phase4.fixtures[i].sha256)});
   report.complete=report.checks.every(c=>c.pass);
- }catch(e){report.error=String(e.message).slice(0,240);report.checks.push({id:'sqlite_integrity_after_error',pass:store.integrity()},{id:'originals_unchanged_after_error',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)&&compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)});}
+ }catch(e){report.error=String(e.message).slice(0,240);report.checks.push({id:'sqlite_integrity_after_error',pass:store.integrity()},{id:'originals_unchanged_after_error',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)&&compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)&&phase4Files.every((p,i)=>digest(p)===report.phase4.fixtures[i].sha256)});}
  finally{dialog.showOpenDialog=original;dialog.showSaveDialog=originalSave;}
  const pdfTimes=report.openings.filter(r=>r.kind==='pdf').map(r=>r.ms);
  const get=stage=>report.memory.find(r=>r.stage===stage)?.median.workingSetMiB??null;
  const five=baselineCycleValues(report.memory,'open');
  const closed=baselineCycleValues(report.memory,'closed');
- report.summary={pdfMedianMs:median(pdfTimes),pdfP95Ms:percentile95(pdfTimes),pdfCount:pdfTimes.length,emptyMiB:get('empty'),onePdfMiB:get('one_pdf'),fiveTabsMedianMiB:completeMedian(five,quick?1:5),closedMedianMiB:median(closed),finalRestMiB:get('final_rest'),retentionMiB:memoryDelta(get('final_rest'),get('empty')),retentionPrivateMiB:memoryDelta(report.memory.find(r=>r.stage==='final_rest')?.median.privateMiB,report.memory.find(r=>r.stage==='empty')?.median.privateMiB),maxFiveTabsStageMedianMiB:five.length&&five.every(Number.isFinite)?Math.max(...five):null,studyFiveMiB:get('study_five_open'),studyAfterMarksMiB:get('study_after_search_marks'),studyClosedMiB:get('study_closed'),targets:{startup:threshold(report.startupMs??null,5000),pdfP95:threshold(pdfTimes.length===20?percentile95(pdfTimes):null,3000),empty:threshold(get('empty'),250),onePdf:threshold(get('one_pdf'),500),fiveTabs:threshold(quick?null:completeMedian(five,5),1000)},note:'Indicative synthetic baseline, not a product acceptance verdict. No cold-cache or full representative corpus.'};
+ report.summary={pdfMedianMs:median(pdfTimes),pdfP95Ms:percentile95(pdfTimes),pdfCount:pdfTimes.length,emptyMiB:get('empty'),onePdfMiB:get('one_pdf'),fiveTabsMedianMiB:completeMedian(five,quick?1:5),closedMedianMiB:median(closed),finalRestMiB:get('final_rest'),retentionMiB:memoryDelta(get('final_rest'),get('empty')),retentionPrivateMiB:memoryDelta(report.memory.find(r=>r.stage==='final_rest')?.median.privateMiB,report.memory.find(r=>r.stage==='empty')?.median.privateMiB),maxFiveTabsStageMedianMiB:five.length&&five.every(Number.isFinite)?Math.max(...five):null,studyFiveMiB:get('study_five_open'),studyAfterMarksMiB:get('study_after_search_marks'),studyClosedMiB:get('study_closed'),phase4AfterCreateOrganizeMiB:get('phase4_after_create_organize'),phase4ClosedMiB:get('phase4_closed'),targets:{startup:threshold(report.startupMs??null,5000),pdfP95:threshold(pdfTimes.length===20?percentile95(pdfTimes):null,3000),empty:threshold(get('empty'),250),onePdf:threshold(get('one_pdf'),500),fiveTabs:threshold(quick?null:completeMedian(five,5),1000)},note:'Indicative synthetic baseline, not a product acceptance verdict. No cold-cache or full representative corpus.'};
  return report;
 }
 module.exports={runQuality};

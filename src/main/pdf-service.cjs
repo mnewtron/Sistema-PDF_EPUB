@@ -141,6 +141,23 @@ function createPdfService(dialog,getWindow,preferences){
    }catch(err){return fail(err.code==='EEXIST'?'O arquivo já existe. Escolha um nome novo; o original não será sobrescrito.':'Não foi possível salvar a cópia PDF.');}
    finally{saving=false;}
   },
+  async saveOrganizedCopy(e,...args){
+   if(!authorized(e,getWindow())||args.length!==2||typeof args[0]!=='string'||!(args[1] instanceof Uint8Array))return fail('Solicitação inválida.');
+   const lease=leases.get(args[0]),bytes=Buffer.from(args[1].buffer,args[1].byteOffset,args[1].byteLength);
+   if(lease?.format!=='pdf'||bytes.length<16||bytes.length>MAX_FILE||!bytes.subarray(0,8).toString('ascii').startsWith('%PDF-')||!bytes.subarray(-1024).includes(Buffer.from('%%EOF')))return fail('Cópia organizada inválida ou limite excedido.');
+   if(saving)return fail('Uma gravação já está em andamento.');saving=true;
+   try{
+    const result=await dialog.showSaveDialog(getWindow(),{title:'Salvar como — PDF organizado',defaultPath:lease.title.replace(/\.pdf$/i,'')+'_organizado.pdf',filters:[{name:'PDF',extensions:['pdf']}]});
+    if(result.canceled)return {ok:true,value:{canceled:true}};
+    if(!authorized(e,getWindow())||leases.get(args[0])!==lease)return fail('Gravação cancelada.');
+    const dest=result.filePath;
+    if(typeof dest!=='string'||!isAbsolute(dest)||dest.startsWith('\\\\')||dest.startsWith('//')||extname(dest).toLowerCase()!=='.pdf')return fail('Escolha um PDF em disco local.');
+    for(let p=dirname(dest);;p=dirname(p)){const st=await fs.lstat(p);if(st.isSymbolicLink()||!st.isDirectory())return fail('Pasta de destino inválida.');if(dirname(p)===p)break;}
+    // The output is opaque bytes from isolated PDF.js; never parse it in main.
+    await writeNew(dest,bytes,'pdf');return {ok:true,value:{canceled:false,name:basename(dest)}};
+   }catch(err){return fail(err.code==='EEXIST'?'O arquivo já existe. Nenhum original será sobrescrito.':'Não foi possível salvar o PDF organizado.');}
+   finally{saving=false;}
+  },
   hasPdf:id=>leases.get(id)?.format==='pdf',
   reset(){generation++;leases.clear();},
   open:(e,...args)=>open(e,args,'pdf'),

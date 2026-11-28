@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 27/11/2026 | Revisão 0.71 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 5/6; F3-06 homologada, checkpoint preparado | Baseline Git 34be833c60119cc45a6ba9c85988fc817234205c
+Atualização: 28/11/2026 | Revisão 0.80 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 homologadas; nono commit a confirmar | Baseline Git ccf65107f4127f25bcbd85b87c4065f625bc3e9c
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -63,13 +63,21 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F3-03 — Favoritos, coleções e filtros aprovados; 143 testes unitários, 81 integrados.
 - [x] F3-04 — Marcações EPUB, integração Caderno e exportação confirmadas pelo operador.
 - [x] F3-05 — Pesquisa, histórico e progresso confirmados pelo operador.
-- [ ] F3-06 — Homologação e evidências aprovadas; conclusão após oitavo commit confirmado.
+- [x] F3-06 — Homologação integral e oitavo commit ccf65107f4127f25bcbd85b87c4065f625bc3e9c confirmados; 159 unitários, 89 integrados, 3 Python e qualidade aprovada com ressalvas.
+
+## Backlog da Fase 4 — MarcialReader v0.4.0
+- [x] F4-01 — Criação de PDFs com páginas em branco; homologação integral aprovada.
+- [x] F4-02 — Criação de PDFs a partir de imagens; 35/35 homologados e MR-038 integralmente aprovada (16/16).
+- [x] F4-03 — Organização visual; reordenação e rotação permanente; 37/37 homologados. MR-039/MR-040 homologadas (13/13 no reteste complementar).
+- [x] F4-04 — União, divisão, extração, inserção, exclusão e duplicação; 39/39 homologados.
+- [x] F4-05 — Recorte, otimização e compactação; 45/45 homologados.
+- [x] F4-06 — 30/30 homologados; 205 unitários, 111 integrados e 3 Python aprovados; 4/5 metas, riscos residuais aceitos. Checkpoint a confirmar.
 
 ## Próxima ação prática
-Revise o staging, crie o oitavo commit com a mensagem prevista e confirme pelo aplicador F3-06.
+F4-06 homologada; revisar staging seletivo, criar o nono commit com a mensagem `chore: consolida fase 4 e valida manipulacao de PDF` e executar preparar_f406.py --confirmar. O checkpoint efetivo será registrado no início autorizado da Fase 5, sem commit administrativo extra. Não implementar próxima fase antes da confirmação.
 
 ## Limitações atuais
-Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F2-05C Windows 11: 4/5 metas, 358,80 MiB vazio vs 250; retenção +130,94 MiB working set e +177,58 MiB private, investigar GPU/renderer e EPUB maior. Aceite de riscos limitado ao desenvolvimento, manter PC i3 e metas de referência. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração produtivos pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais em validação, integração Caderno pendente. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
+Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F4-06 Windows 11: 4/5 metas, 366,36 MiB vazio vs 250; retenção +63,25 MiB working set/+63,23 MiB private após repouso e 543,80 MiB após carga F4. Riscos residuais aceitos apenas no desenvolvimento, metas e gates mantidos. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração isolada validada; recuperação produtiva e matriz de falhas pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais e integração Caderno validadas. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
 
 ## Evidências da validação POC-01/02 (relato do responsável)
 - 14 itens integrais na rodada inicial: instalação de dependências, build, janela, PDF real, textos/imagens, tema noturno, check TypeScript, alternância de tema, navegação multipágina, PDF inválido sem travar, persistência de tema, leitura offline, Ctrl+O e fechamento de documento.
@@ -453,3 +461,45 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 
 ## Revisão 0.71 — F3-06
 - Operador confirmou o checklist F3-06. Regressão Windows 159 unitários, 89 integrados e 3 testes Python de recuperação. Coleta integral arquivada; riscos de desenvolvimento: {"empty": {"value": 360.34, "limit": 250, "status": "ABOVE_TARGET"}}; auditoria sem achados confirmada: True. Metas/gates não reduzidos. Preparar oitavo commit seletivo; não equivale a homologação de distribuição.
+
+## Revisão 0.72 — F4-01
+- Oitavo commit da Fase 3 confirmado: ccf65107f4127f25bcbd85b87c4065f625bc3e9c. Operador autorizou início da Fase 4 em 28/11/2026. Metas originais preservadas; risco RAM vazia 360,34 MiB vs 250, retenção pós-fechamento 181,75 MiB, auditoria npm sem achados na coleta F3-06. Edição nativa arbitrária permanece bloqueada.
+- F4-01: criação de arquivo PDF novo em branco, 4 formatos de papel, 2 orientações, 1–200 páginas. Nenhuma dependência nova ou alteração SQLite. Homologação Windows pendente.
+
+## Revisão 0.73 — F4-01 aprovada; F4-02 em validação
+- Responsável confirmou F4-01 integral, 166 unitários, 91 integrados, 3 Python, TypeScript e build aprovados; nenhuma observação. Oitavo commit ccf65107f4127f25bcbd85b87c4065f625bc3e9c. Termo F4-01_Termo_Validacao.md.
+- F4-02: criar PDF local a partir de JPEG/PNG, uma imagem por página, miniaturas, ordem editável, quatro papéis, duas orientações e margens. Conversão limitada no renderer isolado; publicação exclusiva. Nenhuma dependência ou alteração SQLite. Riscos residuais e metas originais preservados. Windows pendente; sem nono commit.
+
+## Revisão 0.74 — F4-02 homologada; MR-038 em reteste
+- Responsável confirmou 35/35, 176 unitários, 94 integrados, 3 Python, TypeScript e build; observou limites baixos e rejeição JPEG. Termo F4-02_Termo_Validacao.md.
+- MR-038: até 200 páginas, 100 MiB por origem, 64 MP, transferência sequencial sem teto agregado de origem, 90 MiB convertidos, variantes JPEG e diagnóstico preciso. Sem dependência, mudança SQLite ou alteração das metas e riscos residuais. Reteste Windows antes de F4-03. Sem nono commit.
+
+## Revisão 0.75 — MR-038 aprovada; F4-03 em validação
+- Responsável confirmou 16/16, inclusive JPEG anteriormente rejeitada, 183 unitários, 95 integrados, 3 Python, TypeScript e build; sem observações. Termo MR-038_Termo_Validacao.md.
+- F4-03: organizador por miniaturas, reordenação, rotação permanente e nova cópia com conferência de conteúdo. Worker separado derivado do PDF.js fixado, sem dependência ou alteração SQLite. Sem transferência automática de marcações locais; limites 500 páginas/100 MiB; originais preservados. Metas e gates originais mantidos. Reteste Windows antes de F4-04. Sem nono commit.
+
+## Revisão 0.76 — F4-03 homologada; MR-039/MR-040 em reteste
+- Responsável confirmou 37/37 itens, 190 unitários, 100 integrados, 3 Python, TypeScript e build. Termo F4-03_Termo_Validacao.md.
+- MR-039: Retrato e Paisagem por página selecionada, rotação sem deformar e respeito à rotação intrínseca. MR-040: padrão rolagem contínua (até 10.000 páginas) e página inteira, preservando fit/zoom explicitamente salvos. Sem migração ou dependência.
+- Reteste Windows antes de F4-04. Metas e gates mantidos. Sem nono commit.
+
+## Revisão 0.77 — MR-039/MR-040 homologadas; F4-04 em validação
+- Responsável confirmou 13/13 itens, 194 unitários, 102 integrados, 3 Python, TypeScript e build; sem observações. Termo MR-039_MR-040_Termo_Validacao.md.
+- F4-04: exclusão, duplicação, extração, divisão, inserção e união no organizador. Nova cópia conferida, originais e marcações locais preservados. Sem dependência ou migração SQLite. Limites e riscos documentados.
+- Homologação Windows pendente; metas e gates mantidos. Sem nono commit.
+
+## Revisão 0.78 — F4-04 homologada; F4-05 em validação
+- Responsável confirmou 39/39 itens, 199 unitários, 106 integrados, 3 Python, TypeScript e build; nenhuma observação. Termo F4-04_Termo_Validacao.md.
+- F4-05: recorte via CropBox, otimização estrutural e compactação JPEG opt-in de digitalizações elegíveis, três níveis e economia calculada antes de salvar. Cópia separada; originais e marcações locais preservados. Sem dependências ou migração SQLite. Restrições documentadas.
+- Homologação Windows pendente; metas e gates mantidos. Sem nono commit.
+
+## Revisão 0.79 — F4-05 homologada; F4-06 em validação
+- Responsável confirmou 45/45 itens, 205 unitários, 111 integrados, 3 Python, TypeScript e build; nenhuma observação. Termo F4-05_Termo_Validacao.md.
+- F4-06: coleta de qualidade com seis cenários adicionais de criação/manipulação; mantém métricas, riscos e metas originais. Sem dependências ou migração SQLite.
+- Aguardando relatório Windows, auditoria npm, revisão de riscos e homologação complementar. Sem nono commit.
+
+## Revisão 0.80 — F4-06 homologada; consolidação
+- 28/11/2026: responsável confirmou 30/30 itens, 205 unitários, 111 integrados, 3 Python, TypeScript, build e qualidade integral; aceitou expressamente riscos residuais sem alterar metas e autorizou consolidação e preparação do nono commit. Termo F4-06_Termo_Validacao.md.
+- Coleta Windows: 5 inicializações/20 PDFs/5 ciclos/9 checks/6 estudo/6 criação-manipulação aprovados; inicialização máxima 249,73 ms, abertura p95 96,90 ms, memória 366,36/419,33/545,94 MiB, retenção +63,25/+63,23 MiB. Vazio acima da meta de 250 MiB; demais metas atingidas. 543,80 MiB após carga F4. Auditoria npm zero achados; inventário preliminar. Relatório integral e registro F4-06_Riscos_e_Gates.md.
+- Regressão de consolidação registrada em F4-06_Verificacao.json; sem dependências, migração SQLite ou código novo. Metas originais e gates pré-release preservados.
+- Nono commit a confirmar com árvore Git limpa. Fase 5 não iniciada nesta entrega.

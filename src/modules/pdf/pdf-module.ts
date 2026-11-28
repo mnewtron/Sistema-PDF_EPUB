@@ -2,3 +2,7 @@
 export {loadPdf,disposePdf} from './pdf-engine';
 export {PdfReader} from './PdfReader';
 export {PrintDialog} from './PrintDialog';
+
+export {OrganizerDialog} from './OrganizerDialog';
+
+export {ProcessingDialog} from './ProcessingDialog';

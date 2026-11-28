@@ -13,7 +13,7 @@ function context(db,files=[A,B]){
 }
 test('ajustes PDF são independentes e reaparecem depois de fechar e reabrir SQLite',t=>{
  const p=temp(t);let db=openStore(p);try{
- assert.deepEqual(db.getPdfView(fp),{fit:'manual',zoom:100});
+ assert.deepEqual(db.getPdfView(fp),{fit:'page',zoom:100});
  db.setPdfView(fp,{fit:'width',zoom:130});db.setPdfView(fp2,{fit:'page',zoom:90});
  }finally{db.close();}
  db=openStore(p);try{assert.deepEqual(db.getPdfView(fp),{fit:'width',zoom:130});assert.deepEqual(db.getPdfView(fp2),{fit:'page',zoom:90});db.setPdfView(fp,{fit:'manual',zoom:160});assert.deepEqual(db.getPdfView(fp),{fit:'manual',zoom:160});assert.ok(db.integrity());}finally{db.close();}
@@ -45,7 +45,20 @@ test('biblioteca e ajuste persistem entre reinícios reais do banco e do serviç
 });
 test('modelo de aba restaura ajuste e zoom sem mudar layout, orientação e página inicial',()=>{
  const w=addPdfArea(newWorkspace(),'A','a',3,{fit:'width',zoom:140});
- assert.deepEqual(w.areas[0].pdf,{key:'a',pages:3,page:1,fit:'width',zoom:140,dark:false,rotation:0,layout:'single'});
- assert.deepEqual(pdfViewPreference({fit:'bad',zoom:999}),{fit:'manual',zoom:200});
- assert.deepEqual(pdfViewPreference(null),{fit:'manual',zoom:100});
+ assert.deepEqual(w.areas[0].pdf,{key:'a',pages:3,page:1,fit:'width',zoom:140,dark:false,rotation:0,layout:'continuous'});
+ assert.deepEqual(pdfViewPreference({fit:'bad',zoom:999}),{fit:'page',zoom:200});
+ assert.deepEqual(pdfViewPreference(null),{fit:'page',zoom:100});
+});
+
+test('novo padrão página inteira e rolagem contínua, incluindo limite e preferência salva',()=>{
+ const w=addPdfArea(newWorkspace(),'Novo','n',1000);
+ assert.equal(w.areas[0].pdf.fit,'page');assert.equal(w.areas[0].pdf.layout,'continuous');
+ const large=addPdfArea(w,'Grande','g',10001);
+ assert.equal(large.areas[1].pdf.layout,'single');assert.equal(large.areas[1].pdf.fit,'page');
+ const saved=addPdfArea(large,'Salvo','s',3,{fit:'manual',zoom:170},2);
+ assert.equal(saved.areas[2].pdf.fit,'manual');assert.equal(saved.areas[2].pdf.zoom,170);assert.equal(saved.areas[2].pdf.layout,'continuous');assert.equal(saved.areas[2].pdf.page,2);
+});
+test('padrão novo no SQLite sem gravar nem substituir os ajustes explícitos',t=>{
+ const p=temp(t);let db=openStore(p);try{assert.deepEqual(db.getPdfView(fp),{fit:'page',zoom:100});db.setPdfView(fp,{fit:'manual',zoom:100});}finally{db.close();}
+ db=openStore(p);try{assert.deepEqual(db.getPdfView(fp),{fit:'manual',zoom:100});assert.deepEqual(db.getPdfView(fp2),{fit:'page',zoom:100});assert.ok(db.integrity());}finally{db.close();}
 });

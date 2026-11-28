@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {ORIGIN, assetKey, CSP, webPreferences} = require('../src/main/security.cjs');
 const pkg = require('../package.json'), lock = require('../package-lock.json');
-test('nome e versão da fundação',()=>{assert.equal(pkg.productName,'MarcialReader');assert.equal(pkg.version,'0.3.0');assert.equal(pkg.private,true);});
+test('nome e versão da fundação',()=>{assert.equal(pkg.productName,'MarcialReader');assert.equal(pkg.version,'0.4.0');assert.equal(pkg.private,true);assert.equal(lock.version,pkg.version);assert.equal(lock.packages[''].version,pkg.version);});
 test('dependências diretas fixadas no lock',()=>{
   for(const [n,v] of Object.entries({...pkg.dependencies,...pkg.devDependencies})){
     assert.match(v,/^\d+\.\d+\.\d+$/);

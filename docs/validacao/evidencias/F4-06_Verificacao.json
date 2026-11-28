@@ -1,0 +1,39 @@
+{
+  "stage": "F4-06",
+  "verifiedAt": "2026-11-28T19:29:03.859807+00:00",
+  "platform": "win32",
+  "parentCommit": "ccf65107f4127f25bcbd85b87c4065f625bc3e9c",
+  "lockSha256": "8c0b67c20f16bdbe40f9c63e4ebd4b938c9e8cdd618b7cb90b872df713ab1559",
+  "buildSha256": "144ddc4b6fac4879aa5678a507a1de555a6fb724270d8aaf7979cebc7c609005",
+  "reportSha256": "247f373362c9ca54b9308f99c0510d4b0f6be107b56ca20723df9b672861c69d",
+  "stateSha256": "a2524703df389f9d360f743672a370a8657401eeeb3ae5e438d31aeb9cfb96b3",
+  "results": {
+    "check": {
+      "exitCode": 0
+    },
+    "test": {
+      "exitCode": 0,
+      "total": 205,
+      "passCount": 205
+    },
+    "python": {
+      "exitCode": 0,
+      "total": 3,
+      "passCount": 3
+    },
+    "build": {
+      "exitCode": 0
+    },
+    "smoke": {
+      "exitCode": 0,
+      "total": 111,
+      "passCount": 111,
+      "runtime": {
+        "electron": "45.5.0",
+        "chromium": "156.0.8078.109",
+        "sqlite": "3.54.1"
+      }
+    }
+  },
+  "approved": true
+}

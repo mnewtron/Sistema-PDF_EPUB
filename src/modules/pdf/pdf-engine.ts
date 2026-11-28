@@ -6,8 +6,8 @@ GlobalWorkerOptions.workerSrc=new URL(worker,location.href).href;
 const assets=new URL('./pdf-assets/',location.href).href;
 const disposers=new WeakMap<PDFDocumentProxy,()=>void>();
 export function disposePdf(doc:PDFDocumentProxy){disposers.get(doc)?.();disposers.delete(doc);}
-export async function loadPdf(bytes:Uint8Array):Promise<PDFDocumentProxy>{
- const port=new Worker(GlobalWorkerOptions.workerSrc,{type:"module"});
+export async function loadPdf(bytes:Uint8Array,organizer=false):Promise<PDFDocumentProxy>{
+ const port=new Worker(organizer?new URL("./assets/mr-organizer.worker.mjs",location.href):GlobalWorkerOptions.workerSrc,{type:"module"});
  const bridge=PDFWorker.create({port});
  const task=getDocument({worker:bridge,disableWorkerRendering:true,data:bytes,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/',iccUrl:assets+'iccs/',enableXfa:false,useWorkerFetch:false,maxImageSize:32_000_000,canvasMaxAreaInBytes:32_000_000});
  let timer:ReturnType<typeof setTimeout>|undefined;

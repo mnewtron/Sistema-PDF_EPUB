@@ -47,11 +47,11 @@ export type PdfState={key:string;pages:number;page:number;zoom:number;dark:boole
 export type PdfViewPreference=Pick<PdfState,'fit'|'zoom'>;
 export function pdfViewPreference(value:unknown):PdfViewPreference{
  const v=value as Partial<PdfViewPreference>|null;
- return {fit:fitMode(v?.fit)?v.fit:'manual',zoom:typeof v?.zoom==='number'&&Number.isFinite(v.zoom)?Math.max(50,Math.min(200,Math.round(v.zoom))):100};
+ return {fit:fitMode(v?.fit)?v.fit:'page',zoom:typeof v?.zoom==='number'&&Number.isFinite(v.zoom)?Math.max(50,Math.min(200,Math.round(v.zoom))):100};
 }
 export function addPdfArea(s:Workspace,title:string,key:string,pages:number,view?:PdfViewPreference,resumePage=1):Workspace{
  if(s.areas.length>=MAX_AREAS||!Number.isInteger(pages)||pages<1)return s;
- return {...s,areas:[...s.areas,{id:s.next,title,pdf:{key,pages,page:Math.max(1,Math.min(pages,Number.isInteger(resumePage)?resumePage:1)),...pdfViewPreference(view),dark:false,rotation:0,layout:'single'}}],active:s.next,next:s.next+1};
+ return {...s,areas:[...s.areas,{id:s.next,title,pdf:{key,pages,page:Math.max(1,Math.min(pages,Number.isInteger(resumePage)?resumePage:1)),...pdfViewPreference(view),dark:false,rotation:0,layout:pages<=MAX_CONTINUOUS_PAGES?'continuous':'single'}}],active:s.next,next:s.next+1};
 }
 export function updatePdfArea(s:Workspace,id:number,patch:Partial<Pick<PdfState,'page'|'zoom'|'dark'|'rotation'|'fit'|'layout'>>):Workspace{
  return {...s,areas:s.areas.map(a=>a.id===id&&a.pdf?{...a,pdf:{...a.pdf,

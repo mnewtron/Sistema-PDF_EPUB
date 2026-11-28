@@ -330,7 +330,7 @@ function openStore(filename){
   function getEpubDirectory(){return db.prepare("SELECT value FROM preferences WHERE key='epub.dir'").get()?.value??"";}
   function setEpubDirectory(value){db.prepare("INSERT INTO preferences(key,value) VALUES('epub.dir',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(text(value,32767,1));}
   // PDF: somente preferências de ajuste; identidade por conteúdo, não por caminho.
-  const pdfViewDefault={fit:'manual',zoom:100};
+  const pdfViewDefault={fit:'page',zoom:100};
   function pdfView(value){
     if(!exact(value,['fit','zoom'])||!['manual','width','page'].includes(value.fit)||!Number.isInteger(value.zoom)||value.zoom<50||value.zoom>200)throw Error('Ajuste PDF inválido.');
     return {...value};
