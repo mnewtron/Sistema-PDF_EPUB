@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 27/11/2026 | Revisão 0.63 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 5/6; F2-05C aprovada; F2-06 checkpoint preparado | Baseline Git 34be833c60119cc45a6ba9c85988fc817234205c
+Atualização: 27/11/2026 | Revisão 0.71 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 5/6; F3-06 homologada, checkpoint preparado | Baseline Git 34be833c60119cc45a6ba9c85988fc817234205c
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -55,13 +55,21 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F2-03 — MR-023/024/025 validadas no Windows: 34/34 critérios; 81 testes unitários e 46 integrados.
 - [x] F2-04 — F2-04A aprovada (18/18), F2-04B aprovada (29/29), F2-04C aprovada (27/27), F2-04D aprovada (29/29). MR-033 aprovada (13/13).
 - [x] F2-05 — Impressão, texto livre, migração, acessibilidade e qualidade aprovadas; 119 unitários, 72 integrados, 4/5 metas; riscos aceitos sem alterar metas.
-- [ ] F2-06 — Regressão de checkpoint aprovada; documentação e staging preparados. Conclusão condicionada à confirmação do sétimo commit e árvore limpa.
+- [x] F2-06 — Regressão aprovada; sétimo commit confirmado: c83dfb87735cd2952d2ece7bc13921c9cd9b2210.
+
+## Backlog da Fase 3 — MarcialReader v0.3.0 (sequência de trabalho)
+- [x] F3-01 — Biblioteca e MR-036 aprovadas; reteste 14/14, 130 testes unitários e 76 integrados.
+- [x] F3-02 — Cartões, capas locais e metadados PDF/EPUB aprovados; 22/22, 136 unitários, 78 integrados.
+- [x] F3-03 — Favoritos, coleções e filtros aprovados; 143 testes unitários, 81 integrados.
+- [x] F3-04 — Marcações EPUB, integração Caderno e exportação confirmadas pelo operador.
+- [x] F3-05 — Pesquisa, histórico e progresso confirmados pelo operador.
+- [ ] F3-06 — Homologação e evidências aprovadas; conclusão após oitavo commit confirmado.
 
 ## Próxima ação prática
-Sexto commit confirmado: 75b593eaede72353e638dc8ed78224feae2fcecd. F2-05C encerrada; F2-06 regressão 119/72 aprovada e checkpoint preparado. Conferir git --no-pager diff --cached --stat e git status; criar sétimo commit com mensagem `chore: consolida fase 2 e valida leitura avancada`; executar preparar_f206.py --confirmar. Registrar hash efetivo no início autorizado da Fase 3 (EPUB avançado/biblioteca conforme escopo SAD/SRS), sem commit administrativo extra. Nenhuma F3 implementada nesta entrega.
+Revise o staging, crie o oitavo commit com a mensagem prevista e confirme pelo aplicador F3-06.
 
 ## Limitações atuais
-Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F2-05C Windows 11: 4/5 metas, 358,80 MiB vazio vs 250; retenção +130,94 MiB working set e +177,58 MiB private, investigar GPU/renderer e EPUB maior. Aceite de riscos limitado ao desenvolvimento, manter PC i3 e metas de referência. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração produtivos e biblioteca pendentes. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
+Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F2-05C Windows 11: 4/5 metas, 358,80 MiB vazio vs 250; retenção +130,94 MiB working set e +177,58 MiB private, investigar GPU/renderer e EPUB maior. Aceite de riscos limitado ao desenvolvimento, manter PC i3 e metas de referência. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração produtivos pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais em validação, integração Caderno pendente. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
 
 ## Evidências da validação POC-01/02 (relato do responsável)
 - 14 itens integrais na rodada inicial: instalação de dependências, build, janela, PDF real, textos/imagens, tema noturno, check TypeScript, alternância de tema, navegação multipágina, PDF inválido sem travar, persistência de tema, leitura offline, Ctrl+O e fechamento de documento.
@@ -413,3 +421,35 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 - 27/11/2026: responsável confirma 119 unitários, 72 integrados, TypeScript, compilação e funcional complementar integral; aceita riscos de memória sem alteração das metas e autoriza F2-06. Observações: nenhuma. Termo F2-05C_Termo_Validacao.md.
 - Coleta Windows 11 concluída 5 inicializações/20 PDFs/5 ciclos/7 checks/6 cenários; startup máximo 304,01 ms; PDF p95 95,28 ms; vazio 358,80 MiB vs 250; 1 PDF 404,97 MiB; 5 abas 557,65 MiB. Retenção +130,94/+177,58 MiB WS/private. npm audit zero achados reportados; riscos de segurança/licenças/corpus/gates permanecem abertos. F2-06_Riscos_e_Gates.md e evidências integrais incluídos. Não atribuir diferenças entre máquinas à otimização.
 - F2-06: check/test/build/smoke reexecutados com sucesso antes de staging seletivo. F2-06_Verificacao.json registra evidência local. Sem novas dependências, mudança SQLite ou código de produção. Checkpoint preparado, conclusão 6/6 somente após confirmação do sétimo commit. 
+
+## Revisão 0.64 — F2-06 confirmada e F3-01
+- Responsável enviou confirmação no PowerShell: sétimo commit c83dfb87735cd2952d2ece7bc13921c9cd9b2210, FASE_2_CONCLUIDA: true e git status limpo. Fase 2 encerrada (6/6).
+- F3-01: catálogo opt-in em SQLite schema 4, referências por SHA-256, migração transacional com backup v3, caminhos confinados ao processo principal; nenhuma cópia de originais. Sem novas dependências. Validação Windows pendente; preservar registros de estudo anteriores.
+
+## Revisão 0.65 — F3-01 parcialmente validada; MR-036
+- Relato: 15/16, TypeScript, 125 unitários, 75 integrados e build aprovados. Persistência após reinício pendente; ajuste à largura não restaurado. Registro F3-01_Resultado_Parcial.md.
+- MR-036 salva fit e zoom manual por SHA-256 no SQLite existente; recupera em cada abertura do PDF. Sem alteração de schema, arquivos originais, dependências ou metas. Reteste Windows pendente.
+
+## Revisão 0.66 — F3-01 concluída, F3-02
+- Responsável confirma reteste MR-036 e F3-01 integral (14/14), TypeScript, 130 unitários, 76 integrados, build. Nenhuma observação. Termo F3-01_Termo_Validacao.md.
+- F3-02: biblioteca visual com miniaturas locais, título/autor e campos incorporados; paginação de 12, armazenamento limitado, proteção de catálogo original, sem nova migração ou dependência, testes Windows pendentes. As metas de desempenho e riscos residuais permanecem inalterados.
+
+## Revisão 0.67 — F3-02 concluída, F3-03
+- Responsável confirma F3-02 integral (22/22), 136 unitários, 78 integrados, TypeScript e build; nenhuma observação. Termo F3-02_Termo_Validacao.md.
+- F3-03: favoritos e coleções múltiplas por documento, criação, renomeação, exclusão confirmada e filtros, persistência local sem migração nem novas dependências. Validação Windows pendente.
+
+## Revisão 0.68 — F3-03 concluída, F3-04A
+- Responsável confirma todos os critérios da organização após cadastrar o documento e localizar os controles no cartão; TypeScript, 143 unitários, 81 integrados, build aprovados no relatório anterior. Termo F3-03_Termo_Validacao.md.
+- F3-04A: marca-texto, sublinhado e tachado EPUB em cinco cores, comentário, etiqueta, filtro, navegação, exclusão confirmada; localizadores textuais por capítulo, offsets UTF-16 e citação exata por revisão SHA-256. Persistência SQLite schema 4, sem migração ou nova dependência. Windows pendente; Caderno e exportação EPUB reservados à F3-04B, sem reduzir escopo F3-04.
+
+## Revisão 0.69 — F3-05
+- F3-04A: operador confirmou a etapa anterior. F3-04B integra marcações EPUB ao Caderno e exportação; F3-05 pesquisa por metadados, histórico local e retomada. Nenhuma alteração de schema ou lockfile. Windows pendente; sem oitavo commit.
+
+## Revisão 0.70 — F3-06
+- F3-04B/F3-05 confirmadas pelo operador. F3-06 adiciona backup SQLite consistente, restauração offline com preservação da base anterior e coleta de qualidade sem alterar metas. Homologação Windows e checkpoint pendentes; riscos/gates anteriores preservados.
+
+## MR-037 — Compatibilidade de backup Windows
+- Reteste de consolidação F3-06 reportou EPERM em fsync do arquivo temporário aberto somente para leitura e remoção de diretório de teste antes de fechar SQLite. MR-037 usa descritor r+ sem truncamento, mantém sincronização, verificação e publicação exclusiva, e fecha banco de teste antes da limpeza. Manifestos F3-06/F4-01 atualizados para os dois arquivos. Regressão Windows obrigatória; não alterar metas, não criar commit automaticamente.
+
+## Revisão 0.71 — F3-06
+- Operador confirmou o checklist F3-06. Regressão Windows 159 unitários, 89 integrados e 3 testes Python de recuperação. Coleta integral arquivada; riscos de desenvolvimento: {"empty": {"value": 360.34, "limit": 250, "status": "ABOVE_TARGET"}}; auditoria sem achados confirmada: True. Metas/gates não reduzidos. Preparar oitavo commit seletivo; não equivale a homologação de distribuição.

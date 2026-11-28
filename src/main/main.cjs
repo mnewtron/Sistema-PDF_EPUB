@@ -11,6 +11,7 @@ const {openStore,DEFAULTS}=require('./store.cjs');
 const {CHANNELS,createHandlers}=require('./preferences-ipc.cjs');
 const {createNotebookService}=require('./notebook.cjs');
 const {createPdfService}=require('./pdf-service.cjs');
+const {createRecoveryService}=require('./recovery.cjs');
 const {createPrintService,printJob}=require('./pdf-print.cjs');
 const quality = process.argv.includes('--mr-quality');
 const quickQuality = quality&&process.argv.includes('--mr-quick');
@@ -66,6 +67,21 @@ async function start(){
     try{await printer.loadURL('data:text/html,'+encodeURIComponent(html));return await printer.webContents.printToPDF({printBackground:true,pageSize:'A4',preferCSSPageSize:true});}
     finally{printer.destroy();}
   }});
+  ipcMain.handle('mr:pdf:view:load',pdfService.loadPdfView);
+  ipcMain.handle('mr:pdf:view:save',pdfService.savePdfView);
+  ipcMain.handle('mr:library:list',pdfService.listLibrary);
+  ipcMain.handle('mr:reading:record',pdfService.recordReading);
+  ipcMain.handle('mr:reading:list',pdfService.listHistory);
+  ipcMain.handle('mr:reading:clear',pdfService.clearHistory);
+  ipcMain.handle('mr:reading:open',pdfService.openHistory);
+  ipcMain.handle('mr:library:catalog',pdfService.catalog);
+  ipcMain.handle('mr:recovery:backup',createRecoveryService({dialog,getWindow:()=>win,store}));
+  ipcMain.handle('mr:library:metadata',pdfService.libraryMetadata);
+  ipcMain.handle('mr:library:organization',pdfService.libraryOrganization);
+  ipcMain.handle('mr:library:organize',pdfService.changeLibraryOrganization);
+  ipcMain.handle('mr:library:add',pdfService.addLibrary);
+  ipcMain.handle('mr:library:remove',pdfService.removeLibrary);
+  ipcMain.handle('mr:library:open',pdfService.openLibrary);
   ipcMain.handle('mr:notebook:list',notebook.list);
   ipcMain.handle('mr:notebook:export',notebook.export);
   ipcMain.handle('mr:pdf:save-copy',pdfService.saveAnnotatedCopy);
@@ -78,6 +94,8 @@ async function start(){
   ipcMain.handle('mr:documents:drop',pdfService.dropDocuments);
   ipcMain.handle('mr:study:remove',pdfService.removeStudy);
   ipcMain.handle('mr:documents:open',pdfService.openDocuments);
+  ipcMain.handle('mr:epub:marks:list',pdfService.listEpubMarks);
+  ipcMain.handle('mr:epub:marks:change',pdfService.changeEpubMarks);
   ipcMain.handle('mr:epub:load',pdfService.loadEpubState);
   ipcMain.handle('mr:epub:save',pdfService.saveEpubState);
   // Sessão própria do shell; preferências visuais locais. Smoke não usa o perfil real.
@@ -130,13 +148,13 @@ async function runSmoke(){
       await new Promise(ok=>setTimeout(ok,100));
     }
     assert.equal(await run("document.querySelector('h1')?.textContent"),'MarcialReader');
-    assert.equal(await run("document.querySelector('[data-testid=stage]')?.textContent"),'Interface principal 0.2.0');
+    assert.equal(await run("document.querySelector('[data-testid=stage]')?.textContent"),'Interface principal 0.3.0');
   });
   await check('motores_nao_carregados_no_inicio',async()=>{
     assert.ok(![...requestedAssets].some(n=>/assets\/(?:pdf-module-|pdf-engine-|pdf-export-|epub-module-|pdf\.worker)/.test(n)));
   });
   await check('renderer_isolado_api_minima',async()=>{
-    assert.equal(await run("typeof require==='undefined' && typeof process==='undefined' && Object.keys(window.marcialReader).sort().join(',')==='addStudy,exportNotebook,listNotebook,listStudy,loadEpubState,loadPreferences,openDocuments,openDroppedDocuments,openPdf,printPdf,releasePdf,removeStudy,saveAnnotatedCopy,saveEpubState,savePreferences,updateStudy'"),true);
+    assert.equal(await run("typeof require==='undefined' && typeof process==='undefined' && Object.keys(window.marcialReader).sort().join(',')==='addLibrary,addStudy,backupData,catalog,changeEpubMarks,changeLibraryOrganization,clearHistory,exportNotebook,libraryMetadata,libraryOrganization,listEpubMarks,listHistory,listLibrary,listNotebook,listStudy,loadEpubState,loadPdfView,loadPreferences,openDocuments,openDroppedDocuments,openHistory,openLibrary,openPdf,printPdf,recordReading,releasePdf,removeLibrary,removeStudy,saveAnnotatedCopy,saveEpubState,savePdfView,savePreferences,updateStudy'"),true);
     for(const k of ['contextIsolation','sandbox','nodeIntegration','webSecurity','webviewTag'])assert.equal(win.webContents.getLastWebPreferences()[k],webPreferences[k],k);
   });
   await check('arquivos_restritos',async()=>{
@@ -743,6 +761,7 @@ async function runSmoke(){
   const widthFits="(()=>{const p=document.querySelector('[data-testid=pdf-paper]'),v=document.querySelector('.pdf-scroll'),s=getComputedStyle(v);const w=v.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight);return p.clientWidth<=w&&p.clientWidth>=w-6;})()";
   await check('ajustes_automaticos_largura_pagina_rotacao',async()=>{
     dialog.showOpenDialog=async()=>({canceled:false,filePaths:[scanFixture]});await click('quick-open');await angle(0);
+    await click('pdf-actual-size');await expect(fitReady('manual'),true);
     await selectValue('pdf-fit','width');await expect(fitReady('width'),true);await expect(widthFits,true);
     await selectValue('pdf-fit','page');await expect(fitReady('page'),true);await expect(pageFits,true);
     await click('pdf-rotate-left');await angle(270);await expect(pageFits,true);
@@ -1097,12 +1116,236 @@ async function runSmoke(){
     }finally{win.webContents.setZoomFactor(factor);win.setBounds(saved);}
     await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
   });
+  await check('f301_biblioteca_PDF_EPUB_cadastro_e_deduplicacao',async()=>{
+    await click('quick-library');await expect(present('library-dialog'),true);await expect(present('library-empty'),true);await click('library-close');
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA,epub3]});
+    await click('quick-open');await expect("document.querySelectorAll('.tab-pair').length",2);await expect(present('epub-reader'),true);
+    await click('quick-library');await expect("document.querySelector('[data-testid=library-add]').disabled",false);await click('library-add');await expect("document.querySelectorAll('[data-testid=library-item]').length",1);await expect("document.querySelector('[data-testid=library-add]').disabled",false);await click('library-add');
+    await expect("document.querySelector('[data-testid=library-status]').textContent",'Referência salva na biblioteca.');await expect("document.querySelectorAll('[data-testid=library-item]').length",1);
+    await click('library-close');await selectTab('estudo_A.pdf');await activePage(1);
+    await click('quick-library');await expect("document.querySelector('[data-testid=library-add]').disabled",false);await click('library-add');await expect("document.querySelectorAll('[data-testid=library-item]').length",2);await expect("document.querySelector('[data-testid=library-close]').disabled",false);await click('library-close');
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+    assert.equal(store.listLibrary().length,2);
+  });
+  await check('f301_biblioteca_reabertura_sem_dialogo_e_preservacao',async()=>{
+    dialog.showOpenDialog=async()=>{throw Error('Não deve usar o seletor');};
+    await click('quick-library');await expect("document.querySelectorAll('[data-testid=library-item]').length",2);
+    await run("Array.from(document.querySelectorAll('[data-testid=library-item]')).find(x=>x.textContent.includes('estudo_A.pdf')).querySelector('[data-testid=library-open-item]').click()");
+    await expect("document.querySelectorAll('.tab-pair').length",1);await activePage(1);
+    await click('quick-library');await expect("document.querySelectorAll('[data-testid=library-item]').length",2);
+    await run("Array.from(document.querySelectorAll('[data-testid=library-item]')).find(x=>x.textContent.includes('MarcialReader_teste_epub3.epub')).querySelector('[data-testid=library-open-item]').click()");
+    await expect("document.querySelectorAll('.tab-pair').length",2);await expect(present('epub-reader'),true);
+    assert.equal(fs.readFileSync(fixtureA).toString('base64'),hashes[0]);
+  });
+  await check('f301_biblioteca_remocao_e_acesso_com_paineis_recolhidos',async()=>{
+    await key('F7');await key('F8');await expect(present('upper-bars'),false);await expect(present('space-panel'),false);
+    await click('quick-library');await expect("document.querySelectorAll('[data-testid=library-item]').length",2);await click('library-remove-item');await expect("document.querySelectorAll('[data-testid=library-item]').length",1);await expect("document.querySelector('[data-testid=library-close]').disabled",false);await click('library-close');
+    await expect("document.querySelectorAll('.tab-pair').length",2);assert.equal(store.listLibrary().length,1);assert.equal(fs.readFileSync(fixtureA).toString('base64'),hashes[0]);
+    await key('F7');await key('F8');await expect(present('upper-bars'),true);await expect(present('space-panel'),true);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  await check('mr036_ajuste_pdf_por_documento_e_reabertura',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA,fixtureB]});
+    await click('quick-open');await expect("document.querySelectorAll('.tab-pair').length",2);await activePage(1);
+    await selectValue('pdf-fit','page');await expect(fitReady('page'),true);await expect(pageFits,true);
+    await selectTab('estudo_A.pdf');await activePage(1);await selectValue('pdf-fit','width');await expect(fitReady('width'),true);await expect(widthFits,true);
+    await click('quick-library');await expect("document.querySelector('[data-testid=library-add]').disabled",false);await click('library-add');
+    await expect("document.querySelectorAll('[data-testid=library-item]').length",2);await expect("document.querySelector('[data-testid=library-close]').disabled",false);await click('library-close');
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+    await click('quick-library');await expect("document.querySelectorAll('[data-testid=library-item]').length",2);
+    await run("Array.from(document.querySelectorAll('[data-testid=library-item]')).find(x=>x.textContent.includes('estudo_A.pdf')).querySelector('[data-testid=library-open-item]').click()");
+    await activePage(1);await expect(fitReady('width'),true);await expect(widthFits,true);
+    await click('pdf-actual-size');await expect(fitReady('manual'),true);await click('pdf-zoom-in');await expect("document.querySelector('[data-testid=pdf-zoom]').textContent",'110%');
+    await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);
+    await click('quick-open');await expect("document.querySelectorAll('.tab-pair').length",2);await activePage(1);await expect(fitReady('page'),true);await expect(pageFits,true);
+    await selectTab('estudo_A.pdf');await activePage(1);await expect(fitReady('manual'),true);await expect("document.querySelector('[data-testid=pdf-zoom]').textContent",'110%');
+    assert.equal(fs.readFileSync(fixtureA).toString('base64'),hashes[0]);assert.equal(fs.readFileSync(fixtureB).toString('base64'),hashes[1]);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  await check('f302_metadados_pdf_capa_e_reabertura',async()=>{
+    const path=join(__dirname,'../../resources/fixtures/estudo_metadados.pdf'),original=fs.readFileSync(path);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[path]});await click('quick-open');await activePage(1);
+    await click('quick-library');await expect("document.querySelector('[data-testid=library-add]').disabled",false);await click('library-add');
+    const card="Array.from(document.querySelectorAll('[data-testid=library-item]')).find(x=>x.textContent.includes('estudo_metadados.pdf'))";
+    await expect("!!("+card+")?.querySelector('[data-testid=library-cover-image]')",true);
+    await expect("("+card+").querySelector('[data-testid=library-display-title]').textContent",'Manual de Estudos Marcial');
+    await expect("("+card+").querySelector('[data-testid=library-author]').textContent",'Equipe MarcialReader');
+    await expect("("+card+").querySelector('[data-testid=library-cover-image]').naturalWidth>0",true);
+    await click('library-close');await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);
+    await click('quick-library');await expect("!!("+card+")?.querySelector('[data-testid=library-cover-image]')",true);
+    await run("("+card+").querySelector('[data-testid=library-open-item]').click()");await activePage(1);
+    assert.deepEqual(fs.readFileSync(path),original);await run("document.querySelector('.close-tab').click()");await expect("document.querySelectorAll('.tab-pair').length",0);
+  });
+  await check('f302_epub2_epub3_capas_metadados_e_fallback',async()=>{
+    const paths=[2,3].map(v=>join(__dirname,'../../resources/fixtures/estudo_capa_epub'+v+'.epub'));
+    const original=paths.map(p=>fs.readFileSync(p));
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:paths});await click('quick-open');await expect("document.querySelectorAll('.tab-pair').length",2);await expect(present('epub-reader'),true);
+    for(const v of [3,2]){
+      await selectTab('estudo_capa_epub'+v+'.epub');await expect(present('epub-reader'),true);
+      await click('quick-library');await expect("document.querySelector('[data-testid=library-add]').disabled",false);await click('library-add');
+      const card="Array.from(document.querySelectorAll('[data-testid=library-item]')).find(x=>x.textContent.includes('estudo_capa_epub"+v+".epub'))";
+      await expect("!!("+card+")?.querySelector('[data-testid=library-cover-image]')",true);
+      await expect("("+card+").querySelector('[data-testid=library-display-title]').textContent",'Livro de Estudos EPUB '+v);
+      await expect("("+card+").querySelector('[data-testid=library-author]').textContent",'Equipe MarcialReader');
+      await expect("("+card+").querySelector('[data-testid=library-cover-image]').naturalWidth>0",true);
+      assert.ok((await run("("+card+").textContent")).includes('Editora Exemplo'));
+      await click('library-close');
+    }
+    await click('quick-library');await expect("Array.from(document.querySelectorAll('[data-testid=library-item]')).some(x=>x.textContent.includes('MarcialReader_teste_epub3.epub')&&x.querySelector('[data-testid=library-cover-placeholder]'))",true);
+    await click('library-close');await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+    paths.forEach((p,i)=>assert.deepEqual(fs.readFileSync(p),original[i]));
+  });
+  const orgCard="Array.from(document.querySelectorAll('[data-testid=library-item]')).find(x=>x.textContent.includes('estudo_metadados.pdf'))";
+  const orgInput=async(id,value)=>run("(()=>{const e=document.querySelector('[data-testid="+id+"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,"+JSON.stringify(value)+");e.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  const orgCount=n=>expect("document.querySelectorAll('[data-testid=library-item]').length",n);
+  const orgIdle=()=>expect("document.querySelector('[data-testid=library-close]').disabled",false);
+  const chooseCollection=async(name)=>{
+    const c=store.libraryOrganization().collections.find(x=>x.name===name);assert.ok(c);await selectValue('library-filter',c.id);return c.id;
+  };
+  await check('f303_favoritos_filtro_e_persistencia',async()=>{
+    await click('quick-library');await orgIdle();
+    await run("("+orgCard+").querySelector('[data-testid=library-favorite]').click()");
+    await expect("("+orgCard+")?.querySelector('[data-testid=library-favorite]').getAttribute('aria-pressed')",'true');await orgIdle();
+    await selectValue('library-filter','favorites');await orgCount(1);await expect("!!("+orgCard+")",true);
+    await click('library-close');await click('quick-library');await orgIdle();
+    await expect("("+orgCard+")?.querySelector('[data-testid=library-favorite]').getAttribute('aria-pressed')",'true');
+    assert.equal(store.libraryOrganization().favorites.length,1);
+  });
+  await check('f303_cria_colecoes_multiplas_renomeia_e_filtra',async()=>{
+    for(const name of ['Estudos de TI','Leituras futuras']){
+      await orgInput('library-new-collection',name);await expect("document.querySelector('[data-testid=library-create-collection]').disabled",false);
+      await click('library-create-collection');await expect("document.querySelector('[data-testid=library-status]').textContent",'Coleção criada.');await orgIdle();
+    }
+    assert.equal(store.libraryOrganization().collections.length,2);
+    await run("("+orgCard+").querySelector('.library-memberships').open=true");
+    for(const c of store.libraryOrganization().collections){
+      const check="Array.from(("+orgCard+").querySelectorAll('[data-collection]')).find(e=>e.dataset.collection==="+JSON.stringify(c.id)+")";
+      await run(check+".click()");await expect(check+".checked",true);await orgIdle();
+    }
+    const doc=store.listLibrary().find(x=>x.title==='estudo_metadados.pdf');assert.equal(store.libraryOrganization().memberships[doc.id].length,2);
+    await chooseCollection('Estudos de TI');await orgCount(1);await expect("!!("+orgCard+")",true);
+    await orgInput('library-rename','Tecnologia');await click('library-rename-submit');await expect("document.querySelector('[data-testid=library-status]').textContent",'Coleção renomeada.');await orgIdle();
+    assert.ok(store.libraryOrganization().collections.some(x=>x.name==='Tecnologia'));await orgCount(1);
+    await chooseCollection('Leituras futuras');await orgCount(1);await expect("!!("+orgCard+")",true);
+  });
+  await check('f303_exclusao_colecao_sem_excluir_documento_e_remover_favorito',async()=>{
+    const doc=store.listLibrary().find(x=>x.title==='estudo_metadados.pdf'),before=fs.readFileSync(join(__dirname,'../../resources/fixtures/estudo_metadados.pdf'));
+    await click('library-delete-collection');await expect(present('library-confirm-delete'),true);await click('library-confirm-delete');
+    await expect("document.querySelector('[data-testid=library-status]').textContent",'Coleção excluída. Documentos preservados.');await orgIdle();
+    assert.equal(store.libraryOrganization().collections.length,1);assert.equal(store.libraryOrganization().memberships[doc.id].length,1);assert.ok(store.libraryOrganization().favorites.includes(doc.id));
+    await chooseCollection('Tecnologia');await orgCount(1);
+    await run("("+orgCard+").querySelector('.library-memberships').open=true");
+    const c=store.libraryOrganization().collections[0].id;
+    await run("Array.from(("+orgCard+").querySelectorAll('[data-collection]')).find(e=>e.dataset.collection==="+JSON.stringify(c)+").click()");await orgCount(0);await orgIdle();
+    await selectValue('library-filter','favorites');await orgCount(1);
+    await run("("+orgCard+").querySelector('[data-testid=library-favorite]').click()");await orgCount(0);await orgIdle();
+    await selectValue('library-filter','all');await expect("!!("+orgCard+")",true);assert.deepEqual(store.libraryOrganization().favorites,[]);assert.deepEqual(store.libraryOrganization().memberships,{});
+    assert.deepEqual(fs.readFileSync(join(__dirname,'../../resources/fixtures/estudo_metadados.pdf')),before);
+    await click('library-close');
+  });
+  const markCount=n=>expect("document.querySelector('[data-testid=epub-marks-toggle]')?.textContent",'Marcações ('+n+')');
+  const markReady=()=>expect("document.querySelector('[data-testid=epub-mark-highlight]')?.disabled",false);
+  const markRange=(name,quote)=>expect("(()=>{let s='';CSS.highlights.get("+JSON.stringify(name)+")?.forEach(r=>s+=r.toString());return s})()",quote);
+  const selectMark=async(selector,start,end)=>{
+    await run("(()=>{const n=document.querySelector('[data-testid=epub-content] '+ "+JSON.stringify(selector)+").firstChild,r=document.createRange();r.setStart(n,"+start+");r.setEnd(n,"+end+");const s=getSelection();s.removeAllRanges();s.addRange(r)})()");
+  };
+  await check('f304a_marca_epub_e_localizador_exato',async()=>{
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[epub3,epub2]});await click('quick-open');await expect("document.querySelectorAll('.tab-pair').length",2);
+    await selectTab('MarcialReader_teste_epub3.epub');await expect(present('epub-reader'),true);await markReady();await markCount(0);
+    if(!await run(present('epub-toc')))await click('epub-toc-toggle');
+    await click('epub-toc-1');await expect("("+bookText+").includes('Capítulo 1')",true);
+    await click('epub-mark-highlight');await expect("document.querySelector('[data-testid=epub-mark-status]').textContent.includes('Selecione')",true);
+    await selectMark('h1',0,8);await click('epub-mark-highlight');await markCount(1);await markRange('mr-epub-highlight-yellow','Capítulo');
+    await markReady();await selectValue('epub-mark-color','green');await selectMark('p',0,11);await click('epub-mark-underline');await markCount(2);await markRange('mr-epub-underline-green','Parágrafo 1');
+    await markReady();await selectValue('epub-mark-color','pink');
+    await run("(()=>{const root=document.querySelector('[data-testid=epub-content]'),r=document.createRange();r.setStart(root.querySelector('h1').firstChild,8);r.setEnd(root.querySelector('p').firstChild,11);getSelection().removeAllRanges();getSelection().addRange(r)})()");
+    await click('epub-mark-strikeout');await markCount(3);await markRange('mr-epub-strikeout-pink',' 1 — NavegaçãoParágrafo 1');
+    const fp=require('node:crypto').createHash('sha256').update(fs.readFileSync(epub3)).digest('hex');
+    assert.deepEqual(store.listEpubMarks(fp).map(m=>m.quote),['Capítulo',' 1 — NavegaçãoParágrafo 1','Parágrafo 1']);
+    assert.equal(await run("document.querySelector('[data-testid=epub-content]').querySelectorAll('mark').length"),0);
+  });
+  await check('f304a_refluxo_papel_e_alternancia_de_livros',async()=>{
+    await selectValue('epub-font',40);await selectValue('epub-family','times');await selectValue('epub-line',2);await selectValue('epub-margin',64);await selectValue('epub-paper-select','dark');
+    await markRange('mr-epub-highlight-yellow','Capítulo');await markRange('mr-epub-underline-green','Parágrafo 1');await markRange('mr-epub-strikeout-pink',' 1 — NavegaçãoParágrafo 1');
+    await selectTab('MarcialReader_teste_epub2.epub');await markCount(0);
+    await expect("CSS.highlights.get('mr-epub-highlight-yellow')===undefined",true);
+    await selectTab('MarcialReader_teste_epub3.epub');await markCount(3);await markRange('mr-epub-highlight-yellow','Capítulo');
+  });
+  await check('f304a_edita_comentario_etiqueta_cor_e_filtra',async()=>{
+    await click('epub-marks-toggle');await expect(present('epub-mark-list'),true);
+    await expect("document.querySelectorAll('[data-testid=epub-mark-item]').length",3);
+    await click('epub-mark-edit');await expect(present('epub-mark-note'),true);
+    await run("(()=>{const e=document.querySelector('[data-testid=epub-mark-note]');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'Comentário com acentuação');e.dispatchEvent(new Event('input',{bubbles:true}))})()");
+    await orgInput('epub-mark-tag','Estudo');await selectValue('epub-mark-edit-color','blue');await click('epub-mark-save');
+    await expect("document.querySelector('[data-testid=epub-mark-saved-note]')?.textContent",'Comentário com acentuação');
+    await expect("document.querySelector('[data-testid=epub-mark-saved-tag]')?.textContent",'#Estudo');
+    await markRange('mr-epub-highlight-blue','Capítulo');
+    await orgInput('epub-mark-filter','estudo');await expect("document.querySelectorAll('[data-testid=epub-mark-item]').length",1);
+    await orgInput('epub-mark-filter','');await expect("document.querySelectorAll('[data-testid=epub-mark-item]').length",3);
+    await key('F7');await expect(present('epub-mark-list'),false);await click('epub-marks-toggle');await expect(present('epub-mark-list'),true);
+    await key('F8');await expect(present('epub-mark-highlight'),false);await expect(present('epub-mark-list'),true);await key('F8');
+  });
+  await check('f304a_navega_marcas_entre_capitulos_e_reabre',async()=>{
+    await click('epub-toc-toggle');await expect(present('epub-toc'),true);await click('epub-toc-2');await expect("("+bookText+").includes('Capítulo 2')",true);await markReady();
+    await selectValue('epub-mark-color','purple');await selectMark('p:last-child',0,15);await click('epub-mark-highlight');await markCount(4);await click('epub-marks-toggle');
+    await run("Array.from(document.querySelectorAll('[data-testid=epub-mark-go]')).find(e=>e.textContent==='Capítulo').click()");
+    await expect("("+bookText+").includes('Capítulo 1')",true);
+    await run("Array.from(document.querySelectorAll('[data-testid=epub-mark-go]')).find(e=>e.textContent.includes('Fim da seção')).click()");
+    await expect("("+bookText+").includes('Capítulo 2')",true);await markRange('mr-epub-highlight-purple','Fim da seção 3.');
+    await expect("(()=>{let r;CSS.highlights.get('mr-epub-highlight-purple')?.forEach(x=>r=x.getBoundingClientRect());const h=document.querySelector('[data-testid=epub-viewport]').getBoundingClientRect();return !!r&&r.left<h.right&&r.right>h.left})()",true);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[epub3]});await click('quick-open');await expect(present('epub-reader'),true);await markCount(4);await click('epub-marks-toggle');await expect(present('epub-mark-list'),true);
+    await expect("document.querySelector('[data-testid=epub-mark-saved-note]')?.textContent",'Comentário com acentuação');
+    await click('epub-mark-remove');await expect(present('epub-mark-confirm'),true);await click('epub-mark-confirm');await markCount(3);
+    assert.deepEqual(fs.readFileSync(epub3).toString('base64'),bookHashes[1]);assert.deepEqual(fs.readFileSync(epub2).toString('base64'),bookHashes[0]);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");
+  });
+  await check('f305_pesquisa_biblioteca_com_metadados',async()=>{
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect("document.querySelectorAll('.tab-pair').length",0);
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[join(__dirname,'../../resources/fixtures/estudo_metadados.pdf')]});
+    await click('quick-open');await expect(present('pdf-paper'),true);
+    await click('quick-library');await expect("document.querySelector('[data-testid=library-add]').disabled",false);await click('library-add');
+    await expect("document.querySelector('[data-testid=library-status]').textContent",'Referência salva na biblioteca.');
+    await orgInput('library-query','manual de estudos');await expect("Array.from(document.querySelectorAll('[data-testid=library-item]')).some(x=>x.textContent.includes('Manual de Estudos'))",true);
+    await orgInput('library-query','__nao_encontrado__');await expect("document.querySelectorAll('[data-testid=library-item]').length",0);
+    await click('library-close');await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");
+  });
+  await check('f305_historico_retomada_pdf_e_limpeza',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[fixtureA]});await click('quick-open');await expect(present('pdf-paper'),true);
+    await click('pdf-next');await expect("document.querySelector('[data-testid=pdf-page]')?.value",'2');
+    await expect("window.marcialReader.listHistory().then(r=>r.ok&&r.value.some(x=>x.title==='estudo_A.pdf'&&x.position===2))",true);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await expect(present('reading-history'),true);
+    await run("Array.from(document.querySelectorAll('[data-testid=reading-history] li')).find(x=>x.textContent.includes('estudo_A.pdf')).querySelector('button').click()");
+    await expect("document.querySelector('[data-testid=pdf-page]')?.value",'2');await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");
+    const count=store.listLibrary().length;await expect("window.marcialReader.clearHistory().then(r=>r.ok)",true);assert.equal(store.listHistory().length,0);assert.equal(store.listLibrary().length,count);
+  });
+  await check('f304b_caderno_epub_aberto_fechado_e_navegacao',async()=>{
+    dialog.showOpenDialog=async()=>({canceled:false,filePaths:[epub3]});await click('quick-open');await expect(present('epub-reader'),true);await markReady();
+    if(!await run(present('epub-toc')))await click('epub-toc-toggle');await click('epub-toc-1');await expect("("+bookText+").includes('Capítulo 1')",true);
+    await selectMark('h1',0,8);await click('epub-mark-highlight');await expect("document.querySelector('[data-testid=epub-mark-status]').textContent.includes('Marcação salva')",true);
+    await click('epub-toc-2');await expect("("+bookText+").includes('Capítulo 2')",true);await click('quick-notebook');await expect(present('notebook'),true);
+    const row="Array.from(document.querySelectorAll('[data-testid=notebook-row]')).find(e=>e.textContent.includes('Seção 2')&&e.textContent.includes('Capítulo')&&e.textContent.includes('MarcialReader_teste_epub3.epub'))";
+    await expect("!!("+row+")",true);await run("("+row+").querySelector('[data-testid=notebook-go]').click()");await expect(present('notebook'),false);await expect("("+bookText+").includes('Capítulo 1')",true);
+    await run("Array.from(document.querySelectorAll('.close-tab')).forEach(e=>e.click())");await click('quick-notebook');await expect("!!("+row+")&&("+row+").querySelector('[data-testid=notebook-go]').disabled",true);await click('notebook-close');
+    assert.deepEqual(fs.readFileSync(epub3).toString('base64'),bookHashes[1]);
+  });
+  await check('f306_backup_interface_sqlite_consistente',async()=>{
+    const original=dialog.showSaveDialog,output=join(tempProfile,'backup-smoke.sqlite');
+    try{
+      dialog.showSaveDialog=async()=>({canceled:false,filePath:output});
+      await run("Array.from(document.querySelectorAll('.ribbon-tabs button')).find(e=>e.textContent==='Ferramentas').click()");
+      await click('backup-data');await expect("document.querySelector('.open-notice')?.textContent.includes('Backup verificado:')",true);
+      assert.ok(require('./recovery.cjs').verifyBackup(output)>0);
+      const copy=openStore(output);try{assert.equal(copy.listLibrary().length,store.listLibrary().length);assert.equal(copy.integrity(),true);}finally{copy.close();}
+    }finally{dialog.showSaveDialog=original;}
+  });
   await check('motores_carregados_sob_demanda',async()=>{
     for(const name of ['pdf-module-','epub-module-','pdf.worker'])assert.ok([...requestedAssets].some(n=>n.startsWith('assets/'+name)),name);
   });
   dialog.showOpenDialog=originalDialog;
   const approved=checks.every(c=>c.status==='PASS');
-  console.log(JSON.stringify({version:'F2-05B',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
+  console.log(JSON.stringify({version:'F3-06',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
   store.close();store=null;app.exit(approved?0:1);
 }
 if(!testMode&&!app.requestSingleInstanceLock()){app.quit();}else app.whenReady().then(start).catch(e=>{console.error('Falha na fundação:',e.message);app.exit(1);});

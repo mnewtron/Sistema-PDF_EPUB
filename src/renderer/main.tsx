@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
-import {PREF_KEY,readPreferences,toggle,shortcut,escapeAction,newWorkspace,addArea,selectArea,closeArea,closeOthers,closeAll,MAX_AREAS,addPdfArea,updatePdfArea,addEpubArea,updateEpubArea} from './shell-model';
+import {PREF_KEY,readPreferences,toggle,shortcut,escapeAction,newWorkspace,addArea,selectArea,closeArea,closeOthers,closeAll,MAX_AREAS,addPdfArea,updatePdfArea,addEpubArea,updateEpubArea,pdfViewPreference,type PdfState} from './shell-model';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
 import type {EpubBook} from '../modules/epub/epub-engine';
 import {readingState} from '../modules/epub/epub-model';
@@ -12,6 +12,10 @@ import type {Toggle} from './shell-model';
 import type {PreferencesBridge} from '../shared/contracts';
 import {cycleIndex,keyboardAction,focusZone,modalOpen,restoreFocus} from './accessibility';
 import {KeyboardHelp} from './KeyboardHelp';
+import {ReadingHistory} from './ReadingHistory';
+import type {ReadingEntry} from '../shared/contracts';
+import {LibraryDialog} from './LibraryDialog';
+import {pdfLibraryMetadata,EMPTY_METADATA} from './library-metadata';
 import './tokens.css';
 import './style.css';
 
@@ -44,6 +48,8 @@ type Context={id:number;left:number};
 function App(){
   const [prefs,setPrefs]=useState(()=>{try{return readPreferences(localStorage.getItem(PREF_KEY));}catch{return readPreferences(null);}});
   const [ready,setReady]=useState(false);
+  const [backupBusy,setBackupBusy]=useState(false);const backupRef=useRef(false);
+  const [libraryOpen,setLibraryOpen]=useState(false);const libraryOrigin=useRef<HTMLElement|null>(null);
   const [helpOpen,setHelpOpen]=useState(false);const helpOrigin=useRef<HTMLElement|null>(null);
   const [dbReady,setDbReady]=useState(false);
   const [workspace,setWorkspace]=useState(newWorkspace);
@@ -72,13 +78,15 @@ function App(){
   function showHelp(){helpOrigin.current=document.activeElement as HTMLElement;setContext(null);setHelpOpen(true);}
   function closeHelp(){setHelpOpen(false);requestAnimationFrame(()=>{const old=helpOrigin.current;if(old?.isConnected&&old!==document.body)old.focus();else document.querySelector<HTMLElement>('[data-testid=quick-help]')?.focus();});}
   function closeNotebook(){setNotebookOpen(false);restoreFocus('[data-testid=quick-notebook]');}
+  function showLibrary(){libraryOrigin.current=document.activeElement as HTMLElement;setLibraryOpen(true);}
+  function closeLibrary(){setLibraryOpen(false);requestAnimationFrame(()=>{const origin=libraryOrigin.current;if(origin?.isConnected)origin.focus();else restoreFocus('[data-testid=quick-library]');});}
   const createArea=()=>{if(!openingRef.current)setWorkspace(addArea);setContext(null);};
-  async function openDocuments(mode:"all"|"pdf"|"epub"="all",dropped=false){
+  async function openDocuments(mode:"all"|"pdf"|"epub"="all",dropped=false,libraryId?:string,recent?:ReadingEntry){
     const slots=MAX_AREAS-workspaceRef.current.areas.length;
     if(openingRef.current||slots<1){if(dropped)setNotice(slots<1?'Limite de cinco abas atingido. Feche uma aba para abrir outro documento.':'Aguarde a abertura em andamento.');return;}
     openingRef.current=true;setOpening(true);setNotice('');setNotebookOpen(false);setNotebookTarget(null);
     try{
-      const result=await (dropped?window.marcialReader.openDroppedDocuments(slots):window.marcialReader.openDocuments(slots,mode));
+      const result=await (recent?window.marcialReader.openHistory(slots,recent.id):libraryId?window.marcialReader.openLibrary(slots,libraryId):dropped?window.marcialReader.openDroppedDocuments(slots):window.marcialReader.openDocuments(slots,mode));
       if(!result.ok){setNotice(result.error);return;}
       const errors=[...result.value.errors];
       for(const file of result.value.files){
@@ -86,7 +94,9 @@ function App(){
           if(file.format==='pdf'){
             const module=pdfModule.current??await import('../modules/pdf/pdf-module');pdfModule.current=module;
             const doc=await module.loadPdf(file.bytes);pdfs.current.set(file.id,doc);
-            setWorkspace(s=>addPdfArea(s,file.name,file.id,doc.numPages));
+            const saved=await window.marcialReader.loadPdfView(file.id).catch(()=>null);
+            if(!saved?.ok)errors.push(file.name+': ajuste de leitura não pôde ser recuperado.');
+            setWorkspace(s=>addPdfArea(s,file.name,file.id,doc.numPages,pdfViewPreference(saved?.ok?saved.value:null),recent?.format==='pdf'?recent.position:1));
           }else{
             const module=epubModule.current??await import('../modules/epub/epub-module');epubModule.current=module;
             const book=await module.loadEpub(file.bytes,file.name);
@@ -122,6 +132,29 @@ function App(){
       if(lastSaved.current.get(key)!==serialized){lastSaved.current.set(key,serialized);void window.marcialReader.saveEpubState(key,state).then(r=>{if(!r.ok){lastSaved.current.delete(key);setNotice('Não foi possível salvar a posição EPUB.');}}).catch(()=>{lastSaved.current.delete(key);setNotice('Não foi possível salvar a posição EPUB.');});}}
     for(const key of lastSaved.current.keys())if(!keys.has(key))lastSaved.current.delete(key);
   },[workspace.areas]);
+  const historySaved=useRef(new Map<string,string>());
+  useEffect(()=>{
+    const keys=new Set<string>();
+    for(const a of workspace.areas){
+      const key=a.pdf?.key??a.epub?.key;if(!key)continue;keys.add(key);
+      const book=a.epub&&epubs.current.get(key),position=a.pdf?.page??(a.epub?a.epub.state.chapter+1:1),total=a.pdf?.pages??book?.chapters.length??1;
+      const serial=position+'/'+total;if(historySaved.current.get(key)===serial)continue;historySaved.current.set(key,serial);
+      void window.marcialReader.recordReading(key,position,total).then(r=>{if(!r.ok)historySaved.current.delete(key);}).catch(()=>historySaved.current.delete(key));
+    }
+    for(const key of historySaved.current.keys())if(!keys.has(key))historySaved.current.delete(key);
+  },[workspace.areas]);
+  function changePdfView(id:number,patch:Partial<Pick<PdfState,'page'|'zoom'|'dark'|'rotation'|'fit'|'layout'>>){
+    const current=workspaceRef.current;
+    const before=current.areas.find(a=>a.id===id)?.pdf;
+    const next=updatePdfArea(current,id,patch);
+    const after=next.areas.find(a=>a.id===id)?.pdf;
+    if(before&&after&&(before.fit!==after.fit||before.zoom!==after.zoom)){
+      // Enviar apenas mudanças intencionais, não sobrescrever com padrão ao abrir outra aba.
+      void window.marcialReader.savePdfView(after.key,{fit:after.fit,zoom:after.zoom}).then(r=>{if(!r.ok)setNotice('Não foi possível salvar o ajuste PDF.');}).catch(()=>setNotice('Não foi possível salvar o ajuste PDF.'));
+    }
+    workspaceRef.current=next;
+    setWorkspace(s=>updatePdfArea(s,id,patch));
+  }
   function openPrint(){
     const a=workspaceRef.current.areas.find(a=>a.id===workspaceRef.current.active),p=a?.pdf,doc=p&&pdfs.current.get(p.key);if(!p||!doc||!a)return;
     setSearchOpen(false);setHighlight(null);setContext(null);setNotebookOpen(false);setPrintTarget({id:p.key,title:a.title,page:p.page,doc});
@@ -136,7 +169,7 @@ function App(){
     }
     window.addEventListener('keydown',onPdfKey);return()=>window.removeEventListener('keydown',onPdfKey);
   },[]);
-  function showNotebook(current=false){setNotebookTarget(null);setInitialNotebookDoc(current?workspaceRef.current.areas.find(a=>a.id===workspaceRef.current.active)?.pdf?.key??null:null);setSearchOpen(false);setHighlight(null);setNotebookOpen(true);restoreFocus('[data-testid=notebook-query]');}
+  function showNotebook(current=false){setNotebookTarget(null);setInitialNotebookDoc(current?(workspaceRef.current.areas.find(a=>a.id===workspaceRef.current.active)?.pdf?.key??workspaceRef.current.areas.find(a=>a.id===workspaceRef.current.active)?.epub?.key??null):null);setSearchOpen(false);setHighlight(null);setNotebookOpen(true);restoreFocus('[data-testid=notebook-query]');}
   async function savePdfCopy(){
     const area=workspaceRef.current.areas.find(a=>a.id===workspaceRef.current.active),key=area?.pdf?.key,doc=key&&pdfs.current.get(key);
     if(!key||!doc||savingPdfRef.current)return;
@@ -146,8 +179,13 @@ function App(){
     }catch(e){setNotice(e instanceof Error?e.message:'Não foi possível salvar a cópia.');}
     finally{savingPdfRef.current=false;setSavingPdf(false);}
   }
-  function goNotebook(row:NotebookRow){const area=workspaceRef.current.areas.find(a=>a.pdf?.key===row.lease);if(!area||!row.lease)return;setNotebookTarget({key:row.lease,mark:row.id,seq:Date.now()});setNotebookOpen(false);setWorkspace(s=>updatePdfArea(selectArea(s,area.id),area.id,{page:row.page}));}
+  function goNotebook(row:NotebookRow){const area=workspaceRef.current.areas.find(a=>a.pdf?.key===row.lease||a.epub?.key===row.lease);if(!area||!row.lease)return;setNotebookTarget({key:row.lease,mark:row.id,seq:Date.now()});setNotebookOpen(false);setWorkspace(s=>row.format==='epub'?selectArea(s,area.id):updatePdfArea(selectArea(s,area.id),area.id,{page:row.page}));}
   useEffect(()=>{const k=(e:KeyboardEvent)=>{if(!modalOpen()&&!e.defaultPrevented&&!e.isComposing&&e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.repeat&&e.key.toLowerCase()==='s'){if(workspaceRef.current.areas.find(a=>a.id===workspaceRef.current.active)?.pdf){e.preventDefault();void savePdfCopy();}}};window.addEventListener('keydown',k);return()=>window.removeEventListener('keydown',k);},[]);
+  async function backupData(){
+    if(backupRef.current)return;backupRef.current=true;setBackupBusy(true);
+    try{const result=await window.marcialReader.backupData();setNotice(result.ok?result.value.canceled?'Backup cancelado.':'Backup verificado: '+result.value.name+' ('+Math.ceil((result.value.bytes??0)/1024)+' KiB).':result.error);}
+    catch{setNotice('Falha ao criar backup.');}finally{backupRef.current=false;setBackupBusy(false);}
+  }
   const openDisabled=opening||workspace.areas.length>=MAX_AREAS;
   useEffect(()=>{
     let live=true;
@@ -239,13 +277,13 @@ function App(){
       </header>
       <nav data-focus-zone="categorias" aria-label="Categorias da barra de ferramentas" className="ribbon-tabs">
         {ribbons.map(r=><button key={r} aria-pressed={ribbon===r} onClick={()=>setRibbon(r)}>{r}</button>)}
-        <span className="ribbon-spacer"/><span className="dev-label">v0.2.0 · F2-05B</span>
+        <span className="ribbon-spacer"/><span className="dev-label">v0.3.0 · F3-06</span>
       </nav>
       <div className="ribbon" data-focus-zone="ferramentas" role="group" aria-label={'Ferramentas: '+ribbon}>
         {ribbon==='Arquivo'&&<><div className="tool-group"><Tool icon="folder" label="Abrir PDF / EPUB" id="open-pdf" disabled={openDisabled} action={()=>void openDocuments()} hint="Ctrl + O"/><Tool icon="plus" label="Nova área" id="new-area" action={createArea} disabled={openDisabled}/><Tool icon="home" label="Início" action={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,0));}}/><Tool icon="print" label="Imprimir" id="print-pdf" disabled={!active?.pdf} action={openPrint} hint="Imprimir PDF (Ctrl + P)"/><Tool icon="pdf" label="Salvar PDF como" id="save-pdf-copy" disabled={!active?.pdf||savingPdf} action={()=>void savePdfCopy()} hint="Salvar nova cópia anotada (experimental, Ctrl+S / Ctrl+Shift+S)"/><Tool icon="book" label="Exportar marcações" id="export-marks" action={()=>showNotebook(true)}/></div><span className="ribbon-note">Salvar como preserva o original</span></>}
         {ribbon==='Leitura'&&<><div className="tool-group"><Tool icon="pdf" label="Abrir PDF" disabled={openDisabled} action={()=>void openDocuments("pdf")}/><Tool icon="sliders" label="Pesquisar PDFs" action={()=>setSearchOpen(true)}/><Tool icon="book" label="Abrir EPUB" id="open-epub" disabled={openDisabled} action={()=>void openDocuments("epub")}/></div><span className="ribbon-note">Motores PDF e EPUB integrados</span></>}
         {ribbon==='Exibir'&&<div className="tool-group"><Tool icon="panel" label="Meu Espaço" pressed={prefs.panel} action={()=>change('panel')} hint="Alternar painel (F7)"/><Tool icon="toolbar" label="Ocultar barras" action={()=>change('toolbar')} hint="Alternar barras (F8)"/><Tool icon="layout" label={prefs.compact?'Expandir':'Compactar'} action={()=>change('compact')}/><Tool icon={prefs.theme==='light'?'moon':'sun'} label="Tema" action={()=>change('theme')}/></div>}
-        {ribbon==='Ferramentas'&&<><div className="tool-group"><Tool icon="edit" label="Editar PDF" disabled hint="Editor limitado ao laboratório até os gates de segurança"/><Tool icon="sliders" label="OCR e conversão" disabled hint="Funcionalidades futuras"/></div><span className="ribbon-note">Funções profissionais serão habilitadas por etapa</span></>}
+        {ribbon==='Ferramentas'&&<><div className="tool-group"><Tool icon="edit" label="Editar PDF" disabled hint="Editor limitado ao laboratório até os gates de segurança"/><Tool icon="offline" label={backupBusy?'Criando backup…':'Backup dos dados'} id="backup-data" disabled={backupBusy} action={()=>void backupData()} hint="Salvar cópia SQLite verificada; não inclui os livros"/><Tool icon="sliders" label="OCR e conversão" disabled hint="Funcionalidades futuras"/></div><span className="ribbon-note">Funções profissionais serão habilitadas por etapa</span></>}
       </div>
     </div>}
     <div className="tabstrip">
@@ -258,30 +296,33 @@ function App(){
         <button className="icon-btn" data-testid="quick-print" disabled={!active?.pdf} aria-label="Imprimir PDF" title="Imprimir PDF (Ctrl + P)" onClick={openPrint}><Icon name="print"/></button><button className="icon-btn" data-testid="quick-notebook" aria-pressed={notebookOpen} title="Caderno de Estudos" onClick={()=>notebookOpen?closeNotebook():showNotebook()}>Caderno</button><button className="icon-btn" data-testid="quick-help" aria-label="Ajuda de teclado (F1)" title="Ajuda de teclado (F1)" onClick={showHelp}><Icon name="help"/></button><button className="icon-btn" data-testid="toggle-panel" aria-label={(prefs.panel?'Recolher':'Mostrar')+' Meu Espaço (F7)'} aria-pressed={prefs.panel} title="Alternar Meu Espaço (F7)" onClick={()=>change('panel')}><Icon name="panel"/><span>F7</span></button>
         <button className="icon-btn" data-testid="toggle-toolbar" aria-label={(prefs.toolbar?'Ocultar':'Mostrar')+' barras superiores (F8)'} aria-pressed={prefs.toolbar} title="Alternar barras (F8)" onClick={()=>change('toolbar')}><Icon name="toolbar"/><span>F8</span></button>
         <button className="icon-btn compact-toggle" data-testid="toggle-compact" aria-label={prefs.compact?'Expandir barras':'Compactar barras'} title={prefs.compact?'Expandir barras':'Compactar barras'} onClick={()=>change('compact')}><Icon name="layout"/><span>{prefs.compact?'Expandir':'Compactar'}</span></button>
+        <button className="icon-btn" data-testid="quick-library" aria-label="Minha biblioteca" title="Minha biblioteca" onClick={showLibrary}><Icon name="book"/><span>Biblioteca</span></button>
         {!prefs.toolbar&&<button className="icon-btn" aria-label="Alternar tema" title="Alternar tema" onClick={()=>change('theme')}><Icon name={prefs.theme==='light'?'moon':'sun'}/></button>}
       </div>
     </div>
     {context&&<div className="context-wrap"><div ref={menuRef} className="context-menu" style={{left:context.left}} onKeyDown={e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));const i=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[(i+(e.key==='ArrowDown'?1:buttons.length-1))%buttons.length]?.focus();}} onBlur={e=>{if(e.relatedTarget instanceof Node&&!e.currentTarget.contains(e.relatedTarget))setContext(null);}} role="group" aria-label="Opções da aba" data-testid="context-menu"><span>Opções de {workspace.areas.find(a=>a.id===context.id)?.title}</span><button onClick={()=>closeMenu('one')}>Fechar esta aba</button><button onClick={()=>closeMenu('others')} disabled={workspace.areas.length<2}>Fechar outras abas</button><button onClick={()=>closeMenu('all')}>Fechar todas as abas</button></div></div>}
     <div className={'body '+(!prefs.panel?'no-panel':'')}>
-      {prefs.panel&&<aside className="sidebar" data-testid="space-panel" data-focus-zone="meu espaço" aria-label="Meu Espaço"><div className="side-title"><strong>Meu Espaço</strong><button className="side-close" aria-label="Recolher Meu Espaço" title="F7" onClick={()=>change('panel')}><Icon name="panel"/></button></div><div className="side-caption">ESPAÇO DE TRABALHO</div><button className={'side-link '+(workspace.active===0?'selected':'')} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,0));}}><Icon name="home"/> Início</button>{workspace.areas.map(a=><button className={'side-link '+(workspace.active===a.id?'selected':'')} key={a.id} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,a.id));}}><Icon name="layout"/>{a.title}</button>)}<div className="side-caption">BIBLIOTECA</div><div className="side-pending"><Icon name="book"/><span>Biblioteca — planejada</span></div><button className={'side-link '+(notebookOpen?'selected':'')} data-testid="side-notebook" onClick={()=>showNotebook()}><Icon name="edit"/> Caderno de Estudos</button><div className="side-bottom"><Icon name="offline"/><div>Ambiente local<small>Sem conexão obrigatória</small></div></div></aside>}
+      {prefs.panel&&<aside className="sidebar" data-testid="space-panel" data-focus-zone="meu espaço" aria-label="Meu Espaço"><div className="side-title"><strong>Meu Espaço</strong><button className="side-close" aria-label="Recolher Meu Espaço" title="F7" onClick={()=>change('panel')}><Icon name="panel"/></button></div><div className="side-caption">ESPAÇO DE TRABALHO</div><button className={'side-link '+(workspace.active===0?'selected':'')} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,0));}}><Icon name="home"/> Início</button>{workspace.areas.map(a=><button className={'side-link '+(workspace.active===a.id?'selected':'')} key={a.id} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,a.id));}}><Icon name="layout"/>{a.title}</button>)}<div className="side-caption">BIBLIOTECA</div><button className="side-link" data-testid="side-library" onClick={showLibrary}><Icon name="book"/> Minha biblioteca</button><button className={'side-link '+(notebookOpen?'selected':'')} data-testid="side-notebook" onClick={()=>showNotebook()}><Icon name="edit"/> Caderno de Estudos</button><div className="side-bottom"><Icon name="offline"/><div>Ambiente local<small>Sem conexão obrigatória</small></div></div></aside>}
       <main className={'workspace '+(notebookOpen?'notebook-workspace':active?.pdf||active?.epub?'pdf-workspace':'')} data-testid="workspace" aria-label="Área de leitura e documentos">
         {notice&&<div className="open-notice" role="alert">{notice}<button onClick={()=>setNotice('')} aria-label="Dispensar aviso">×</button></div>}
         {opening&&<div className="open-notice" role="status">Abrindo documentos…</div>}
         {!notebookOpen&&searchOpen&&<SearchPanel areas={workspace.areas} active={workspace.active} docs={pdfs.current} go={(id,page)=>setWorkspace(s=>updatePdfArea(selectArea(s,id),id,{page}))} setHighlight={setHighlight} close={closeSearch}/>}
-        {notebookOpen?<Notebook key={initialNotebookDoc??'all'} close={closeNotebook} go={goNotebook} initialDocument={initialNotebookDoc}/>:!active?<div className="home-content" data-focus-zone="início"><div className="intro"><div><p className="eyebrow" data-testid="stage">Interface principal 0.2.0</p><h1>MarcialReader</h1><p className="subtitle">Seu espaço de leitura e documentos.</p></div><span className="dev-pill">Em desenvolvimento</span></div>
+        {notebookOpen?<Notebook key={initialNotebookDoc??'all'} close={closeNotebook} go={goNotebook} initialDocument={initialNotebookDoc}/>:!active?<div className="home-content" data-focus-zone="início"><div className="intro"><div><p className="eyebrow" data-testid="stage">Interface principal 0.3.0</p><h1>MarcialReader</h1><p className="subtitle">Seu espaço de leitura e documentos.</p></div><span className="dev-pill">Em desenvolvimento</span></div>
           <div className="hero"><div className="hero-icon"><Icon name="book"/></div><div><h2>Pronto para construir sua biblioteca</h2><p>Arraste PDFs ou EPUBs do Explorador para esta janela, ou abra pelo botão abaixo. Pesquise texto nos PDFs abertos ou personalize a leitura de livros.</p><button className="primary" disabled={openDisabled} onClick={()=>void openDocuments()}><Icon name="folder"/> Abrir documento</button><button className="button" disabled={workspace.areas.length>=MAX_AREAS} onClick={createArea}><Icon name="plus"/> Nova área de trabalho</button></div></div>
+          <ReadingHistory canOpen={!openDisabled} open={r=>void openDocuments('all',false,undefined,r)}/>
           <h2 className="section-heading">Módulos do MarcialReader</h2><div className="module-grid">
             <article className="module"><div className="module-icon"><Icon name="pdf"/></div><h3>Leitura PDF</h3><p>Zoom, navegação, abas e recursos de leitura.</p><span className="state">Integrado · validado</span></article>
             <article className="module"><div className="module-icon"><Icon name="book"/></div><h3>Leitura EPUB</h3><p>Sumário, temas de papel e tipografia.</p><span className="state">Integrado · validado</span></article>
             <article className="module"><div className="module-icon edit"><Icon name="edit"/></div><h3>Edição PDF</h3><p>Texto e imagens; validações de integridade.</p><span className="state">Laboratório restrito</span></article>
-          </div><div className="subnote"><Icon name="check"/> PDF e EPUB preservados · marcações locais PDF.</div>
-        </div>:active.pdf&&PdfReader&&pdfs.current.has(active.pdf.key)?<PdfReader key={active.pdf.key} pdf={active.pdf} doc={pdfs.current.get(active.pdf.key)!} query={highlight} notebookTarget={notebookTarget?.key===active.pdf.key?notebookTarget:undefined} panel={prefs.panel} toolbar={prefs.toolbar} update={patch=>setWorkspace(s=>updatePdfArea(s,active.id,patch))}/>:active.epub&&EpubReader&&epubs.current.has(active.epub.key)?<EpubReader key={active.epub.key} book={epubs.current.get(active.epub.key)!} state={active.epub.state} panel={prefs.panel} toolbar={prefs.toolbar} update={patch=>setWorkspace(s=>updateEpubArea(s,active.id,patch))}/>:<div className="empty-area" data-focus-zone="área vazia"><div className="hero-icon"><Icon name="layout"/></div><h1>{active.title}</h1><p>Área de trabalho vazia. Abra um PDF ou EPUB em uma nova aba.</p><button className="button" onClick={()=>setWorkspace(s=>selectArea(s,0))}><Icon name="home"/> Ir para Início</button></div>}
+          </div><div className="subnote"><Icon name="check"/> PDF e EPUB preservados · marcações locais PDF e EPUB.</div>
+        </div>:active.pdf&&PdfReader&&pdfs.current.has(active.pdf.key)?<PdfReader key={active.pdf.key} pdf={active.pdf} doc={pdfs.current.get(active.pdf.key)!} query={highlight} notebookTarget={notebookTarget?.key===active.pdf.key?notebookTarget:undefined} panel={prefs.panel} toolbar={prefs.toolbar} update={patch=>changePdfView(active.id,patch)}/>:active.epub&&EpubReader&&epubs.current.has(active.epub.key)?<EpubReader key={active.epub.key} documentKey={active.epub.key} notebookTarget={notebookTarget?.key===active.epub.key?notebookTarget:undefined} showPanel={()=>setPrefs(p=>({...p,panel:true}))} book={epubs.current.get(active.epub.key)!} state={active.epub.state} panel={prefs.panel} toolbar={prefs.toolbar} update={patch=>setWorkspace(s=>updateEpubArea(s,active.id,patch))}/>:<div className="empty-area" data-focus-zone="área vazia"><div className="hero-icon"><Icon name="layout"/></div><h1>{active.title}</h1><p>Área de trabalho vazia. Abra um PDF ou EPUB em uma nova aba.</p><button className="button" onClick={()=>setWorkspace(s=>selectArea(s,0))}><Icon name="home"/> Ir para Início</button></div>}
       </main>
     </div>
+    {libraryOpen&&<LibraryDialog close={closeLibrary} active={active?.pdf?.key??active?.epub?.key} title={active?.title} getMetadata={async()=>{const key=active?.pdf?.key??active?.epub?.key;if(!key)return EMPTY_METADATA;const pdf=pdfs.current.get(key);return pdf?pdfLibraryMetadata(pdf):epubs.current.get(key)?.metadata??EMPTY_METADATA;}} canOpen={!openDisabled} open={id=>{closeLibrary();void openDocuments('all',false,id);}}/>}
     {helpOpen&&<KeyboardHelp close={closeHelp}/>}
     {printTarget&&PrintDialog&&<PrintDialog key={printTarget.id} id={printTarget.id} title={printTarget.title} current={printTarget.page} doc={printTarget.doc} close={closePrint} notice={setNotice}/>}
     {dragging&&<div className="drop-overlay" data-testid="drop-overlay"><div><Icon name="folder"/><strong>Solte PDFs e EPUBs aqui</strong><span>Até cinco abas · arquivos originais preservados</span></div></div>}
-    <footer className="statusbar"><span><Icon name="offline"/> {storageError?'Preferências não salvas':dbReady?'SQLite local · Offline':'Offline por padrão'}</span><span>{workspace.areas.length}/{MAX_AREAS} abas</span><span className="status-shortcuts">F1 Ajuda · F6 Regiões · F7/F8 Painéis</span><span>MarcialReader v0.2.0</span></footer>
+    <footer className="statusbar"><span><Icon name="offline"/> {storageError?'Preferências não salvas':dbReady?'SQLite local · Offline':'Offline por padrão'}</span><span>{workspace.areas.length}/{MAX_AREAS} abas</span><span className="status-shortcuts">F1 Ajuda · F6 Regiões · F7/F8 Painéis</span><span>MarcialReader v0.3.0</span></footer>
   </div>;
 }
 const node=document.getElementById('root'); if(!node)throw Error('Raiz ausente.');createRoot(node).render(<App/>);

@@ -1,0 +1,34 @@
+{
+  "stage": "F3-06",
+  "approved": true,
+  "parent": "c83dfb87735cd2952d2ece7bc13921c9cd9b2210",
+  "results": {
+    "check": {
+      "exitCode": 0
+    },
+    "test": {
+      "exitCode": 0
+    },
+    "build": {
+      "exitCode": 0
+    },
+    "smoke": {
+      "exitCode": 0
+    },
+    "recoveryPython": {
+      "exitCode": 0,
+      "tests": 3
+    }
+  },
+  "risksAccepted": true,
+  "targetsOutside": {
+    "empty": {
+      "value": 360.34,
+      "limit": 250,
+      "status": "ABOVE_TARGET"
+    }
+  },
+  "auditClean": true,
+  "reportSha256": "474f5d10257906a50d6adaa2fb7eafa731856e1111fdc05c3cbde4675b79ac03",
+  "stateSha256": "9441781b91b2e070073d765d047dc190507167d8e02fae9055dd3d17db27ee45"
+}

@@ -56,8 +56,8 @@ async function auditDependencies(){
  if(!fs.existsSync(path.join(build,'index.html')))throw Error('Execute npm.cmd run build primeiro.');
  fs.mkdirSync(out,{recursive:true});
  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
- const file=path.join(out,'MarcialReader_F2-05C_'+stamp+'.json');
- const report={version:'F2-05C',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,audit:{status:'PENDING'},errors:[]};
+ const file=path.join(out,'MarcialReader_F3-06_'+stamp+'.json');
+ const report={version:'F3-06',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,audit:{status:'PENDING'},errors:[]};
  function save(){const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(report,null,2)+'\n',{flag:'w'});fs.renameSync(tmp,file);}
  save();console.log('Relatório:',file);
  const electron=process.env.MR_QUALITY_ELECTRON||require('electron');

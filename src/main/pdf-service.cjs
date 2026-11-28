@@ -29,7 +29,7 @@ async function readEpub(path,limit){
 function createPdfService(dialog,getWindow,preferences){
  const leases=new Map();let busy=false,generation=0,saving=false;
  const fail=error=>({ok:false,error});
- async function open(e,args,mode,dropped){
+ async function open(e,args,mode,dropped,expected){
    if(!authorized(e,getWindow())||args.length!==1||!Number.isInteger(args[0])||args[0]<1||args[0]>5)return fail('Solicitação inválida.');
    if(!['pdf','epub','all'].includes(mode))return fail('Formato inválido.');
    if(busy)return fail('Uma abertura já está em andamento.');
@@ -47,11 +47,12 @@ function createPdfService(dialog,getWindow,preferences){
       const raw=format==='pdf'?await readPdf(path,MAX_TOTAL-used):await readEpub(path,MAX_TOTAL-used);
       const bytes=new Uint8Array(raw.buffer,raw.byteOffset,raw.byteLength);
       const fingerprint=createHash('sha256').update(raw).digest('hex');
+      if(expected&&(expected.fingerprint!==fingerprint||expected.format!==format))throw Error('Revisão diferente.');
       if(format==='epub'&&[...leases.values()].some(x=>x.format==='epub'&&x.fingerprint===fingerprint)){errors.push(basename(path).slice(0,200)+': livro já aberto.');continue;}
       if(epoch!==generation)return fail('Abertura cancelada.');
-      const id=randomUUID();leases.set(id,{size:bytes.length,format,fingerprint,title:basename(path).slice(0,300)});files.push({id,name:basename(path),bytes,format});
-      try{if(format==='epub')preferences.setEpubDirectory(dirname(path));else preferences.setPdfDirectory(dirname(path));if(mode==='all')preferences.setPdfDirectory(dirname(path));}catch{}
-     }catch(err){errors.push(basename(path).slice(0,200)+': '+(err.message==='Cabeçalho PDF ausente.'?err.message:'Documento inválido, protegido ou limite de memória atingido.'));}
+      const id=randomUUID();leases.set(id,{size:bytes.length,format,fingerprint,title:basename(path).slice(0,300),path});files.push({id,name:basename(path),bytes,format});
+      try{if(expected)continue;if(format==='epub')preferences.setEpubDirectory(dirname(path));else preferences.setPdfDirectory(dirname(path));if(mode==='all')preferences.setPdfDirectory(dirname(path));}catch{}
+     }catch(err){errors.push(basename(path).slice(0,200)+': '+(expected?'Arquivo indisponível, alterado ou acima do limite de memória. Abra manualmente e adicione a referência correta.':err.message==='Cabeçalho PDF ausente.'?err.message:'Documento inválido, protegido ou limite de memória atingido.'));}
     }
     return {ok:true,value:{files,errors}};
    }catch{for(const f of files)leases.delete(f.id);return fail('Não foi possível abrir o seletor.');}finally{busy=false;}
@@ -65,6 +66,52 @@ function createPdfService(dialog,getWindow,preferences){
   }catch{return fail('Não foi possível acessar a marcação. Verifique o limite ou os dados da seleção.');}
  }
  return {
+  recordReading(e,...args){
+   const lease=leases.get(args[0]);if(!authorized(e,getWindow())||args.length!==3||!lease)return fail('Documento fechado ou origem inválida.');
+   try{if(lease.format==='epub')preferences.registerDocument({fingerprint:lease.fingerprint,title:lease.title,format:'epub'});return {ok:true,value:preferences.saveReading(lease,args[1],args[2])};}catch{return fail('Histórico não salvo. Apenas documentos locais e posições válidas.');}
+  },
+  listHistory(e,...args){if(!authorized(e,getWindow())||args.length!==0)return fail('Solicitação inválida.');try{return {ok:true,value:preferences.listHistory()};}catch{return fail('Falha no histórico.');}},
+  clearHistory(e,...args){if(!authorized(e,getWindow())||args.length!==0)return fail('Solicitação inválida.');try{return {ok:true,value:preferences.clearHistory()};}catch{return fail('Falha ao limpar histórico.');}},
+  catalog(e,...args){if(!authorized(e,getWindow())||args.length!==0)return fail('Solicitação inválida.');try{return {ok:true,value:preferences.catalog()};}catch{return fail('Falha ao consultar catálogo.');}},
+  async openHistory(e,...args){
+   if(!authorized(e,getWindow())||args.length!==2)return fail('Solicitação inválida.');
+   try{const row=preferences.getHistory(args[1]);if(!row)return fail('Referência não encontrada.');return await open(e,[args[0]],row.format,[row.path],row);}catch{return fail('Referência inválida.');}
+  },
+  listLibrary(e,...args){
+   if(!authorized(e,getWindow())||args.length!==0)return fail('Solicitação inválida.');
+   try{return {ok:true,value:preferences.listLibrary()};}catch{return fail('Não foi possível consultar a biblioteca.');}
+  },
+  libraryOrganization(e,...args){
+   if(!authorized(e,getWindow())||args.length!==0)return fail('Solicitação inválida.');
+   try{return {ok:true,value:preferences.libraryOrganization()};}catch{return fail('Não foi possível consultar a organização.');}
+  },
+  changeLibraryOrganization(e,...args){
+   if(!authorized(e,getWindow())||args.length!==1)return fail('Solicitação inválida.');
+   try{return {ok:true,value:preferences.changeLibraryOrganization(args[0])};}
+   catch(err){const messages=['Nome de coleção inválido.','Já existe uma coleção com esse nome.','Limite de 100 coleções.','Limite de 10 coleções por documento.','Coleção não encontrada.','Documento não cadastrado.'];return fail(messages.includes(err.message)?err.message:'Não foi possível alterar a organização.');}
+  },
+  libraryMetadata(e,...args){
+   if(!authorized(e,getWindow())||args.length!==1)return fail('Solicitação inválida.');
+   try{return {ok:true,value:preferences.libraryMetadata(args[0])};}catch{return fail('Não foi possível consultar os metadados.');}
+  },
+  addLibrary(e,...args){
+   if(!authorized(e,getWindow())||![1,2].includes(args.length)||typeof args[0]!=='string')return fail('Solicitação inválida.');
+   const lease=leases.get(args[0]);if(!lease)return fail('Abra o documento antes de adicioná-lo.');
+   try{return {ok:true,value:preferences.addLibrary({fingerprint:lease.fingerprint,title:lease.title,format:lease.format,path:lease.path},args[1])};}
+   catch{return fail('Não foi possível adicionar. Use um arquivo local; limite de 1.000 documentos.');}
+  },
+  removeLibrary(e,...args){
+   if(!authorized(e,getWindow())||args.length!==1)return fail('Solicitação inválida.');
+   try{return {ok:true,value:preferences.removeLibrary(args[0])};}catch{return fail('Não foi possível remover a referência.');}
+  },
+  openLibrary(e,...args){
+   if(!authorized(e,getWindow())||args.length!==2||!Number.isInteger(args[0])||args[0]<1||args[0]>5)return fail('Solicitação inválida.');
+   try{
+    const row=preferences.getLibrary(args[1]);if(!row)return fail('Referência não encontrada.');
+    if(!isAbsolute(row.path)||row.path.startsWith('\\')||row.path.startsWith('//'))return fail('Referência local inválida.');
+    return open(e,[args[0]],row.format,[row.path],row);
+   }catch{return fail('Referência inválida.');}
+  },
   listStudy(e,...args){return study(e,args,1,id=>preferences.listAnnotations(id));},
   addStudy(e,...args){return study(e,args,2,id=>{
    const data=args[1];const keys=['type','color','anchor','quote'];const allowed=[...keys,'note','tag'];
@@ -76,8 +123,8 @@ function createPdfService(dialog,getWindow,preferences){
   removeStudy(e,...args){return study(e,args,2,id=>preferences.removeAnnotation(id,args[1]));},
   getOpenDocuments(){
    const map=new Map();
-   for(const [key,lease] of leases)if(lease.format==='pdf'){
-    const doc=preferences.registerDocument({fingerprint:lease.fingerprint,title:lease.title,format:'pdf'});
+   for(const [key,lease] of leases){
+    const doc=preferences.registerDocument({fingerprint:lease.fingerprint,title:lease.title,format:lease.format});
     if(!map.has(doc.id))map.set(doc.id,key);
    }return map;
   },
@@ -102,6 +149,23 @@ function createPdfService(dialog,getWindow,preferences){
    const [slots,paths]=args;
    if(args.length!==2||!Array.isArray(paths)||paths.length<1||paths.length>64||paths.some(p=>typeof p!=='string'||p.length>32767||p.includes('\0')||!isAbsolute(p)))return fail('Arquivos arrastados inválidos.');
    return open(e,[slots],'all',paths);
+  },
+  loadPdfView(e,...args){
+   const lease=leases.get(args[0]);if(!authorized(e,getWindow())||args.length!==1||lease?.format!=='pdf')return fail('Origem ou documento inválido.');
+   try{return {ok:true,value:preferences.getPdfView(lease.fingerprint)};}catch{return fail('Falha ao ler ajuste PDF.');}
+  },
+  savePdfView(e,...args){
+   const lease=leases.get(args[0]);if(!authorized(e,getWindow())||args.length!==2||lease?.format!=='pdf')return fail('Origem ou documento inválido.');
+   try{return {ok:true,value:preferences.setPdfView(lease.fingerprint,args[1])};}catch{return fail('Ajuste PDF inválido ou não salvo.');}
+  },
+  listEpubMarks(e,...args){
+   const lease=leases.get(args[0]);if(!authorized(e,getWindow())||args.length!==1||lease?.format!=='epub')return fail('Origem ou EPUB inválido.');
+   try{return {ok:true,value:preferences.listEpubMarks(lease.fingerprint)};}catch{return fail('Não foi possível ler as marcações EPUB.');}
+  },
+  changeEpubMarks(e,...args){
+   const lease=leases.get(args[0]);if(!authorized(e,getWindow())||args.length!==2||lease?.format!=='epub')return fail('Origem ou EPUB inválido.');
+   try{const marks=preferences.changeEpubMarks(lease.fingerprint,args[1]);preferences.registerDocument({fingerprint:lease.fingerprint,title:lease.title,format:'epub'});return {ok:true,value:marks};}
+   catch(err){return fail(err.message==='Limite de 500 marcações por EPUB.'?err.message:'Não foi possível salvar a alteração EPUB.');}
   },
   loadEpubState(e,...args){
    const lease=leases.get(args[0]);if(!authorized(e,getWindow())||args.length!==1||lease?.format!=='epub')return fail('Origem ou documento inválido.');

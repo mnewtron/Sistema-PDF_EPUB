@@ -1,13 +1,13 @@
 {
   "name": "marcialreader",
   "productName": "MarcialReader",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
-  "description": "Funda\u00e7\u00e3o de desenvolvimento offline do MarcialReader",
+  "description": "Fundação de desenvolvimento offline do MarcialReader",
   "main": "src/main/main.cjs",
   "scripts": {
-    "check": "tsc --noEmit && node --check src/main/main.cjs && node --check src/main/security.cjs && node --check src/preload/preload.cjs && node --check src/main/store.cjs && node --check src/main/notebook.cjs && node --check src/main/preferences-ipc.cjs && node --check src/main/pdf-service.cjs && node --check src/main/epub-archive.cjs && node --check src/main/quality-model.cjs && node --check src/main/quality-run.cjs && node --check scripts/quality-report.cjs",
-    "test": "node --test tests/foundation.test.cjs tests/shell.test.cjs tests/store.test.cjs tests/pdf.test.cjs tests/epub.test.cjs tests/quality.test.cjs tests/study.test.cjs tests/notebook.test.cjs",
+    "check": "tsc --noEmit && node --check src/main/main.cjs && node --check src/main/security.cjs && node --check src/preload/preload.cjs && node --check src/main/store.cjs && node --check src/main/notebook.cjs && node --check src/main/preferences-ipc.cjs && node --check src/main/pdf-service.cjs && node --check src/main/epub-archive.cjs && node --check src/main/quality-model.cjs && node --check src/main/quality-run.cjs && node --check scripts/quality-report.cjs && node --check src/main/recovery.cjs",
+    "test": "node --test tests/foundation.test.cjs tests/shell.test.cjs tests/store.test.cjs tests/pdf.test.cjs tests/epub.test.cjs tests/quality.test.cjs tests/study.test.cjs tests/notebook.test.cjs tests/library.test.cjs tests/pdf-view-persistence.test.cjs tests/library-metadata.test.cjs tests/library-organization.test.cjs tests/epub-marks.test.cjs tests/reading-history.test.cjs tests/recovery.test.cjs",
     "build": "vite build --base ./ && node scripts/pdf-assets.cjs",
     "start": "electron .",
     "smoke": "electron . --mr-smoke",

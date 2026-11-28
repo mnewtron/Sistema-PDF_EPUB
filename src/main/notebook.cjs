@@ -7,11 +7,12 @@ const COLORS={yellow:'Amarelo',green:'Verde',blue:'Azul',pink:'Rosa',purple:'Rox
 const KINDS={highlight:'Marca-texto',underline:'Sublinhado',strikeout:'Tachado',freehand:'Lápis',arrow:'Seta',rectangle:'Retângulo',ellipse:'Círculo / elipse',note:'Anotação',freetext:'Texto livre'};
 const FORMATS={txt:'Texto UTF-8',md:'Markdown',docx:'Documento Word',pdf:'PDF'};
 const MAX_ROWS=2000;
+const location=r=>r.format==='epub'?'seção '+r.page:'página '+r.page;
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const fail=error=>({ok:false,error});
 function checkedFilter(v){
  if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==5||!['documentId','color','type','tag','query'].every(k=>Object.hasOwn(v,k)&&typeof v[k]==='string'))throw Error('Filtro inválido.');
- if(v.documentId&&!/^[a-f0-9-]{36}$/.test(v.documentId)||v.color&&!Object.hasOwn(COLORS,v.color)||v.type&&!Object.hasOwn(KINDS,v.type)||v.tag.length>100||v.query.length>300)throw Error('Filtro inválido.');
+ if(v.documentId&&!/^[a-f0-9-]{36}$/.test(v.documentId)||v.color&&!Object.hasOwn(COLORS,v.color)||v.type&&!Object.hasOwn(KINDS,v.type)||v.tag.length>120||v.query.length>300)throw Error('Filtro inválido.');
  return v;
 }
 function filterRows(rows,v){
@@ -20,13 +21,13 @@ function filterRows(rows,v){
 }
 function lines(rows){
  return ['MarcialReader — Caderno de Estudos','Marcações exportadas: '+rows.length,'',...rows.flatMap((r,i)=>[
-   (i+1)+'. '+r.title+' — página '+r.page,
+   (i+1)+'. '+r.title+' — '+location(r),
    KINDS[r.type]+' · '+COLORS[r.color]+(r.tag?' · Etiqueta: '+r.tag:''),
    ...(r.quote?['Trecho: '+r.quote]:[]),...(r.note?['Comentário: '+r.note]:[]),''
  ])];
 }
 function mdEscape(s){return s.replace(/[\\`*_{}\[\]()<>#+.!|>~-]/g,'\\$&');}
-function markdown(rows){return '# MarcialReader — Caderno de Estudos\n\nMarcações exportadas: '+rows.length+'\n\n'+rows.map((r,i)=>'## '+(i+1)+'. '+mdEscape(r.title)+' — página '+r.page+'\n\n'+mdEscape(KINDS[r.type]+' · '+COLORS[r.color]+(r.tag?' · Etiqueta: '+r.tag:''))+'\n\n'+(r.quote?'**Trecho:** '+mdEscape(r.quote).replace(/\r?\n/g,'\n\n')+'\n\n':'')+(r.note?'**Comentário:** '+mdEscape(r.note).replace(/\r?\n/g,'\n\n')+'\n\n':'')).join('');}
+function markdown(rows){return '# MarcialReader — Caderno de Estudos\n\nMarcações exportadas: '+rows.length+'\n\n'+rows.map((r,i)=>'## '+(i+1)+'. '+mdEscape(r.title)+' — '+location(r)+'\n\n'+mdEscape(KINDS[r.type]+' · '+COLORS[r.color]+(r.tag?' · Etiqueta: '+r.tag:''))+'\n\n'+(r.quote?'**Trecho:** '+mdEscape(r.quote).replace(/\r?\n/g,'\n\n')+'\n\n':'')+(r.note?'**Comentário:** '+mdEscape(r.note).replace(/\r?\n/g,'\n\n')+'\n\n':'')).join('');}
 function xml(s){return s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');}
 // Small standards-based, uncompressed ZIP for a minimal, macro-free DOCX.
 function crc32(b){let c=0xffffffff;for(const v of b){c^=v;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return (c^0xffffffff)>>>0;}
@@ -48,7 +49,7 @@ function docx(rows){
  ['word/document.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+paragraphs+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr></w:body></w:document>']
  ]);
 }
-function printHtml(rows){return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>Caderno de Estudos</title><style>@page{size:A4;margin:18mm}body{font:11pt Arial,sans-serif;color:#17243b;line-height:1.45}h1{font-size:20pt;color:#1256a0;margin:0}h2{font-size:12pt;break-after:avoid;margin:18px 0 4px}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}.meta{color:#475569;font-size:10pt}hr{border:0;border-top:1px solid #ccd8e5}</style><h1>MarcialReader — Caderno de Estudos</h1><p class="meta">Marcações exportadas: '+rows.length+'</p><hr>'+rows.map((r,i)=>'<h2>'+xml((i+1)+'. '+r.title+' — página '+r.page)+'</h2><p class="meta">'+xml(KINDS[r.type]+' · '+COLORS[r.color]+(r.tag?' · Etiqueta: '+r.tag:''))+'</p>'+(r.quote?'<p><b>Trecho:</b> '+xml(r.quote)+'</p>':'')+(r.note?'<p><b>Comentário:</b> '+xml(r.note)+'</p>':'')).join('');}
+function printHtml(rows){return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>Caderno de Estudos</title><style>@page{size:A4;margin:18mm}body{font:11pt Arial,sans-serif;color:#17243b;line-height:1.45}h1{font-size:20pt;color:#1256a0;margin:0}h2{font-size:12pt;break-after:avoid;margin:18px 0 4px}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}.meta{color:#475569;font-size:10pt}hr{border:0;border-top:1px solid #ccd8e5}</style><h1>MarcialReader — Caderno de Estudos</h1><p class="meta">Marcações exportadas: '+rows.length+'</p><hr>'+rows.map((r,i)=>'<h2>'+xml((i+1)+'. '+r.title+' — '+location(r))+'</h2><p class="meta">'+xml(KINDS[r.type]+' · '+COLORS[r.color]+(r.tag?' · Etiqueta: '+r.tag:''))+'</p>'+(r.quote?'<p><b>Trecho:</b> '+xml(r.quote)+'</p>':'')+(r.note?'<p><b>Comentário:</b> '+xml(r.note)+'</p>':'')).join('');}
 async function writeNew(filename,bytes,ext){
  if(typeof filename!=='string'||!path.isAbsolute(filename)||path.extname(filename).toLowerCase()!=='.'+ext)throw Error('Extensão inválida.');
  // Stage in the same directory, sync, then publish by exclusive hard link.
@@ -65,7 +66,7 @@ function createNotebookService({dialog,getWindow,store,getOpenDocuments,printPdf
  function collect(filter){checkedFilter(filter);const rows=store.notebookRows(MAX_ROWS);return {rows:filterRows(rows,filter),all:rows};}
  return {
   list(e,...args){if(!authorized(e,getWindow())||args.length!==1)return fail('Solicitação inválida.');
-   try{const {rows,all}=collect(args[0]),open=getOpenDocuments();const docs=[...new Map(all.map(r=>[r.documentId,{id:r.documentId,title:r.title,lease:open.get(r.documentId)??null}])).values()];
+   try{const open=getOpenDocuments(),{rows,all}=collect(args[0]);const docs=[...new Map(all.map(r=>[r.documentId,{id:r.documentId,title:r.title,lease:open.get(r.documentId)??null}])).values()];
     return {ok:true,value:{rows:rows.map(({anchor,...r})=>({...r,lease:open.get(r.documentId)??null})),documents:docs,tags:[...new Set(all.map(r=>r.tag).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR')),total:all.length}};
    }catch{return fail('Não foi possível consultar o Caderno de Estudos. Limite de 2.000 marcações por consulta.');}
   },

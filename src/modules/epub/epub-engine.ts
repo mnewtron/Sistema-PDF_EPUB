@@ -2,10 +2,12 @@ import ePub from 'epubjs';
 import type {Book,NavItem} from 'epubjs';
 import type Section from 'epubjs/types/section';
 import {archivePath,SAFE_TAGS,DROP_TAGS,imageType} from './epub-model';
+import {localMetadata,epubCover} from '../../renderer/library-metadata';
+import type {LibraryMetadata} from '../../shared/contracts';
 type SafeNode=string|{tag:string;children:SafeNode[];anchor?:string;src?:string;alt?:string};
 export type EpubChapter={path:string;nodes:SafeNode[];length:number};
 export type EpubToc={label:string;chapter:number;fragment?:string;depth:number};
-export type EpubBook={title:string;chapters:EpubChapter[];toc:EpubToc[];images:Map<string,string>;dispose:()=>void};
+export type EpubBook={title:string;metadata:LibraryMetadata;chapters:EpubChapter[];toc:EpubToc[];images:Map<string,string>;dispose:()=>void};
 const timeout=<T,>(p:Promise<T>,ms=20000)=>{let t:ReturnType<typeof setTimeout>;return Promise.race([p,new Promise<T>((_,reject)=>{t=setTimeout(()=>reject(Error('Tempo limite do EPUB.')),ms);})]).finally(()=>clearTimeout(t));};
 function createBookDisposer(images:Map<string,string>,chapters:EpubChapter[],toc:EpubToc[]){
  let disposed=false;
@@ -70,9 +72,19 @@ export async function loadEpub(bytes:Uint8Array,name:string):Promise<EpubBook>{
   }
   walk(navigation?.toc??[],0);
   const title=String(book.packaging.metadata.title||name).slice(0,300);
+  const info=book.packaging.metadata;
+  const metadata=localMetadata({title:info.title,author:info.creator,publisher:info.publisher,date:info.pubdate,language:info.language});
+  try{
+    const declared=book.packaging.coverPath;
+    const cover=declared?archivePath('/',pack.resolve(declared)):null;
+    if(cover&&!/^[a-z]+:/i.test(declared)&&!declared.startsWith('//')){
+      const blob=await timeout(book.archive.getBlob(cover),3000);
+      if(blob)metadata.cover=await epubCover(blob);
+    }
+  }catch{}
   // No active EPUB DOM, styles, scripts or iframe remain. Keep only reconstructed nodes and raster assets.
   destroyParser();
-  return {title,chapters,toc,images,dispose:createBookDisposer(images,chapters,toc)};
+  return {title,metadata,chapters,toc,images,dispose:createBookDisposer(images,chapters,toc)};
  }catch(e){cleanup();throw e;}
 }
 export function mountChapter(host:HTMLElement,nodes:SafeNode[]){

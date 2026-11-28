@@ -1,0 +1,15 @@
+MarcialReader v0.3.0 — Homologação F3-06
+VALIDADO: F3-04B e F3-05 homologadas antes da instalação
+VALIDADO: Backup com biblioteca, favoritos, coleções, marcações PDF/EPUB e histórico
+VALIDADO: Backup verificado e arquivo existente não sobrescrito
+VALIDADO: Cancelamento do seletor
+VALIDADO: Verificação offline do backup
+VALIDADO: Restauração isolada no banco de teste, SHA256 igual
+VALIDADO: Backup anterior preservado em teste de restauração repetida
+VALIDADO: Recusa de corrupção e banco em uso nos testes Python
+VALIDADO: Biblioteca, leitores e Caderno preservados
+VALIDADO: Originais e dados pessoais reais preservados
+VALIDADO: TypeScript, 159 unitários, 89 integrados, build, 3 testes Python
+VALIDADO: Coleta funcional integral Windows concluída e revisada
+VALIDADO: Metas e riscos de desempenho, segurança e licenças revisados
+Observações:
