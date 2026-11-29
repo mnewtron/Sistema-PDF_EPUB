@@ -1,0 +1,925 @@
+{
+  "stage": "F6-06",
+  "revision": "0.95",
+  "scope": "QA de desenvolvimento Linux, com adaptador local exclusivo do teste e modelos por/eng. Não é coleta SAD completa nem homologação Windows. Sem alteração de código funcional ou gate de produção.",
+  "tests": {
+    "typescript": "PASS",
+    "unit": 356,
+    "pythonRecovery": 3,
+    "pythonEditor": 22,
+    "build": "PASS",
+    "linuxFocusedPhase6": 35
+  },
+  "phase6": {
+    "steps": [
+      {
+        "id": "f601_ocr_interface_e_motor",
+        "pass": true,
+        "ms": 61.67
+      },
+      {
+        "id": "f601_ocr_real_por",
+        "pass": true,
+        "ms": 193.18
+      },
+      {
+        "id": "f601_ocr_real_eng",
+        "pass": true,
+        "ms": 217.35
+      },
+      {
+        "id": "f601_ocr_idiomas_combinados",
+        "pass": true,
+        "ms": 290.4
+      },
+      {
+        "id": "f601_ocr_ipc_restrito_e_original",
+        "pass": true,
+        "ms": 1.45
+      },
+      {
+        "id": "f602_previa_duas_paginas_e_ipc_restrito",
+        "pass": true,
+        "ms": 8.11
+      },
+      {
+        "id": "f602_ocr_real_duas_paginas_e_publicacao_exclusiva",
+        "pass": true,
+        "ms": 365.41
+      },
+      {
+        "id": "f602_aparencia_e_camada_texto_pdfjs",
+        "pass": true,
+        "ms": 6149.94
+      },
+      {
+        "id": "f602_busca_e_navegacao_na_copia",
+        "pass": true,
+        "ms": 3076.81
+      },
+      {
+        "id": "f603_previa_filtros_e_inclinacao",
+        "pass": true,
+        "ms": 430.97
+      },
+      {
+        "id": "f603_rotacao_e_texto_ingles",
+        "pass": true,
+        "ms": 284.36
+      },
+      {
+        "id": "f603_colunas_em_ordem",
+        "pass": true,
+        "ms": 339.14
+      },
+      {
+        "id": "f603_tabela_oito_celulas_e_ipc",
+        "pass": true,
+        "ms": 772.61
+      },
+      {
+        "id": "f604_fila_idiomas_ordem_e_ipc",
+        "pass": true,
+        "ms": 25.82
+      },
+      {
+        "id": "f604_lote_real_falha_independente_e_progresso",
+        "pass": true,
+        "ms": 928.86
+      },
+      {
+        "id": "f604_relatorio_pdf_exclusivos_e_originais",
+        "pass": true,
+        "ms": 832.77
+      },
+      {
+        "id": "f604_cancelamento_e_reinicio_do_lote",
+        "pass": true,
+        "ms": 419.01
+      },
+      {
+        "id": "f604_diagnostico_wia_sem_captura",
+        "pass": true,
+        "ms": 32.64
+      },
+      {
+        "id": "f605a_txt_pdf_aberto_utf8_intervalo_e_original",
+        "pass": true,
+        "ms": 832.38
+      },
+      {
+        "id": "f605a_png_pagina_atual_dpi",
+        "pass": true,
+        "ms": 2001.49
+      },
+      {
+        "id": "f605a_jpeg_varias_paginas_em_pasta_nova",
+        "pass": true,
+        "ms": 3053.74
+      },
+      {
+        "id": "f605a_intervalo_cancelamento_sobrescrita_e_projeto",
+        "pass": true,
+        "ms": 1075.1
+      },
+      {
+        "id": "f605a_pdf_protegido_e_digitalizado_sem_texto",
+        "pass": true,
+        "ms": 1977.69
+      },
+      {
+        "id": "f605b_pdf_para_docx",
+        "pass": true,
+        "ms": 1043.97
+      },
+      {
+        "id": "f605b_pdf_para_xlsx",
+        "pass": true,
+        "ms": 999.41
+      },
+      {
+        "id": "f605b_pdf_para_pptx",
+        "pass": true,
+        "ms": 1017.81
+      },
+      {
+        "id": "f605b_docx_para_pdf",
+        "pass": true,
+        "ms": 3172.87
+      },
+      {
+        "id": "f605b_xlsx_para_pdf",
+        "pass": true,
+        "ms": 3036.57
+      },
+      {
+        "id": "f605b_pptx_para_pdf",
+        "pass": true,
+        "ms": 3053.74
+      },
+      {
+        "id": "f605b_html_para_pdf",
+        "pass": true,
+        "ms": 3078.19
+      },
+      {
+        "id": "f605b_cancelamento_e_sobrescrita_e_projeto",
+        "pass": true,
+        "ms": 376.5
+      },
+      {
+        "id": "f605c_pdf_para_epub",
+        "pass": true,
+        "ms": 676.34
+      },
+      {
+        "id": "f605c_epub2_e_epub3_para_pdf",
+        "pass": true,
+        "ms": 7068.27
+      },
+      {
+        "id": "f605c_epub_ativo_e_cancelamento",
+        "pass": true,
+        "ms": 293.93
+      },
+      {
+        "id": "f605c_pdfa_visual_e_reabertura",
+        "pass": true,
+        "ms": 5823.87
+      }
+    ],
+    "complete": true,
+    "fixtures": [
+      {
+        "name": "ocr/por.png",
+        "bytes": 37706,
+        "sha256": "98a25422e221caa9ef7bcbc197eb4dd011370c4aa311d3431342248e9f36135f"
+      },
+      {
+        "name": "ocr/eng.png",
+        "bytes": 39226,
+        "sha256": "9e1e969c70c5ed87acce846bf51a41286578ff351bf18cd36652d293ff7b6f71"
+      },
+      {
+        "name": "ocr/digitalizado_demo.pdf",
+        "bytes": 184194,
+        "sha256": "faad3d31cc311b00d61221b0ca289248c832aa9f955c7a6712037226caee92a5"
+      },
+      {
+        "name": "ocr/preprocess/cadastro.pgm.gz",
+        "bytes": 52629,
+        "sha256": "2e7cf89a9256ce46135a885510a672b15034361467c4ef530bbb7a971c3509b2"
+      },
+      {
+        "name": "ocr/preprocess/rotated.pgm.gz",
+        "bytes": 16686,
+        "sha256": "7bc93cb4959d963a248d8ba902ab904506ea109e40a80aec197a850249d27fad"
+      },
+      {
+        "name": "ocr/preprocess/columns.pgm.gz",
+        "bytes": 13883,
+        "sha256": "6fdf23770dbee74c4ceb37c40c9510118c28d71ce1b0add5532d3ee7e15e3049"
+      },
+      {
+        "name": "ocr/preprocess/table.pgm.gz",
+        "bytes": 10313,
+        "sha256": "e6adf392c8494cc98d4c3bd6df54695f77ff5f48ad0ec69420aaa828b507ccaa"
+      },
+      {
+        "name": "estudo_busca.pdf",
+        "bytes": 1897,
+        "sha256": "c408bf65f66ad6067d20214eff0961faf2295d3d05dbb653622e33dd2df3b12a"
+      },
+      {
+        "name": "estudo_impressao_bloqueada.pdf",
+        "bytes": 1836,
+        "sha256": "4f4adc71307eda5ff46bbc57dd31727f589839bb3ae892ec39b92a8db0a7e44a"
+      },
+      {
+        "name": "office/estudo.docx",
+        "bytes": 36809,
+        "sha256": "8a8772c97261c8254ba7a52dc69ccc9e126f5bd0051add09b74d4a2618ff41b8"
+      },
+      {
+        "name": "office/estudo.xlsx",
+        "bytes": 5366,
+        "sha256": "2278f2c527d6c29c8931b87e6937d99cbc9fe8b2afcedc2c1a0c78304aa36306"
+      },
+      {
+        "name": "office/estudo.pptx",
+        "bytes": 29261,
+        "sha256": "434d1dd4297157d8dd6c5aa132c7301eb04ba3b1d4354d6e5f3a30ac635c92e1"
+      },
+      {
+        "name": "office/estudo.html",
+        "bytes": 342,
+        "sha256": "4b79a70bb41b269e56bcd4047f4d6ed02a78b6d58ad0428f0cb7d0ae62c61b79"
+      },
+      {
+        "name": "MarcialReader_teste_epub2.epub",
+        "bytes": 4263,
+        "sha256": "e81bbf19f60265674b5f44d8c63ad242f92121fbbe33dea5a664237f7510607e"
+      },
+      {
+        "name": "MarcialReader_teste_epub3.epub",
+        "bytes": 4717,
+        "sha256": "f7f31df9cff9b198da1eff49ebd86d070f61a2a0fc45098e45d7f2cb74d18cd6"
+      },
+      {
+        "name": "editor_lab_epub.epub",
+        "bytes": 3411,
+        "sha256": "70c3a3397e722a30498d5f56e4aa5c84fa43f58b59fc66e8e1f315fd5466b586"
+      },
+      {
+        "name": "epub_conteudo_ativo_teste.epub",
+        "bytes": 4847,
+        "sha256": "f1320f6721cfcc827ee3bf37ca889b9015080cb3fa766d82bbee2acbb46dee58"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "f602-pesquisavel.pdf",
+        "bytes": 187901,
+        "sha256": "8def6f1e4b8e97dd527fbf12ced1c530053776a2c4ff211d3f305d1754defa42"
+      },
+      {
+        "name": "f604-report.txt",
+        "bytes": 1330,
+        "sha256": "e42729624a1dba68467a00f7632b684ce591f90764552cbc5768535f146eed59"
+      },
+      {
+        "name": "f604-output.pdf",
+        "bytes": 187901,
+        "sha256": "8def6f1e4b8e97dd527fbf12ced1c530053776a2c4ff211d3f305d1754defa42"
+      },
+      {
+        "name": "convert.txt",
+        "bytes": 40,
+        "sha256": "7be6508e485577c7831f9c0c3e2147840af28214a3e7897e5784cac22963b85f"
+      },
+      {
+        "name": "convert.png",
+        "bytes": 28477,
+        "sha256": "f980552ce28e69961580e93024cd84b825581b25c5bfd94a3ff112eb736678b1"
+      },
+      {
+        "name": "pdf-to-docx.docx",
+        "bytes": 2169,
+        "sha256": "f573a50ba8ca5739b48c5b925e4bdd37d46a2f3fdb8a00dc60f201eb917138c8"
+      },
+      {
+        "name": "pdf-to-xlsx.xlsx",
+        "bytes": 4023,
+        "sha256": "17d2d9cef386752beaed866cc5cbdf82fe1611326e272817da34b70521ffb927"
+      },
+      {
+        "name": "pdf-to-pptx.pptx",
+        "bytes": 89162,
+        "sha256": "e9bd913ae7d68503c645c7d72f29057712a16a1c39daa1001b6a5838d5dc8ce9"
+      },
+      {
+        "name": "from-docx.pdf",
+        "bytes": 16432,
+        "sha256": "69f5d24dbd1749d5f4ff40a85a6f57089f8e04d407dbbca99f1f838a99984879"
+      },
+      {
+        "name": "from-xlsx.pdf",
+        "bytes": 17313,
+        "sha256": "bb33ef0c6e4edd452ca726ab301adbffe6233c846dd4649947b5026b51e45c7b"
+      },
+      {
+        "name": "from-pptx.pdf",
+        "bytes": 14688,
+        "sha256": "b96a99a072a093060f907db9d8a32b49d205346c051745147432ba225b858eb2"
+      },
+      {
+        "name": "from-html.pdf",
+        "bytes": 16611,
+        "sha256": "15c2c76a47d3f4b03b1dc1cda47bbe81ef10f78e58e7b230169dce858a9038fb"
+      },
+      {
+        "name": "f605c-book.epub",
+        "bytes": 2628,
+        "sha256": "2badc86f99f1ba1e3a5433b27765c46193d00af1fc2b28f0a0283f8a3b08e4c9"
+      },
+      {
+        "name": "f605c-epub2.pdf",
+        "bytes": 28084,
+        "sha256": "6c7450f6df13da512620409b546d01206e3ae87fe2bcca87dd834ca4a6ea319c"
+      },
+      {
+        "name": "f605c-epub3.pdf",
+        "bytes": 28084,
+        "sha256": "a92ba2fdd4922c5aa0ecc34b44e76c628ce71fd9c633b7da5a61c766aaeee6f5"
+      },
+      {
+        "name": "f605c-archive.pdf",
+        "bytes": 53176,
+        "sha256": "b1db86bdeea99908714f1e24152553ddfac0bb8b7d99f246e72c5776998d4d7b"
+      },
+      {
+        "name": "MarcialReader_paginas_85RwLj/pagina-000001.jpg",
+        "bytes": 27679,
+        "sha256": "4d9d17cd63450edbbcec0d28b7c75494ef8c96c5e07319c694f18501981fca38"
+      },
+      {
+        "name": "MarcialReader_paginas_85RwLj/pagina-000002.jpg",
+        "bytes": 28419,
+        "sha256": "f14325b44fcf25e6baee40c980ed475e8513e654a6e3329257b6ac694d75baad"
+      }
+    ],
+    "ocrRuntime": {
+      "version": "tesseract 5.5.0",
+      "languages": [
+        "por",
+        "eng"
+      ]
+    },
+    "ocrSamples": [
+      {
+        "fixture": "por",
+        "language": "por",
+        "accuracy": 100,
+        "elapsedMs": 182,
+        "originalPreserved": true
+      },
+      {
+        "fixture": "eng",
+        "language": "eng",
+        "accuracy": 100,
+        "elapsedMs": 185,
+        "originalPreserved": true
+      },
+      {
+        "fixture": "por",
+        "language": "por+eng",
+        "accuracy": 100,
+        "elapsedMs": 205,
+        "originalPreserved": true
+      }
+    ],
+    "pdfa": {
+      "name": "f605c-archive.pdf",
+      "bytes": 53176,
+      "sha256": "b1db86bdeea99908714f1e24152553ddfac0bb8b7d99f246e72c5776998d4d7b",
+      "profile": "2b",
+      "independentValidation": "PENDING"
+    },
+    "originalsUnchanged": true
+  },
+  "memory": [
+    {
+      "stage": "phase6_before_ocr",
+      "samples": [
+        {
+          "processes": 4,
+          "workingSetMiB": 367.58,
+          "privateMiB": null,
+          "cpuPercent": 0,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 143.33,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 49.6,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 72.52,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 102.14,
+              "privateMiB": null,
+              "cpuPercent": 0
+            }
+          ]
+        },
+        {
+          "processes": 4,
+          "workingSetMiB": 367.49,
+          "privateMiB": null,
+          "cpuPercent": 0,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 143.24,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 49.6,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 72.52,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 102.14,
+              "privateMiB": null,
+              "cpuPercent": 0
+            }
+          ]
+        },
+        {
+          "processes": 4,
+          "workingSetMiB": 367.53,
+          "privateMiB": null,
+          "cpuPercent": 0,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 143.28,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 49.6,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 72.52,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 102.14,
+              "privateMiB": null,
+              "cpuPercent": 0
+            }
+          ]
+        }
+      ],
+      "median": {
+        "workingSetMiB": 367.53,
+        "privateMiB": null,
+        "cpuPercent": 0,
+        "processes": 4
+      }
+    },
+    {
+      "stage": "phase6_after_ocr",
+      "samples": [
+        {
+          "processes": 4,
+          "workingSetMiB": 553.5,
+          "privateMiB": null,
+          "cpuPercent": 1.37,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 191.44,
+              "privateMiB": null,
+              "cpuPercent": 0.72
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 50.32,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 72.79,
+              "privateMiB": null,
+              "cpuPercent": 0.01
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 238.95,
+              "privateMiB": null,
+              "cpuPercent": 0.64
+            }
+          ]
+        },
+        {
+          "processes": 4,
+          "workingSetMiB": 553.5,
+          "privateMiB": null,
+          "cpuPercent": 0,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 191.44,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 50.32,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 72.79,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 238.95,
+              "privateMiB": null,
+              "cpuPercent": 0
+            }
+          ]
+        },
+        {
+          "processes": 4,
+          "workingSetMiB": 553.52,
+          "privateMiB": null,
+          "cpuPercent": 0,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 191.46,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 50.32,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 72.79,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 238.95,
+              "privateMiB": null,
+              "cpuPercent": 0
+            }
+          ]
+        }
+      ],
+      "median": {
+        "workingSetMiB": 553.5,
+        "privateMiB": null,
+        "cpuPercent": 0,
+        "processes": 4
+      }
+    },
+    {
+      "stage": "phase6_after_conversion",
+      "samples": [
+        {
+          "processes": 4,
+          "workingSetMiB": 613.54,
+          "privateMiB": null,
+          "cpuPercent": 1.14,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 156.27,
+              "privateMiB": null,
+              "cpuPercent": 0.28
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 51.42,
+              "privateMiB": null,
+              "cpuPercent": 0.06
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 73.45,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 332.41,
+              "privateMiB": null,
+              "cpuPercent": 0.8
+            }
+          ]
+        },
+        {
+          "processes": 4,
+          "workingSetMiB": 613.56,
+          "privateMiB": null,
+          "cpuPercent": 0,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 156.29,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 51.42,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 73.45,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 332.41,
+              "privateMiB": null,
+              "cpuPercent": 0
+            }
+          ]
+        },
+        {
+          "processes": 4,
+          "workingSetMiB": 613.6,
+          "privateMiB": null,
+          "cpuPercent": 0,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 156.33,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 51.42,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 73.45,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 332.41,
+              "privateMiB": null,
+              "cpuPercent": 0
+            }
+          ]
+        }
+      ],
+      "median": {
+        "workingSetMiB": 613.56,
+        "privateMiB": null,
+        "cpuPercent": 0,
+        "processes": 4
+      }
+    },
+    {
+      "stage": "phase6_closed",
+      "samples": [
+        {
+          "processes": 4,
+          "workingSetMiB": 613.87,
+          "privateMiB": null,
+          "cpuPercent": 0.1,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 156.34,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 51.42,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 73.45,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 332.67,
+              "privateMiB": null,
+              "cpuPercent": 0.1
+            }
+          ]
+        },
+        {
+          "processes": 4,
+          "workingSetMiB": 613.88,
+          "privateMiB": null,
+          "cpuPercent": 0,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 156.34,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 51.42,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 73.45,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 332.67,
+              "privateMiB": null,
+              "cpuPercent": 0
+            }
+          ]
+        },
+        {
+          "processes": 4,
+          "workingSetMiB": 613.88,
+          "privateMiB": null,
+          "cpuPercent": 0,
+          "byType": [
+            {
+              "type": "Browser",
+              "processes": 1,
+              "workingSetMiB": 156.35,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "GPU",
+              "processes": 1,
+              "workingSetMiB": 51.42,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Utility",
+              "processes": 1,
+              "workingSetMiB": 73.45,
+              "privateMiB": null,
+              "cpuPercent": 0
+            },
+            {
+              "type": "Tab",
+              "processes": 1,
+              "workingSetMiB": 332.67,
+              "privateMiB": null,
+              "cpuPercent": 0
+            }
+          ]
+        }
+      ],
+      "median": {
+        "workingSetMiB": 613.88,
+        "privateMiB": null,
+        "cpuPercent": 0,
+        "processes": 4
+      }
+    }
+  ],
+  "ocrLocal": {
+    "version": "tesseract 5.5.0",
+    "modelHashes": {
+      "por.traineddata": "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb",
+      "eng.traineddata": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+      "configs/tsv": "59d079bb75d8b3d7c839a3564580cb559e362c93a9d70f234e421c0c3e767e04"
+    }
+  },
+  "veraPDF": {
+    "version": "1.30.4",
+    "profile": "2b",
+    "sha256": "b1db86bdeea99908714f1e24152553ddfac0bb8b7d99f246e72c5776998d4d7b",
+    "compliant": true,
+    "details": {
+      "passedRules": "144",
+      "failedRules": "0",
+      "passedChecks": "247",
+      "failedChecks": "0"
+    }
+  },
+  "npmAudit": {
+    "status": "COMPLETED",
+    "counts": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "scope": "Somente npm; não verifica CVEs nativos."
+  },
+  "preflightLinux": {
+    "status": "EXPECTED_BLOCK",
+    "note": "Runtime Windows privado e OCR Windows não disponíveis; relatório incompleto, sem executar a coleta oficial."
+  },
+  "windowsFull": "PENDING"
+}

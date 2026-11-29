@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 28/11/2026 | Revisão 0.87 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 homologadas; décimo commit a confirmar | Baseline Git 60b33161c66bb671358938b20f375412b6e379e5
+Atualização: 28/11/2026 | Revisão 0.96 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 concluídas | Fase 6 — 6/6 homologadas; 11º commit a confirmar | Baseline Git 86319c56203113d4e649da4a6c2290ca4e19fcfa
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -79,13 +79,22 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F5-03 — Homologada no Windows: 54/54 critérios, 227 unitários, 117 integrados, 3 recuperação e 22 editor; sem observações.
 - [x] F5-04 — Homologada no Windows: 65/65 critérios, 238 unitários, 120 integrados, 3 recuperação e 22 editor; sem observações.
 - [x] F5-05 — Homologada no Windows: 64/64 critérios, 252 unitários, 123 integrados, 3 recuperação e 22 editor; sem observações.
-- [x] F5-06 — Homologada integralmente; 256 unitários, 123 integrados, 3 recuperação e 22 editor aprovados; 4/5 metas, riscos residuais aceitos. Décimo commit a confirmar.
+- [x] F5-06 — Homologada integralmente; 256 unitários, 123 integrados, 3 recuperação e 22 editor aprovados; 4/5 metas, riscos residuais aceitos. Décimo commit confirmado: 86319c56203113d4e649da4a6c2290ca4e19fcfa.
+
+## Backlog da Fase 6 — MarcialReader v0.6.0
+- [x] F6-01 — Motor OCR e laboratório local por/eng homologados; 268 unitários, 128 integrados, 3 recuperação e 22 editor; 100% por/eng.
+- [x] F6-02 — OCR PDF digitalizado pesquisável homologado em laboratório; 280 unitários, 132 integrados, 3 recuperação, 22 editor; 100% por/eng. Arquivos pessoais ainda não habilitados.
+- [x] F6-03 — Pré-processamento e layout conhecido homologados; 44/44, 453 testes; acurácia 100% antes/depois.
+- [x] F6-04 — Lote OCR homologado; 7/7 amostras, 16/16 etapas; scanner WIA detectado; captura física pendente.
+- [x] F6-05 — A: PDF→TXT/PNG/JPEG homologada; B: Office/HTML e PDF homologada; C: EPUB/PDF e PDF/A homologada.
+- [x] F6-06 — Homologada tecnicamente; 356 unitários, 158 integrados, 3 recuperação e 22 editor aprovados; 4/5 metas, riscos residuais aceitos exclusivamente para desenvolvimento. 11º commit a confirmar.
 
 ## Próxima ação prática
-F5-06 homologada; revisar staging seletivo, criar o décimo commit com a mensagem `chore: consolida fase 5 e valida edicao avancada` e executar preparar_f506.py --confirmar. Registrar hash efetivo apenas no início autorizado da Fase 6, sem commit administrativo extra. Não iniciar nova fase antes da confirmação.
+F6-06 homologada; revisar staging seletivo, criar o 11º commit com a mensagem `chore: consolida fase 6 e valida OCR e conversoes` e executar preparar_f606.py --confirmar. Registrar hash efetivo apenas no início autorizado da Fase 7, sem commit administrativo extra. Não iniciar nova fase antes da confirmação.
 
 ## Limitações atuais
 Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F5-06 Windows 11: 4/5 metas, 373,21 MiB vazio vs 250; retenção +76,35 MiB working set/+68,51 MiB private após repouso, 534,91 MiB depois da carga F5. Inventário runtime 2.298/2.298; edição nativa e EPUB arbitrários bloqueados. Riscos residuais aceitos apenas no desenvolvimento, metas e gates mantidos. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração isolada validada; recuperação produtiva e matriz de falhas pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais e integração Caderno validadas. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
+- F6-06 Windows 11: 4/5 metas, 375,48 MiB vazio vs 250; retenção +65,47 MiB working set/+65,70 MiB private após repouso. Runtime privado 2.298/2.298; OCR externo 76 arquivos inalterados, sem avisos identificados no escopo. Motores nativos restritos; WIA somente diagnóstico, conversões com perdas e PDF/A visual por amostra. Aceite restrito ao desenvolvimento, metas e gates mantidos. Não homologação comercial.
 
 ## Evidências da validação POC-01/02 (relato do responsável)
 - 14 itens integrais na rodada inicial: instalação de dependências, build, janela, PDF real, textos/imagens, tema noturno, check TypeScript, alternância de tema, navegação multipágina, PDF inválido sem travar, persistência de tema, leitura offline, Ctrl+O e fechamento de documento.
@@ -547,4 +556,54 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 - 28/11/2026 (Manaus): responsável confirmou homologação integral, 256 unitários, 123 integrados, 3 recuperação, 22 editor, TypeScript, build e coleta integral; aceitou expressamente riscos residuais sem alterar metas e autorizou consolidação e preparação do décimo commit. Termo F5-06_Termo_Validacao.md.
 - Windows: 5 inicializações, 20 PDFs, 5 ciclos, 11 checks, 6 estudo, 6 criação/manipulação, 13 edição/comparação aprovados. Máximo inicialização 253,03 ms; PDF p95 109,31 ms; memória 373,21/421,04/558,55 MiB; retenção +76,35/+68,51 MiB. Vazio acima da meta de 250 MiB. Após carga F5 534,91 MiB. Auditoria npm zero achados, inventário runtime privado MATCH 2.298/2.298 e 81 avisos. Relatório integral e F5-06_Riscos_e_Gates.md.
 - Regressão de consolidação e inventários registrados em F5-06_Verificacao.json; sem alterações de código funcional, dependências, runtime ou SQLite. Metas originais e gates de distribuição preservados.
-- Décimo commit a confirmar com árvore Git limpa. Fase 6 não iniciada nesta entrega.
+- Décimo commit confirmado pelo responsável em 28/11/2026 (15/15 critérios; árvore limpa): 86319c56203113d4e649da4a6c2290ca4e19fcfa. Fase 5 concluída; início da Fase 6 autorizado separadamente.
+
+## Revisão 0.88 — Fase 5 concluída; início da Fase 6
+- 28/11/2026 (Manaus): consolidação F5-06 confirmada integralmente. Décimo commit 86319c56203113d4e649da4a6c2290ca4e19fcfa; árvore limpa, 15/15 critérios, sem observações. Autorização expressa subsequente para Fase 6. docs/validacao/F5-06_Confirmacao_Checkpoint.md.
+- Plano F6-00: OCR, digitalização e conversões; requisitos RF-OCR-01–06 e RF-CNV-01–05 preservados. Tesseract 5 x64 instalado externamente, dados por/eng, sem dependências npm novas. Registro e gates de nativos, fontes, fidelidade e licenças preservados.
+- F6-01: IPC restrito, duas amostras PNG registradas por SHA-256, leitura via stdin e texto stdout, limite de tempo/saída e cancelamento, prévia e acurácia. Imagens/PDF pessoais bloqueados até confinamento do SO, corpus e demais gates. Sem alteração do runtime privado PDFium ou banco pessoal.
+- Desenvolvimento: 268 testes unitários, TypeScript, build, 3 recuperação e 22 editor em Linux, OCR real em inglês com 100% na amostra em smoke focalizado (3/3). Homologação português e Windows pendente; 128 integrados esperados. docs/arquitetura/F6-01_OCR_Laboratorio_Local.md.
+
+## Revisão 0.89 — F6-01 homologada; F6-02
+- 28/11/2026 (Manaus): validação F6-01 integral informada pelo responsável. Tesseract v5.5.3.20260724; português e inglês 100% em amostras controladas. 268 unitários, 128 integrados, 3 recuperação, 22 editor, TypeScript e build aprovados. Sem observações. docs/validacao/F6-01_Termo_Validacao.md.
+- F6-02: OCR por página de PDF digitalizado de demonstração, texto invisível posicionado, atualização incremental com preservação exata dos bytes originais, prévia, métricas, cancelamento, nova cópia sem sobrescrita, pesquisa e seleção pelo leitor. Gate de documentos arbitrários mantido.
+- Desenvolvimento Linux: TypeScript/build, 280 unitários, 3 recuperação, 22 editor, smoke focalizado 4/4 com modelo inglês local. Windows e modelo português real em F6-02 pendentes; 132 integrados esperados. docs/arquitetura/F6-02_PDF_Pesquisavel.md.
+
+## Revisão 0.90 — F6-02 homologada; F6-03
+- F6-02: relato do responsável em 28/11/2026 (Manaus), 42/42 critérios e 437 testes; por/eng 100%. docs/validacao/F6-02_Termo_Validacao.md.
+- Observação: ao abrir documento pessoal, OCR continuou usando a fixture. Comportamento esperado nesta etapa. Requisito pendente: trabalhar diretamente sobre PDF da aba ativa, escolher páginas e salvar cópia pesquisável; condicionado aos gates de nativos. Nenhum documento de identificação real necessário para testes.
+- F6-03: amostras sintéticas com prévia comparativa, rotação exata, redução de ruído, contraste, deskew, binarização e OCR por colunas/células de layout conhecido. Não detecta layouts universais. Nenhum original alterado.
+- Desenvolvimento Linux: 292 unitários, TypeScript/build, 3 recuperação, 22 editor, 4/4 smoke focalizado com modelo eng local. 136 integrados e modelo por em F6-03 pendentes no Windows. docs/arquitetura/F6-03_Preprocessamento_Layout.md.
+
+## Revisão 0.91 — F6-03 homologada; F6-04
+- F6-03: relato do responsável em 28/11/2026 (Manaus), 44/44 critérios, 292 unitários, 136 integrados, 3 recuperação, 22 editor, TypeScript/build aprovados. Acurácia antes/depois 100%/100%, sem observações. docs/validacao/F6-03_Termo_Validacao.md.
+- F6-04: fila sequencial de sete amostras conhecidas mais falha simulada, idiomas, etapas, cancelamento, continuidade após falha, relatório TXT e geração de PDF pesquisável sem sobrescrita; bloqueio de salvamento na raiz Git. WIA apenas diagnóstico por contagem, sem captura; RF-OCR-06, scanner real e OCR da aba ativa pendentes dos gates e hardware.
+- Desenvolvimento Linux: 308 unitários, TypeScript/build, 3 recuperação e 22 editor, 5/5 smoke focalizados com modelo eng local; serviço completo 7 amostras/16 etapas com eng. Windows por/eng e diagnóstico real pendentes; 141 integrados esperados. docs/arquitetura/F6-04_OCR_Lote_Diagnostico_WIA.md.
+
+## Revisão 0.92 — F6-04 homologada; F6-05A
+- F6-04: relato do responsável em 28/11/2026 (Manaus), 50/50 critérios, 308 unitários, 141 integrados, 3 recuperação, 22 editor, TypeScript/build aprovados. Sete amostras, 16 etapas; scanner detectado. Aquisição física não homologada. docs/validacao/F6-04_Termo_Validacao.md.
+- F6-05A: conversão PDF ativo para TXT UTF-8 e páginas rasterizadas PNG/JPEG com três resoluções, intervalos, progresso/cancelamento e destino externo exclusivo. PDF protegido bloqueado; texto sem OCR, sem reconstrução de layout; original preservado. Limites de memória por lote, sem alterar metas originais.
+- Desenvolvimento Linux: 323 unitários, TypeScript/build, 3 recuperação, 22 editor, 5/5 smoke focalizados. Windows: 146 integrados esperados, homologação pendente. docs/arquitetura/F6-05A_Conversao_PDF.md.
+
+## Revisão 0.93 — F6-05A homologada; F6-05B
+- F6-05A: relato do responsável em 28/11/2026 (Manaus), 48/48 critérios, 323 unitários, 146 integrados, 3 recuperação, 22 editor, TypeScript/build aprovados; uso de PDFs próprios e digitalizados. Sem observações. docs/validacao/F6-05A_Termo_Validacao.md.
+- F6-05B: PDF ativo para DOCX/XLSX/PPTX textual, Office/HTML para PDF A4 pesquisável com prévia de texto e perdas explícitas; sem motor Office externo, loops de fórmulas ou scripts; proteção e saída exclusiva. Layout, imagens e tabelas complexas não reconstruídos; alta fidelidade pendente dos gates. Requisitos e metas originais mantidos.
+- Desenvolvimento Linux: 338 unitários, TypeScript/build, 3 recuperação, 22 editor, 13 smoke focalizados (5 antigos/8 novos); formatos Office abriram em leitores independentes. Windows: 154 integrados esperados, homologação pendente. docs/arquitetura/F6-05B_Conversao_Office_HTML.md.
+
+## Revisão 0.94 — F6-05B homologada; F6-05C
+- F6-05B: relato do responsável em 28/11/2026 (Manaus) sem observações. TypeScript/build, 338 unitários, 154 integrados (approved: true), 3 recuperação e 22 editor. docs/validacao/F6-05B_Termo_Validacao.md.
+- F6-05C: PDF→EPUB 3 textual refluível com sumário; EPUB 2/3 sem DRM→PDF A4 pesquisável com prévia; candidato PDF/A-2b visual rasterizado com ICC/XMP, sem preservar texto pesquisável, links, formulários ou assinaturas. Validar cada saída PDF/A por ferramenta independente. Sem novas dependências e sem alteração de arquivos originais. docs/arquitetura/F6-05C_Conversao_EPUB_PDFA.md.
+- Desenvolvimento: 348 unitários esperados/aprovados em Linux, 3 recuperação e 22 editor; check/build e smoke focado; Windows: 158 integrados esperados, ainda não homologados. Consulte o relatório de desenvolvimento. F6-05 permanece aberta até a homologação C.
+
+## Revisão 0.95 — F6-05C homologada; F6-06
+- F6-05C: relato do responsável em 28/11/2026 (Manaus), 51/51 critérios, 348 unitários, 158 integrados (approved: true), 3 recuperação e 22 editor, TypeScript/build e veraPDF aprovados; sem observações. docs/validacao/F6-05C_Termo_Validacao.md.
+- F6-06: mantém metas e cargas SAD, acrescenta 35 cenários F6, 17 originais, 18 saídas, acurácia/tempos OCR, memória por etapa, inventários OCR externo e runtime privado inicial/final, amostra PDF/A sintética com SHA-256 e auditoria npm. Sem alterações funcionais, novas dependências, runtime, SQLite ou autorização de distribuição.
+- Windows: 356 unitários, 3 recuperação, 22 editor, 158 integrados esperados. Coleta completa, relatório veraPDF 2b, análise de metas/gates e aceite explícito ainda pendentes. docs/arquitetura/F6-06_Plano_Qualidade_Seguranca.md. Não realizar commit até consolidação.
+
+## Revisão 0.96 — F6-06 homologada; consolidação
+- 28/11/2026 (Manaus): responsável confirmou checklist 44/44, 356 unitários, 158 integrados, 3 recuperação, 22 editor, TypeScript, build, coleta integral e validação funcional. Aceitou riscos remanescentes para continuidade do desenvolvimento e autorizou consolidação e preparação do 11º checkpoint. Termo F6-06_Termo_Validacao.md.
+- Windows: 5 inicializações, 20 PDFs, 5 ciclos, 13 controles, 6 estudo, 6 criação/manipulação, 13 F5 e 35 F6 aprovados. Máximo inicialização 412,17 ms; PDF p95 190,45 ms; memória 375,48/418,82/527,55 MiB; retenção +65,47/+65,70 MiB. Vazio acima da meta de 250 MiB.
+- OCR por/eng/por+eng: 100% nas três amostras; 17 originais intactos, 18 saídas registradas. PDF/A-2b da coleta Windows revalidado independentemente com veraPDF 1.30.4 (144 regras, 247 verificações, zero falhas), hash confirmado. Relatório integral, PDF e XML preservados.
+- Auditoria npm zero achados na coleta; runtime privado MATCH 2.298/2.298, 81 avisos e 2 Electron; OCR externo 76 arquivos inalterados e 0 avisos identificados no escopo. Riscos e gates: docs/decisoes/F6-06_Riscos_e_Gates.md.
+- Regressão de consolidação e inventários registrados em F6-06_Verificacao.json; sem alterações de código funcional, dependências, runtime ou SQLite. Metas e gates pré-release preservados.
+- 11º commit a confirmar com árvore Git limpa. Fase 7 não iniciada nesta entrega.

@@ -13,6 +13,12 @@ const {createNotebookService}=require('./notebook.cjs');
 const {createPdfService}=require('./pdf-service.cjs');
 const {createEpubEditor,createCompareExport}=require('./epub-editor.cjs');
 const {createStructureLab}=require('./pdf-structure.cjs');
+const {createOcrPdfLab}=require('./ocr-pdf.cjs');
+const {createPreprocessLab}=require('./ocr-preprocess.cjs');
+const {createBatchLab}=require('./ocr-batch.cjs');
+const {createConversionService}=require('./pdf-conversion.cjs');
+const {createOfficeService}=require('./office-service.cjs');
+const {createOcrLab}=require('./ocr-lab.cjs');
 const {createEditorLab}=require('./editor-lab.cjs');
 const {createPdfCreator}=require('./pdf-create.cjs');
 const {createImagePdfService}=require('./pdf-images.cjs');
@@ -33,7 +39,7 @@ let win;
 let ses;
 let store;
 let pdfService;
-let editorLab,structureLab,epubEditor;
+let editorLab,structureLab,epubEditor,ocrLab,ocrPdfLab,ocrPrepLab,ocrBatchLab,officeService;
 let printEvidence=null;
 const requestedAssets=new Set();
 function localFiles(){
@@ -61,6 +67,35 @@ async function start(){
   ipcMain.handle(CHANNELS.load,handlers.load);
   ipcMain.handle(CHANNELS.save,handlers.save);
   pdfService=createPdfService(dialog,()=>win,store);
+  ipcMain.handle('mr:pdf:convert',createConversionService({getWindow:()=>win,hasPdf:pdfService.hasPdf,dialog,documents:()=>app.getPath('documents')}));
+  officeService=createOfficeService({getWindow:()=>win,hasPdf:pdfService.hasPdf,dialog,documents:()=>app.getPath('documents'),printPdf:async html=>{
+    const isolated=session.fromPartition('marcialreader-office-print');
+    isolated.setPermissionCheckHandler(()=>false);
+    isolated.setPermissionRequestHandler((_wc,_p,cb)=>cb(false));
+    isolated.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!d.url.startsWith('data:text/html,')}));
+    const printer=new BrowserWindow({show:false,webPreferences:{...webPreferences,session:isolated}});
+    printer.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+    printer.webContents.on('will-navigate',e=>e.preventDefault());
+    try{await printer.loadURL('data:text/html,'+encodeURIComponent(html));return await printer.webContents.printToPDF({printBackground:true,pageSize:'A4',preferCSSPageSize:true});}
+    finally{printer.destroy();}
+  }});
+  for(const n of ['choose','import','export','clear'])ipcMain.handle('mr:office:'+n,officeService[n]);
+  ocrLab=createOcrLab({getWindow:()=>win});
+  ocrPdfLab=createOcrPdfLab({dialog,getWindow:()=>win});
+  ocrPrepLab=createPreprocessLab({getWindow:()=>win});
+  ocrBatchLab=createBatchLab({getWindow:()=>win,dialog,documents:()=>app.getPath('documents')});
+  for(const name of ['catalog','start','status','cancel','clear','save','scanner'])ipcMain.handle('mr:ocr-batch:'+name,ocrBatchLab[name]);
+  ipcMain.handle('mr:ocr-prep:preview',ocrPrepLab.preview);
+  ipcMain.handle('mr:ocr-prep:run',ocrPrepLab.run);
+  ipcMain.handle('mr:ocr-prep:cancel',ocrPrepLab.cancel);
+  ipcMain.handle('mr:ocr-pdf:preview',ocrPdfLab.preview);
+  ipcMain.handle('mr:ocr-pdf:run',ocrPdfLab.run);
+  ipcMain.handle('mr:ocr-pdf:cancel',ocrPdfLab.cancel);
+  ipcMain.handle('mr:ocr-pdf:save',ocrPdfLab.save);
+  ipcMain.handle('mr:ocr:status',ocrLab.status);
+  ipcMain.handle('mr:ocr:preview',ocrLab.preview);
+  ipcMain.handle('mr:ocr:run',ocrLab.run);
+  ipcMain.handle('mr:ocr:cancel',ocrLab.cancel);
   epubEditor=createEpubEditor({dialog,getWindow:()=>win});
   ipcMain.handle('mr:epub-editor:prepare',epubEditor.prepare);
   ipcMain.handle('mr:epub-editor:cancel',epubEditor.cancel);
@@ -157,7 +192,7 @@ async function start(){
   win.webContents.on('will-frame-navigate',e=>e.preventDefault());
   win.webContents.on('will-redirect',e=>e.preventDefault());
   win.webContents.on('will-attach-webview',e=>e.preventDefault());
-  win.webContents.on('did-start-navigation',(details)=>{if(details.isMainFrame&&!details.isSameDocument){pdfService.reset();editorLab.reset();structureLab.reset();epubEditor.reset();}});
+  win.webContents.on('did-start-navigation',(details)=>{if(details.isMainFrame&&!details.isSameDocument){pdfService.reset();editorLab.reset();structureLab.reset();epubEditor.reset();ocrLab.reset();ocrPdfLab.reset();ocrPrepLab.reset();ocrBatchLab.reset();officeService.reset();}});
   await win.loadURL(ORIGIN);
   if (smoke) await runSmoke();
   else if(quality){const {runQuality}=require('./quality-run.cjs');const result=await runQuality({app,win,store,dialog,startTime,quick:quickQuality,startupOnly,requestedAssets,tempProfile,editorLab,structureLab,epubEditor});console.log('MR_QUALITY_JSON '+JSON.stringify(result));store.close();store=null;app.exit(result.complete?0:1);}
@@ -174,13 +209,13 @@ async function runSmoke(){
       await new Promise(ok=>setTimeout(ok,100));
     }
     assert.equal(await run("document.querySelector('h1')?.textContent"),'MarcialReader');
-    assert.equal(await run("document.querySelector('[data-testid=stage]')?.textContent"),'Interface principal 0.5.0');
+    assert.equal(await run("document.querySelector('[data-testid=stage]')?.textContent"),'Interface principal 0.6.0');
   });
   await check('motores_nao_carregados_no_inicio',async()=>{
     assert.ok(![...requestedAssets].some(n=>/assets\/(?:pdf-module-|pdf-engine-|pdf-export-|epub-module-|pdf\.worker|mr-organizer)/.test(n)));
   });
   await check('renderer_isolado_api_minima',async()=>{
-    assert.equal(await run("typeof require==='undefined' && typeof process==='undefined' && Object.keys(window.marcialReader).sort().join(',')==='addLibrary,addStudy,backupData,catalog,changeEpubMarks,changeLibraryOrganization,choosePdfImages,clearHistory,compareExport,createBlankPdf,createImagePdf,editorLabCancel,editorLabRun,editorLabSave,epubEditorCancel,epubEditorPrepare,epubEditorSave,exportNotebook,libraryMetadata,libraryOrganization,listEpubMarks,listHistory,listLibrary,listNotebook,listStudy,loadEpubState,loadPdfView,loadPreferences,openDocuments,openDroppedDocuments,openHistory,openLibrary,openPdf,printPdf,readPdfImage,recordReading,releasePdf,releasePdfImages,removeLibrary,removeStudy,saveAnnotatedCopy,saveEpubState,saveOrganizedCopy,savePdfView,savePreferences,structureCancel,structurePrepare,structureSave,updateStudy'"),true);
+    assert.equal(await run("typeof require==='undefined' && typeof process==='undefined' && Object.keys(window.marcialReader).sort().join(',')==='addLibrary,addStudy,backupData,catalog,changeEpubMarks,changeLibraryOrganization,choosePdfImages,clearHistory,compareExport,convertPdf,createBlankPdf,createImagePdf,editorLabCancel,editorLabRun,editorLabSave,epubEditorCancel,epubEditorPrepare,epubEditorSave,exportNotebook,libraryMetadata,libraryOrganization,listEpubMarks,listHistory,listLibrary,listNotebook,listStudy,loadEpubState,loadPdfView,loadPreferences,ocrBatchCancel,ocrBatchCatalog,ocrBatchClear,ocrBatchSave,ocrBatchScanner,ocrBatchStart,ocrBatchStatus,ocrCancel,ocrPdfCancel,ocrPdfPreview,ocrPdfRun,ocrPdfSave,ocrPrepCancel,ocrPrepPreview,ocrPrepRun,ocrPreview,ocrRun,ocrStatus,officeChoose,officeClear,officeExport,officeImport,openDocuments,openDroppedDocuments,openHistory,openLibrary,openPdf,printPdf,readPdfImage,recordReading,releasePdf,releasePdfImages,removeLibrary,removeStudy,saveAnnotatedCopy,saveEpubState,saveOrganizedCopy,savePdfView,savePreferences,structureCancel,structurePrepare,structureSave,updateStudy'"),true);
     for(const k of ['contextIsolation','sandbox','nodeIntegration','webSecurity','webviewTag'])assert.equal(win.webContents.getLastWebPreferences()[k],webPreferences[k],k);
   });
   await check('arquivos_restritos',async()=>{
@@ -1726,17 +1761,24 @@ async function runSmoke(){
     }finally{dialog.showOpenDialog=open;dialog.showSaveDialog=save;}
   });
   await require('./quality-phase5.cjs').runPhase5Checks({run,check,expect,click,present,dialog,tempProfile,editorLab,structureLab,epubEditor});
+  await require('./quality-phase6.cjs').runPhase6Checks({run,check,expect,click,present});
+  await require('./quality-ocr-pdf.cjs').runOcrPdfChecks({run,check,expect,click,present,dialog,tempProfile,advOpen,advClose,chooseLayout,setPage,activePage,setSearch,searchCount});
+  await require('./quality-ocr-preprocess.cjs').runOcrPreprocessChecks({run,check,expect,click,present});
+  await require('./quality-ocr-batch.cjs').runOcrBatchChecks({run,check,expect,click,present,dialog,tempProfile});
+  await require('./quality-pdf-conversion.cjs').runConversionChecks({run,check,expect,click,present,dialog,tempProfile,advOpen,advClose});
+  await require('./quality-office.cjs').runOfficeChecks({run,check,expect,click,present,dialog,tempProfile,advOpen,advClose,chooseLayout,activePage});
+  await require('./quality-archive.cjs').runArchiveChecks({run,check,expect,click,present,dialog,tempProfile,advOpen,advClose,chooseLayout,activePage});
   await check('motores_carregados_sob_demanda',async()=>{
     for(const name of ['pdf-module-','epub-module-','pdf.worker'])assert.ok([...requestedAssets].some(n=>n.startsWith('assets/'+name)),name);
   });
   dialog.showOpenDialog=originalDialog;
   const approved=checks.every(c=>c.status==='PASS');
-  console.log(JSON.stringify({version:'F5-06',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
+  console.log(JSON.stringify({version:'F6-06',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
   store.close();store=null;app.exit(approved?0:1);
 }
 if(!testMode&&!app.requestSingleInstanceLock()){app.quit();}else app.whenReady().then(start).catch(e=>{console.error('Falha na fundação:',e.message);app.exit(1);});
 app.on('second-instance',()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.focus();}});
 app.on('window-all-closed',()=>app.quit());
-app.on('will-quit',()=>{editorLab?.reset();structureLab?.reset();epubEditor?.reset();if(store){store.close();store=null;}});
+app.on('will-quit',()=>{ocrLab?.reset();ocrPdfLab?.reset();ocrPrepLab?.reset();ocrBatchLab?.reset();officeService?.reset();editorLab?.reset();structureLab?.reset();epubEditor?.reset();if(store){store.close();store=null;}});
 // Best-effort cleanup of isolated profile only (normal userData never removed).
 process.on('exit',()=>{if(tempProfile)try{fs.rmSync(tempProfile,{recursive:true,force:true,maxRetries:1});}catch{}});

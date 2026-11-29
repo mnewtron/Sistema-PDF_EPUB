@@ -6,3 +6,5 @@ export {PrintDialog} from './PrintDialog';
 export {OrganizerDialog} from './OrganizerDialog';
 
 export {ProcessingDialog} from './ProcessingDialog';
+
+export {ConvertDialog} from './ConvertDialog';

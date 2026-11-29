@@ -1,6 +1,9 @@
 import type { Preferences } from '../renderer/shell-model';
 import type {EpubReadingState} from '../modules/epub/epub-model';
 export type Result<T> = {ok:true;value:T}|{ok:false;error:string};
+export type OfficeSection={title:string;lines:string[]};
+export type OfficeSource={name:string;format:'docx'|'xlsx'|'pptx'|'html'|'epub';parts:Record<string,string>};
+export type OfficeFormat='docx'|'xlsx'|'pptx'|'epub';
 export type PdfViewPreference={fit:'manual'|'width'|'page';zoom:number};
 export type LibraryMetadata={title:string;author:string;publisher:string;date:string;language:string;subject:string;cover:string};
 export type LibraryCollection={id:string;name:string};
@@ -23,7 +26,48 @@ export type PdfStructurePlan={title:string;author:string;subject:string;keywords
 export type PdfStructureView={bytes:Uint8Array;edited:boolean;plan:PdfStructurePlan};
 export type EpubEditorPlan={title:string;author:string;publisher:string;language:string;description:string;chapters:{title:string;body:string}[]};
 export type EpubEditorView={plan:EpubEditorPlan;bytes:Uint8Array;edited:boolean};
+export type OcrFixture='por'|'eng';
+export type OcrLanguage='por'|'eng'|'por+eng';
+export type OcrStatus={version:string;languages:('por'|'eng')[]};
+export type OcrResult={fixture:OcrFixture;language:OcrLanguage;version:string;text:string;reference:string;accuracy:number;elapsedMs:number;originalPreserved:true};
+export type OcrPdfLanguage='auto'|OcrLanguage;
+export type OcrPdfPreview={pages:{page:number;language:'por'|'eng';image:string}[]};
+export type OcrPdfResult={pages:{page:number;language:string;text:string;accuracy:number;wordCount:number;elapsedMs:number}[];bytes:number;originalPreserved:true};
+export type OcrPrepFixture='cadastro'|'rotated'|'columns'|'table';
+export type OcrPrepJob={version:1;fixture:OcrPrepFixture;language:OcrLanguage;layout:'single'|'columns'|'table';rotation:0|90|180|270;noise:boolean;contrast:boolean;deskew:boolean;threshold:boolean};
+export type OcrPrepPreview={original:string;processed:string;angle:number;width:number;height:number;label:string;reference:string};
+export type OcrPrepResult={text:string;blocks:{row:number;column:number;text:string}[];accuracy:number;angle:number;elapsedMs:number;originalPreserved:true};
+export type OcrBatchCatalog={id:string;label:string;kind:'image'|'pdf'|'prep'|'simulation';language:OcrPdfLanguage;steps:number};
+export type OcrBatchItem={id:string;language:OcrPdfLanguage};
+export type OcrBatchResult=OcrBatchItem&{label:string;status:'queued'|'running'|'done'|'error'|'canceled';steps:number;stepsDone:number;elapsedMs:number|null;accuracy:number|null;text:string;message:string};
+export type OcrBatchState={status:'running'|'finished'|'canceled';startedAt:string;endedAt:string|null;engineVersion:string|null;items:OcrBatchResult[];counts:Record<OcrBatchResult['status'],number>;totalSteps:number;processedSteps:number;percentage:number;finished:number;total:number;pdfReady:boolean};
+export type ScannerWiaStatus={status:'detected'|'none'|'unavailable';count:number|null;acquisitionEnabled:false;message:string};
 export interface PreferencesBridge {
+  ocrBatchCatalog():Promise<Result<OcrBatchCatalog[]>>;
+  ocrBatchStart(plan:{version:1;items:OcrBatchItem[]}):Promise<Result<OcrBatchState>>;
+  ocrBatchStatus():Promise<Result<OcrBatchState|null>>;
+  ocrBatchCancel():Promise<Result<null>>;
+  ocrBatchClear():Promise<Result<null>>;
+  ocrBatchSave(type:'report'|'pdf'):Promise<Result<{canceled:boolean;name?:string}>>;
+  ocrBatchScanner():Promise<Result<ScannerWiaStatus>>;
+  ocrPrepPreview(job:OcrPrepJob):Promise<Result<OcrPrepPreview>>;
+  ocrPrepRun(job:OcrPrepJob):Promise<Result<OcrPrepResult>>;
+  ocrPrepCancel():Promise<Result<null>>;
+  ocrPdfPreview():Promise<Result<OcrPdfPreview>>;
+  ocrPdfRun(job:{version:1;language:OcrPdfLanguage}):Promise<Result<OcrPdfResult>>;
+  ocrPdfCancel():Promise<Result<null>>;
+  ocrPdfSave():Promise<Result<{canceled:boolean;name?:string}>>;
+
+  ocrStatus():Promise<Result<OcrStatus>>;
+  ocrPreview(fixture:OcrFixture):Promise<Result<{label:string;preview:string}>>;
+  ocrRun(job:{version:1;fixture:OcrFixture;language:OcrLanguage}):Promise<Result<OcrResult>>;
+  ocrCancel():Promise<Result<null>>;
+
+  officeChoose():Promise<Result<OfficeSource|null>>;
+  officeImport(sections:OfficeSection[]):Promise<Result<{canceled:boolean;name?:string}>>;
+  officeExport(id:string,job:{format:OfficeFormat;sections:OfficeSection[]}):Promise<Result<{canceled:boolean;name?:string}>>;
+  officeClear():Promise<Result<null>>;
+  convertPdf(id:string,job:{format:'txt';text:string;pages:number}|{format:'png'|'jpeg';images:{page:number;bytes:Uint8Array}[]}|{format:'pdfa';dpi:number;images:{page:number;bytes:Uint8Array}[]}):Promise<Result<{canceled:boolean;name?:string;pages?:number}>>;
   compareExport(report:string):Promise<Result<{canceled:boolean;name?:string}>>;
   epubEditorPrepare(plan:EpubEditorPlan|null):Promise<Result<EpubEditorView>>;
   epubEditorCancel():Promise<Result<null>>;

@@ -1,0 +1,68 @@
+{
+  "stage": "F6-06",
+  "verifiedAt": "2026-11-29T03:53:58.082886+00:00",
+  "platform": "win32",
+  "parentCommit": "86319c56203113d4e649da4a6c2290ca4e19fcfa",
+  "lockSha256": "6c5c039e496c2c2e570773c5c68ff8bab1f7c79b9deb2929d0d19eb373a90074",
+  "buildSha256": "426fa0c821016a4760e39d255a22c56899f113e90861f57718ae07c2f47e7329",
+  "reportSha256": "efce7d2a45fd6a2c64508694dd47bdfd7ae9584c4cb323b9d5ad3d59c56bd0cd",
+  "pdfaSha256": "a13d557d114ac0df483ad4e3cdb06ff9ac5470bb451efd6750384aa34ba7ae91",
+  "veraPdfXmlSha256": "4551e569693439f3329d0f78fc41064802a4891ee47794e7ec0e352dec3a8f89",
+  "stateSha256": "71589d412e7b0635da0871490e5e6351390c749cfd0934124187af981e9d69ba",
+  "results": {
+    "inventory": {
+      "exitCode": 0,
+      "runtimeStatus": "MATCH",
+      "matchingFiles": 2298,
+      "notices": 81,
+      "electronNotices": 2,
+      "ocrStatus": "RECORDED",
+      "ocrFiles": 76,
+      "ocrNotices": 0,
+      "ocrInventorySha256": "deb908220651c3e1593452254f2427304a263d511bc688a68aea29080d12d294"
+    },
+    "check": {
+      "exitCode": 0
+    },
+    "test": {
+      "exitCode": 0,
+      "total": 356,
+      "passCount": 356
+    },
+    "python": {
+      "exitCode": 0,
+      "total": 3,
+      "passCount": 3
+    },
+    "editor": {
+      "exitCode": 0,
+      "total": 22,
+      "passCount": 22
+    },
+    "build": {
+      "exitCode": 0
+    },
+    "smoke": {
+      "exitCode": 0,
+      "total": 158,
+      "passCount": 158,
+      "runtime": {
+        "electron": "45.5.0",
+        "chromium": "156.0.8078.109",
+        "sqlite": "3.54.1"
+      }
+    },
+    "inventory_final": {
+      "exitCode": 0,
+      "runtimeStatus": "MATCH",
+      "matchingFiles": 2298,
+      "notices": 81,
+      "electronNotices": 2,
+      "ocrStatus": "RECORDED",
+      "ocrFiles": 76,
+      "ocrNotices": 0,
+      "ocrInventorySha256": "deb908220651c3e1593452254f2427304a263d511bc688a68aea29080d12d294"
+    }
+  },
+  "approved": true
+}

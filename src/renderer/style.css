@@ -560,3 +560,54 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 .epub-editor-paper{padding:22px;background:var(--card);color:var(--text);border:1px solid var(--control-border);border-radius:8px;min-height:240px;overflow-wrap:anywhere;line-height:1.65}
 .epub-editor-paper h1{font-size:25px}.epub-editor-paper p{color:var(--text)}
 @media(max-width:780px){.compare-controls,.compare-visual,.compare-text{grid-template-columns:1fr}.compare-visual img{max-width:520px}}
+
+/* F6-01: OCR local, laboratório de imagens sintéticas. */
+.ocr-lab-dialog{width:min(960px,calc(100vw - 24px))}
+.ocr-runtime,.ocr-controls,.ocr-metrics{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between;margin:10px 0}
+.ocr-runtime{border:1px solid var(--border);padding:10px;border-radius:8px;background:var(--surface)}
+.ocr-controls label,.ocr-columns label{display:flex;flex-direction:column;gap:5px;min-width:0;font-weight:600}
+.ocr-controls select{background:var(--card);color:var(--text);border:1px solid var(--control-border);border-radius:6px;padding:7px}
+.ocr-image{border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff}
+.ocr-image img{display:block;width:100%;height:auto;max-height:300px;object-fit:contain}
+.ocr-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ocr-columns textarea{resize:vertical;width:100%;min-height:120px;font:inherit;color:var(--text);background:var(--card);border:1px solid var(--control-border);padding:8px;border-radius:8px;box-sizing:border-box}
+@media(max-width:650px){.ocr-columns{grid-template-columns:1fr}}
+.prep-dialog{width:min(1100px,calc(100vw - 24px))}
+.prep-notice{padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+.prep-dialog fieldset{min-width:0;border:1px solid var(--border);border-radius:8px;margin:8px 0;padding:6px 10px}
+.prep-filters{justify-content:flex-start}
+.prep-filters .prep-check{flex-direction:row;align-items:center;font-weight:500}
+.prep-images .ocr-image{margin-top:5px}
+.prep-images .ocr-image img{height:220px;object-fit:contain}
+.prep-content{white-space:pre-wrap}
+.prep-table{width:100%;border-collapse:collapse;margin:12px 0}
+.prep-table caption{text-align:left;font-weight:600;padding:6px 0}
+.prep-table td{border:1px solid var(--border);padding:8px}
+.batch-dialog{width:min(1040px,calc(100vw - 24px))}
+.batch-dialog fieldset{min-width:0;border:1px solid var(--border);border-radius:8px;margin:10px 0;padding:12px}
+.batch-catalog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.batch-catalog label{display:flex;align-items:center;gap:7px;font-size:13px}
+.batch-queue-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border)}
+.batch-queue-row>span{flex:1;min-width:0}
+.batch-queue-row select{max-width:155px;background:var(--card);color:var(--text);border:1px solid var(--control-border);border-radius:5px;padding:5px}
+.batch-progress{display:flex;flex-direction:column;gap:6px}
+.batch-progress progress{width:100%;accent-color:var(--primary)}
+.batch-results-grid{display:flex;flex-direction:column;gap:5px;margin:10px 0}
+.batch-result{text-align:left;display:flex;justify-content:space-between;align-items:center;padding:8px;border:1px solid var(--border);border-radius:6px;background:var(--card);color:var(--text);gap:8px}
+.batch-result.selected{border-color:var(--primary);background:var(--surface)}
+.batch-result small{display:block;color:var(--muted)}
+.batch-result [data-status=error]{color:var(--danger,#b91c1c)}
+.batch-result [data-status=done]{color:var(--primary)}
+.batch-dialog textarea{display:block;width:100%;font:inherit;background:var(--card);color:var(--text);border:1px solid var(--control-border);border-radius:6px;padding:8px;box-sizing:border-box}
+.batch-scanner{margin-top:18px;border-top:1px solid var(--border);padding-top:12px}
+@media(max-width:650px){.batch-queue-row{flex-wrap:wrap}.batch-queue-row>span{flex-basis:100%}.batch-catalog{grid-template-columns:1fr}}
+
+/* F6-05A — uses existing accessible native-dialog layout. */
+.convert-dialog{width:min(690px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto}
+.convert-settings{padding:16px;display:grid;gap:12px}
+.convert-settings fieldset{min-width:0}
+.convert-settings small{display:block;line-height:1.5}
+/* F6-05B: structural preview, never displays source HTML. */
+.office-preview{max-height:40vh;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:12px}
+.office-preview pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
+.office-preview>div+div{border-top:1px solid var(--border);padding-top:10px}

@@ -1,0 +1,6 @@
+Perfil ICC sRGB (pdfa-srgb.json)
+Gerado por ImageCms.createProfile("sRGB") usando Little CMS via Pillow.
+Descrição da tag: sRGB built-in
+Copyright da tag: No copyright, use freely
+Versão ICC: 4.4
+O perfil de cor é incorporado às saídas PDF/A; Pillow e Little CMS são ferramentas de geração, não novas dependências de execução do MarcialReader.

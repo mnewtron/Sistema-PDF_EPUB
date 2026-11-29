@@ -1,0 +1,126 @@
+{
+  "stage": "F6-05C",
+  "revisao": "0.94",
+  "baseline": "0.93",
+  "desenvolvimento": "Linux headless",
+  "check": "PASS",
+  "build": "PASS",
+  "unitarios": {
+    "pass": 348,
+    "fail": 0
+  },
+  "python": {
+    "recuperacaoPass": 3,
+    "editorPass": 22,
+    "pdfiumLinuxSha256": "c76dc0f7839644bfa7c3e3107a6068df714e339c861bb7d4519907b821d427f9"
+  },
+  "smokeFocalizado": {
+    "checks": [
+      {
+        "id": "f605a_txt_pdf_aberto_utf8_intervalo_e_original",
+        "status": "PASS"
+      },
+      {
+        "id": "f605a_png_pagina_atual_dpi",
+        "status": "PASS"
+      },
+      {
+        "id": "f605a_jpeg_varias_paginas_em_pasta_nova",
+        "status": "PASS"
+      },
+      {
+        "id": "f605a_intervalo_cancelamento_sobrescrita_e_projeto",
+        "status": "PASS"
+      },
+      {
+        "id": "f605a_pdf_protegido_e_digitalizado_sem_texto",
+        "status": "PASS"
+      },
+      {
+        "id": "f605b_pdf_para_docx",
+        "status": "PASS"
+      },
+      {
+        "id": "f605b_pdf_para_xlsx",
+        "status": "PASS"
+      },
+      {
+        "id": "f605b_pdf_para_pptx",
+        "status": "PASS"
+      },
+      {
+        "id": "f605b_docx_para_pdf",
+        "status": "PASS"
+      },
+      {
+        "id": "f605b_xlsx_para_pdf",
+        "status": "PASS"
+      },
+      {
+        "id": "f605b_pptx_para_pdf",
+        "status": "PASS"
+      },
+      {
+        "id": "f605b_html_para_pdf",
+        "status": "PASS"
+      },
+      {
+        "id": "f605b_cancelamento_e_sobrescrita_e_projeto",
+        "status": "PASS"
+      },
+      {
+        "id": "f605c_pdf_para_epub",
+        "status": "PASS"
+      },
+      {
+        "id": "f605c_epub2_e_epub3_para_pdf",
+        "status": "PASS"
+      },
+      {
+        "id": "f605c_epub_ativo_e_cancelamento",
+        "status": "PASS"
+      },
+      {
+        "id": "f605c_pdfa_visual_e_reabertura",
+        "status": "PASS"
+      }
+    ],
+    "approved": true
+  },
+  "smokeIntegralLinux": {
+    "complete": false,
+    "pass": 57,
+    "fail": 7,
+    "failedChecks": [
+      "busca_destaque_exato_rotacao_e_modos",
+      "busca_avancada_navega_entre_documentos_e_limpa_escopo",
+      "mr033_escape_fecha_busca_sem_alterar_marcacoes_e_pagina",
+      "mr033_escape_prioridade_menu_e_barras_recolhidas",
+      "impressao_marcacoes_opcionais_e_pdf_bloqueado",
+      "mr035_texto_livre_criacao_edicao_zoom_rotacao_e_persistencia",
+      "mr035_texto_livre_caderno_e_copia_pdf_nativa"
+    ],
+    "note": "Incompleto por limite de tempo; executado headless e simultaneamente às iterações de build. Falhas registradas em cenários de busca/marcações/impressão, sem atribuição causal conclusiva. Não equivale à homologação Windows."
+  },
+  "veraPDF": {
+    "version": "1.30.4",
+    "profile": "2b",
+    "sample": "estudo_busca.pdf convertido pela interface a 150 DPI (2 páginas)",
+    "sha256": "d07007c27d7f5dd5d2859620bc9fcb73a5ac27ba30d466d491c71eb6e6a0a125",
+    "isCompliant": true,
+    "details": {
+      "passedRules": "144",
+      "failedRules": "0",
+      "passedChecks": "247",
+      "failedChecks": "0"
+    }
+  },
+  "windows": {
+    "status": "PENDING",
+    "expectedUnit": 348,
+    "expectedRecovery": 3,
+    "expectedEditor": 22,
+    "expectedIntegrated": 158
+  },
+  "commit": "nenhum"
+}
