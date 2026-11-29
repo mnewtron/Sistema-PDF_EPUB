@@ -3,14 +3,16 @@ const {join}=require('node:path'),{createHash}=require('node:crypto'),fs=require
 const {metricRow,memorySummary,median,percentile95,threshold,round,completeMedian,memoryDelta,baselineCycleValues}=require('./quality-model.cjs');
 const sleep=ms=>new Promise(ok=>setTimeout(ok,ms));
 function digest(p){return createHash('sha256').update(fs.readFileSync(p)).digest('hex');}
-async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requestedAssets}){
+async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requestedAssets,tempProfile,editorLab,structureLab,epubEditor}){
  const root=join(__dirname,'../..'),bench=join(root,'resources/quality'),fixtures=join(root,'resources/fixtures');
  const pdfs=[100,500,1000].map(n=>join(bench,'benchmark_'+n+'.pdf'));
  const files=[...pdfs,join(fixtures,'MarcialReader_teste_epub2.epub'),join(bench,'benchmark_livro.epub')];
  const extra=[join(fixtures,'estudo_rotacao.pdf'),join(fixtures,'MarcialReader_teste_epub3.epub')];
  const compatFiles=[pdfs[0],pdfs[1],extra[0],files[3],extra[1]];
  const phase4Files=['imagem_teste_a.jpg','imagem_teste_b.png','estudo_organizador.pdf','estudo_recorte_otimizacao.pdf','estudo_compactacao_scan.pdf'].map(n=>join(fixtures,n));
- const report={version:'F4-06',date:new Date().toISOString(),quick,startupOnly,complete:false,platform:process.platform,arch:process.arch,osRelease:os.release(),processor:os.cpus()[0]?.model??null,logicalCpus:os.cpus().length,ramMiB:round(os.totalmem()/1048576),runtime:{electron:process.versions.electron,node:process.versions.node,chromium:process.versions.chrome,sqlite:store.version()},method:{startup:'From first main-module timestamp to React shell ready; excludes distributor/OS process launch.',opening:'From scripted click through native service with simulated chooser to canvas and selectable text ready; warm process/file cache uncontrolled.',memory:'Three samples per stage; aggregate Electron working set and private bytes if supplied, may double-count shared pages. Samples are not absolute peaks.',cycles:quick?1:5,openingCount:quick?4:20,settleSeconds:quick?1:5,finalRestSeconds:quick?2:30},fixtures:files.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),compatibilityFixtures:compatFiles.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),study:{steps:[],complete:false},phase4:{steps:[],complete:false,fixtures:phase4Files.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)}))},memory:[],openings:[],cycles:[],checks:[],error:null};
+ const phase5Names=['editor_lab_texto.pdf','editor_lab_images/MarcialReader_imagens_teste.pdf','editor_lab_images/imagem_azul.jpg','editor_lab_images/imagem_verde.jpg','editor_lab_structure.pdf','comparacao_A.pdf','comparacao_B.pdf','editor_lab_epub.epub'];
+ const phase5Files=phase5Names.map(n=>join(fixtures,n));
+ const report={version:'F5-06',date:new Date().toISOString(),quick,startupOnly,complete:false,platform:process.platform,arch:process.arch,osRelease:os.release(),processor:os.cpus()[0]?.model??null,logicalCpus:os.cpus().length,ramMiB:round(os.totalmem()/1048576),runtime:{electron:process.versions.electron,node:process.versions.node,chromium:process.versions.chrome,sqlite:store.version()},method:{startup:'From first main-module timestamp to React shell ready; excludes distributor/OS process launch.',opening:'From scripted click through native service with simulated chooser to canvas and selectable text ready; warm process/file cache uncontrolled.',memory:'Three samples per stage; aggregate Electron working set and private bytes if supplied, may double-count shared pages. Samples are not absolute peaks.',cycles:quick?1:5,openingCount:quick?4:20,settleSeconds:quick?1:5,finalRestSeconds:quick?2:30},fixtures:files.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),compatibilityFixtures:compatFiles.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)})),study:{steps:[],complete:false},phase4:{steps:[],complete:false,fixtures:phase4Files.map(p=>({name:p.split(/[\\/]/).pop(),bytes:fs.statSync(p).size,sha256:digest(p)}))},phase5:{steps:[],complete:false,fixtures:phase5Files.map((p,i)=>({name:phase5Names[i],bytes:fs.statSync(p).size,sha256:digest(p)})),outputs:[]},memory:[],openings:[],cycles:[],checks:[],error:null};
  const run=code=>win.webContents.executeJavaScript(code);
  async function expect(code,expected,ms=30000){
   const end=Date.now()+ms;while(Date.now()<end){if(await run(code)===expected)return;await sleep(25);}
@@ -196,6 +198,34 @@ async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requ
   await sleep(quick?1000:5000);await memory('phase4_closed');
   report.phase4.complete=report.phase4.steps.length===6&&report.phase4.steps.every(s=>s.pass);
  }
+ async function phase5(){
+  const {runPhase5Checks}=require('./quality-phase5.cjs');
+  async function check(id,fn){
+   const t=performance.now();
+   try{
+    await fn();report.phase5.steps.push({id,pass:true,ms:round(performance.now()-t)});progress('fase5 '+id+' OK');
+   }catch(e){report.phase5.steps.push({id,pass:false,ms:round(performance.now()-t),error:String(e.message).slice(0,240)});throw e;}
+  }
+  // Shared smoke uses number of attempts (50 ms apart), whereas quality expect takes milliseconds.
+  await runPhase5Checks({run,check,expect:(code,wanted,attempts=160)=>expect(code,wanted,attempts*50),click,present,dialog,tempProfile,editorLab,structureLab,epubEditor});
+  await memory('phase5_after_edit_compare');
+  // Reopen all generated PDFs in the independent, existing PDF.js reader.
+  await check('phase5_open_edited_pdf_copies',async()=>{
+   for(const [name,pages,term] of [['editor-lab.pdf',2,'Status: APROVADO'],['editor-images.pdf',2,null],['estrutura-editada.pdf',3,null]]){
+    const out=join(tempProfile,name);
+    await closeAll();await open([out],term===null);
+    await expect("document.querySelector('[data-testid=pdf-pagination]')?.textContent.trim()",'/ '+pages);
+    if(term)await expect("document.querySelector('[data-testid=pdf-text]')?.textContent.includes("+JSON.stringify(term)+")",true);
+    report.phase5.outputs.push({name,bytes:fs.statSync(out).size,sha256:digest(out)});
+   }
+   await closeAll();
+   for(const name of ['comparacao.txt','f505-editado.epub']){
+    const out=join(tempProfile,name);report.phase5.outputs.push({name,bytes:fs.statSync(out).size,sha256:digest(out)});
+   }
+  });
+  await sleep(quick?1000:5000);await memory('phase5_closed');
+  report.phase5.complete=report.phase5.steps.length===13&&report.phase5.steps.every(s=>s.pass);
+ }
  try{
   await expect(present('shell'),true);report.startupMs=round(performance.now()-startTime);progress('startup '+report.startupMs+' ms');
   const loadedInitially=[...requestedAssets].filter(n=>/assets\/(?:pdf-module-|pdf-engine-|pdf-export-|epub-module-|pdf\.worker)/.test(n));
@@ -234,15 +264,16 @@ async function runQuality({app,win,store,dialog,startTime,quick,startupOnly,requ
   await sleep(quick?2000:30000);await memory('final_rest');
   await study();
   await phase4();
-  report.checks.push({id:'lazy_engines_opened',pass:['pdf-module-','epub-module-','pdf.worker'].every(name=>[...requestedAssets].some(n=>n.startsWith('assets/'+name)))},{id:'sqlite_integrity',pass:store.integrity()},{id:'originals_unchanged',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)},{id:'five_tabs_repeated',pass:report.cycles.length===(quick?1:5)},{id:'study_workload',pass:report.study.complete},{id:'compatibility_originals_unchanged',pass:compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)},{id:'phase4_workload',pass:report.phase4.complete},{id:'phase4_originals_unchanged',pass:phase4Files.every((p,i)=>digest(p)===report.phase4.fixtures[i].sha256)});
+  await phase5();
+  report.checks.push({id:'lazy_engines_opened',pass:['pdf-module-','epub-module-','pdf.worker'].every(name=>[...requestedAssets].some(n=>n.startsWith('assets/'+name)))},{id:'sqlite_integrity',pass:store.integrity()},{id:'originals_unchanged',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)},{id:'five_tabs_repeated',pass:report.cycles.length===(quick?1:5)},{id:'study_workload',pass:report.study.complete},{id:'compatibility_originals_unchanged',pass:compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)},{id:'phase4_workload',pass:report.phase4.complete},{id:'phase4_originals_unchanged',pass:phase4Files.every((p,i)=>digest(p)===report.phase4.fixtures[i].sha256)},{id:'phase5_workload',pass:report.phase5.complete},{id:'phase5_originals_unchanged',pass:phase5Files.every((p,i)=>digest(p)===report.phase5.fixtures[i].sha256)});
   report.complete=report.checks.every(c=>c.pass);
- }catch(e){report.error=String(e.message).slice(0,240);report.checks.push({id:'sqlite_integrity_after_error',pass:store.integrity()},{id:'originals_unchanged_after_error',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)&&compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)&&phase4Files.every((p,i)=>digest(p)===report.phase4.fixtures[i].sha256)});}
+ }catch(e){report.error=String(e.message).slice(0,240);report.checks.push({id:'sqlite_integrity_after_error',pass:store.integrity()},{id:'originals_unchanged_after_error',pass:files.every((p,i)=>digest(p)===report.fixtures[i].sha256)&&compatFiles.every((p,i)=>digest(p)===report.compatibilityFixtures[i].sha256)&&phase4Files.every((p,i)=>digest(p)===report.phase4.fixtures[i].sha256)&&phase5Files.every((p,i)=>digest(p)===report.phase5.fixtures[i].sha256)});}
  finally{dialog.showOpenDialog=original;dialog.showSaveDialog=originalSave;}
  const pdfTimes=report.openings.filter(r=>r.kind==='pdf').map(r=>r.ms);
  const get=stage=>report.memory.find(r=>r.stage===stage)?.median.workingSetMiB??null;
  const five=baselineCycleValues(report.memory,'open');
  const closed=baselineCycleValues(report.memory,'closed');
- report.summary={pdfMedianMs:median(pdfTimes),pdfP95Ms:percentile95(pdfTimes),pdfCount:pdfTimes.length,emptyMiB:get('empty'),onePdfMiB:get('one_pdf'),fiveTabsMedianMiB:completeMedian(five,quick?1:5),closedMedianMiB:median(closed),finalRestMiB:get('final_rest'),retentionMiB:memoryDelta(get('final_rest'),get('empty')),retentionPrivateMiB:memoryDelta(report.memory.find(r=>r.stage==='final_rest')?.median.privateMiB,report.memory.find(r=>r.stage==='empty')?.median.privateMiB),maxFiveTabsStageMedianMiB:five.length&&five.every(Number.isFinite)?Math.max(...five):null,studyFiveMiB:get('study_five_open'),studyAfterMarksMiB:get('study_after_search_marks'),studyClosedMiB:get('study_closed'),phase4AfterCreateOrganizeMiB:get('phase4_after_create_organize'),phase4ClosedMiB:get('phase4_closed'),targets:{startup:threshold(report.startupMs??null,5000),pdfP95:threshold(pdfTimes.length===20?percentile95(pdfTimes):null,3000),empty:threshold(get('empty'),250),onePdf:threshold(get('one_pdf'),500),fiveTabs:threshold(quick?null:completeMedian(five,5),1000)},note:'Indicative synthetic baseline, not a product acceptance verdict. No cold-cache or full representative corpus.'};
+ report.summary={pdfMedianMs:median(pdfTimes),pdfP95Ms:percentile95(pdfTimes),pdfCount:pdfTimes.length,emptyMiB:get('empty'),onePdfMiB:get('one_pdf'),fiveTabsMedianMiB:completeMedian(five,quick?1:5),closedMedianMiB:median(closed),finalRestMiB:get('final_rest'),retentionMiB:memoryDelta(get('final_rest'),get('empty')),retentionPrivateMiB:memoryDelta(report.memory.find(r=>r.stage==='final_rest')?.median.privateMiB,report.memory.find(r=>r.stage==='empty')?.median.privateMiB),maxFiveTabsStageMedianMiB:five.length&&five.every(Number.isFinite)?Math.max(...five):null,studyFiveMiB:get('study_five_open'),studyAfterMarksMiB:get('study_after_search_marks'),studyClosedMiB:get('study_closed'),phase4AfterCreateOrganizeMiB:get('phase4_after_create_organize'),phase4ClosedMiB:get('phase4_closed'),phase5AfterEditCompareMiB:get('phase5_after_edit_compare'),phase5ClosedMiB:get('phase5_closed'),targets:{startup:threshold(report.startupMs??null,5000),pdfP95:threshold(pdfTimes.length===20?percentile95(pdfTimes):null,3000),empty:threshold(get('empty'),250),onePdf:threshold(get('one_pdf'),500),fiveTabs:threshold(quick?null:completeMedian(five,5),1000)},note:'Indicative synthetic baseline, not a product acceptance verdict. No cold-cache or full representative corpus.'};
  return report;
 }
 module.exports={runQuality};

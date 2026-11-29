@@ -1,13 +1,13 @@
 {
   "name": "marcialreader",
   "productName": "MarcialReader",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "description": "Fundação de desenvolvimento offline do MarcialReader",
   "main": "src/main/main.cjs",
   "scripts": {
-    "check": "tsc --noEmit && node --check src/main/main.cjs && node --check src/main/security.cjs && node --check src/preload/preload.cjs && node --check src/main/store.cjs && node --check src/main/notebook.cjs && node --check src/main/preferences-ipc.cjs && node --check src/main/pdf-service.cjs && node --check src/main/epub-archive.cjs && node --check src/main/quality-model.cjs && node --check src/main/quality-run.cjs && node --check scripts/quality-report.cjs && node --check src/main/recovery.cjs && node --check src/main/pdf-create.cjs && node --check src/main/pdf-images.cjs && node --check scripts/pdf-organizer-worker.cjs",
-    "test": "node --test tests/foundation.test.cjs tests/shell.test.cjs tests/store.test.cjs tests/pdf.test.cjs tests/epub.test.cjs tests/quality.test.cjs tests/study.test.cjs tests/notebook.test.cjs tests/library.test.cjs tests/pdf-view-persistence.test.cjs tests/library-metadata.test.cjs tests/library-organization.test.cjs tests/epub-marks.test.cjs tests/reading-history.test.cjs tests/recovery.test.cjs tests/pdf-create.test.cjs tests/pdf-images.test.cjs tests/pdf-organizer.test.cjs",
+    "check": "tsc --noEmit && node --check src/main/main.cjs && node --check src/main/security.cjs && node --check src/preload/preload.cjs && node --check src/main/store.cjs && node --check src/main/notebook.cjs && node --check src/main/preferences-ipc.cjs && node --check src/main/pdf-service.cjs && node --check src/main/epub-archive.cjs && node --check src/main/quality-model.cjs && node --check src/main/quality-run.cjs && node --check scripts/quality-report.cjs && node --check src/main/recovery.cjs && node --check src/main/pdf-create.cjs && node --check src/main/pdf-images.cjs && node --check scripts/pdf-organizer-worker.cjs && node --check src/main/editor-lab.cjs && node --check src/main/pdf-structure.cjs && node --check src/main/epub-editor.cjs && node --check src/main/quality-phase5.cjs && node --check src/main/runtime-inventory.cjs",
+    "test": "node --test tests/foundation.test.cjs tests/shell.test.cjs tests/store.test.cjs tests/pdf.test.cjs tests/epub.test.cjs tests/quality.test.cjs tests/study.test.cjs tests/notebook.test.cjs tests/library.test.cjs tests/pdf-view-persistence.test.cjs tests/library-metadata.test.cjs tests/library-organization.test.cjs tests/epub-marks.test.cjs tests/reading-history.test.cjs tests/recovery.test.cjs tests/pdf-create.test.cjs tests/pdf-images.test.cjs tests/pdf-organizer.test.cjs tests/editor-lab.test.cjs tests/pdf-structure.test.cjs tests/compare.test.cjs tests/epub-editor.test.cjs",
     "build": "vite build --base ./ && node scripts/pdf-assets.cjs && node scripts/pdf-organizer-worker.cjs",
     "start": "electron .",
     "smoke": "electron . --mr-smoke",

@@ -85,4 +85,4 @@ function createNotebookService({dialog,getWindow,store,getOpenDocuments,printPdf
   }
  };
 }
-module.exports={createNotebookService,filterRows,checkedFilter,lines,markdown,docx,printHtml,writeNew};
+module.exports={createNotebookService,filterRows,checkedFilter,lines,markdown,docx,printHtml,writeNew,zip};

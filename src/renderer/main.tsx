@@ -14,6 +14,11 @@ import {cycleIndex,keyboardAction,focusZone,modalOpen,restoreFocus} from './acce
 import {KeyboardHelp} from './KeyboardHelp';
 import {ReadingHistory} from './ReadingHistory';
 import type {ReadingEntry} from '../shared/contracts';
+import {CompareDialog} from './CompareDialog';
+import {EpubEditorDialog} from './EpubEditorDialog';
+import type {Source as CompareSource} from '../modules/pdf/compare-engine';
+import {StructureLabDialog} from './StructureLabDialog';
+import {EditorLabDialog} from './EditorLabDialog';
 import {CreatePdfDialog} from './CreatePdfDialog';
 import {ImagePdfDialog} from './ImagePdfDialog';
 import {LibraryDialog} from './LibraryDialog';
@@ -54,6 +59,17 @@ function App(){
   function showCreatePdf(){createPdfOrigin.current=document.activeElement as HTMLElement;setCreatePdfOpen('blank');}
   function showImagePdf(){createPdfOrigin.current=document.activeElement as HTMLElement;setCreatePdfOpen('images');}
   function closeCreatePdf(){setCreatePdfOpen(false);requestAnimationFrame(()=>{if(createPdfOrigin.current?.isConnected)createPdfOrigin.current.focus();});}
+  const [compareTarget,setCompareTarget]=useState<CompareSource[]|null>(null),[epubEditorOpen,setEpubEditorOpen]=useState(false);
+  const professionalOrigin=useRef<HTMLElement|null>(null);
+  function showCompare(){professionalOrigin.current=document.activeElement as HTMLElement;const sources=new Map<string,CompareSource>();for(const area of workspaceRef.current.areas){if(area.pdf){const doc=pdfs.current.get(area.pdf.key);if(doc)sources.set(area.pdf.key,{key:area.pdf.key,title:area.title,doc});}}setCompareTarget([...sources.values()]);}
+  function showEpubEditor(){professionalOrigin.current=document.activeElement as HTMLElement;setEpubEditorOpen(true);}
+  function closeProfessional(){setCompareTarget(null);setEpubEditorOpen(false);requestAnimationFrame(()=>{if(professionalOrigin.current?.isConnected)professionalOrigin.current.focus();});}
+  const [structureOpen,setStructureOpen]=useState(false);const structureOrigin=useRef<HTMLElement|null>(null);
+  function showStructure(){structureOrigin.current=document.activeElement as HTMLElement;setStructureOpen(true);}
+  function closeStructure(){setStructureOpen(false);requestAnimationFrame(()=>{if(structureOrigin.current?.isConnected)structureOrigin.current.focus();});}
+  const [editorLabOpen,setEditorLabOpen]=useState(false);const editorLabOrigin=useRef<HTMLElement|null>(null);
+  function showEditorLab(){editorLabOrigin.current=document.activeElement as HTMLElement;setEditorLabOpen(true);}
+  function closeEditorLab(){setEditorLabOpen(false);requestAnimationFrame(()=>{if(editorLabOrigin.current?.isConnected)editorLabOrigin.current.focus();});}
   const [backupBusy,setBackupBusy]=useState(false);const backupRef=useRef(false);
   const [libraryOpen,setLibraryOpen]=useState(false);const libraryOrigin=useRef<HTMLElement|null>(null);
   const [helpOpen,setHelpOpen]=useState(false);const helpOrigin=useRef<HTMLElement|null>(null);
@@ -295,13 +311,13 @@ function App(){
       </header>
       <nav data-focus-zone="categorias" aria-label="Categorias da barra de ferramentas" className="ribbon-tabs">
         {ribbons.map(r=><button key={r} aria-pressed={ribbon===r} onClick={()=>setRibbon(r)}>{r}</button>)}
-        <span className="ribbon-spacer"/><span className="dev-label">v0.4.0 · F4-05</span>
+        <span className="ribbon-spacer"/><span className="dev-label">v0.5.0 · F5-06</span>
       </nav>
       <div className="ribbon" data-focus-zone="ferramentas" role="group" aria-label={'Ferramentas: '+ribbon}>
         {ribbon==='Arquivo'&&<><div className="tool-group"><Tool icon="folder" label="Abrir PDF / EPUB" id="open-pdf" disabled={openDisabled} action={()=>void openDocuments()} hint="Ctrl + O"/><Tool icon="pdf" label="Criar PDF" id="create-pdf" action={showCreatePdf}/><Tool icon="pdf" label="PDF de imagens" id="create-image-pdf" action={showImagePdf}/><Tool icon="layout" label="Organizar páginas" id="organize-pdf" disabled={!active?.pdf||savingPdf} action={openOrganizer}/><Tool icon="sliders" label="Recortar / Compactar" id="process-pdf" disabled={!active?.pdf||savingPdf} action={openProcessing}/><Tool icon="plus" label="Nova área" id="new-area" action={createArea} disabled={openDisabled}/><Tool icon="home" label="Início" action={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,0));}}/><Tool icon="print" label="Imprimir" id="print-pdf" disabled={!active?.pdf} action={openPrint} hint="Imprimir PDF (Ctrl + P)"/><Tool icon="pdf" label="Salvar PDF como" id="save-pdf-copy" disabled={!active?.pdf||savingPdf} action={()=>void savePdfCopy()} hint="Salvar nova cópia anotada (experimental, Ctrl+S / Ctrl+Shift+S)"/><Tool icon="book" label="Exportar marcações" id="export-marks" action={()=>showNotebook(true)}/></div><span className="ribbon-note">Salvar como preserva o original</span></>}
         {ribbon==='Leitura'&&<><div className="tool-group"><Tool icon="pdf" label="Abrir PDF" disabled={openDisabled} action={()=>void openDocuments("pdf")}/><Tool icon="sliders" label="Pesquisar PDFs" action={()=>setSearchOpen(true)}/><Tool icon="book" label="Abrir EPUB" id="open-epub" disabled={openDisabled} action={()=>void openDocuments("epub")}/></div><span className="ribbon-note">Motores PDF e EPUB integrados</span></>}
         {ribbon==='Exibir'&&<div className="tool-group"><Tool icon="panel" label="Meu Espaço" pressed={prefs.panel} action={()=>change('panel')} hint="Alternar painel (F7)"/><Tool icon="toolbar" label="Ocultar barras" action={()=>change('toolbar')} hint="Alternar barras (F8)"/><Tool icon="layout" label={prefs.compact?'Expandir':'Compactar'} action={()=>change('compact')}/><Tool icon={prefs.theme==='light'?'moon':'sun'} label="Tema" action={()=>change('theme')}/></div>}
-        {ribbon==='Ferramentas'&&<><div className="tool-group"><Tool icon="edit" label="Editar PDF" disabled hint="Editor limitado ao laboratório até os gates de segurança"/><Tool icon="offline" label={backupBusy?'Criando backup…':'Backup dos dados'} id="backup-data" disabled={backupBusy} action={()=>void backupData()} hint="Salvar cópia SQLite verificada; não inclui os livros"/><Tool icon="sliders" label="OCR e conversão" disabled hint="Funcionalidades futuras"/></div><span className="ribbon-note">Funções profissionais serão habilitadas por etapa</span></>}
+        {ribbon==='Ferramentas'&&<><div className="tool-group"><Tool icon="edit" label="Editar PDF · laboratório" id="editor-lab-open" action={showEditorLab} hint="Somente documento sintético; PDFs pessoais bloqueados"/><Tool icon="edit" label="Estrutura PDF · laboratório" id="structure-open" action={showStructure} hint="Cabeçalhos, links, metadados, marcadores e anexo de demonstração"/><Tool icon="layout" label="Comparar PDFs" id="compare-open" action={showCompare} hint="Comparar dois PDFs abertos" disabled={opening}/><Tool icon="book" label="Editar EPUB · laboratório" id="epub-editor-open" action={showEpubEditor} hint="Edição de livro sintético sem DRM"/><Tool icon="offline" label={backupBusy?'Criando backup…':'Backup dos dados'} id="backup-data" disabled={backupBusy} action={()=>void backupData()} hint="Salvar cópia SQLite verificada; não inclui os livros"/><Tool icon="sliders" label="OCR e conversão" disabled hint="Funcionalidades futuras"/></div><span className="ribbon-note">Funções profissionais serão habilitadas por etapa</span></>}
       </div>
     </div>}
     <div className="tabstrip">
@@ -325,7 +341,7 @@ function App(){
         {notice&&<div className="open-notice" role="alert">{notice}<button onClick={()=>setNotice('')} aria-label="Dispensar aviso">×</button></div>}
         {opening&&<div className="open-notice" role="status">Abrindo documentos…</div>}
         {!notebookOpen&&searchOpen&&<SearchPanel areas={workspace.areas} active={workspace.active} docs={pdfs.current} go={(id,page)=>setWorkspace(s=>updatePdfArea(selectArea(s,id),id,{page}))} setHighlight={setHighlight} close={closeSearch}/>}
-        {notebookOpen?<Notebook key={initialNotebookDoc??'all'} close={closeNotebook} go={goNotebook} initialDocument={initialNotebookDoc}/>:!active?<div className="home-content" data-focus-zone="início"><div className="intro"><div><p className="eyebrow" data-testid="stage">Interface principal 0.4.0</p><h1>MarcialReader</h1><p className="subtitle">Seu espaço de leitura e documentos.</p></div><span className="dev-pill">Em desenvolvimento</span></div>
+        {notebookOpen?<Notebook key={initialNotebookDoc??'all'} close={closeNotebook} go={goNotebook} initialDocument={initialNotebookDoc}/>:!active?<div className="home-content" data-focus-zone="início"><div className="intro"><div><p className="eyebrow" data-testid="stage">Interface principal 0.5.0</p><h1>MarcialReader</h1><p className="subtitle">Seu espaço de leitura e documentos.</p></div><span className="dev-pill">Em desenvolvimento</span></div>
           <div className="hero"><div className="hero-icon"><Icon name="book"/></div><div><h2>Pronto para construir sua biblioteca</h2><p>Arraste PDFs ou EPUBs do Explorador para esta janela, ou abra pelo botão abaixo. Pesquise texto nos PDFs abertos ou personalize a leitura de livros.</p><button className="primary" disabled={openDisabled} onClick={()=>void openDocuments()}><Icon name="folder"/> Abrir documento</button><button className="button" disabled={workspace.areas.length>=MAX_AREAS} onClick={createArea}><Icon name="plus"/> Nova área de trabalho</button></div></div>
           <button className="button" data-testid="home-create-pdf" onClick={showCreatePdf}><Icon name="pdf"/> Criar novo PDF</button>
           <button className="button" data-testid="home-create-image-pdf" onClick={showImagePdf}><Icon name="pdf"/> Criar PDF de imagens</button>
@@ -339,6 +355,10 @@ function App(){
       </main>
     </div>
     {libraryOpen&&<LibraryDialog close={closeLibrary} active={active?.pdf?.key??active?.epub?.key} title={active?.title} getMetadata={async()=>{const key=active?.pdf?.key??active?.epub?.key;if(!key)return EMPTY_METADATA;const pdf=pdfs.current.get(key);return pdf?pdfLibraryMetadata(pdf):epubs.current.get(key)?.metadata??EMPTY_METADATA;}} canOpen={!openDisabled} open={id=>{closeLibrary();void openDocuments('all',false,id);}}/>}
+    {compareTarget&&<CompareDialog sources={compareTarget} close={closeProfessional}/>}
+    {epubEditorOpen&&<EpubEditorDialog close={closeProfessional}/>}
+    {structureOpen&&<StructureLabDialog close={closeStructure}/>}
+    {editorLabOpen&&<EditorLabDialog close={closeEditorLab}/>}
     {createPdfOpen==='blank'&&<CreatePdfDialog close={closeCreatePdf} notice={setNotice}/>}
     {createPdfOpen==='images'&&<ImagePdfDialog close={closeCreatePdf} notice={setNotice}/>}
     {helpOpen&&<KeyboardHelp close={closeHelp}/>}
@@ -346,7 +366,7 @@ function App(){
     {organizerTarget&&OrganizerDialog&&<OrganizerDialog key={organizerTarget.id} id={organizerTarget.id} title={organizerTarget.title} doc={organizerTarget.doc} others={organizerTarget.others} close={closeOrganizer} notice={setNotice}/>}
     {printTarget&&PrintDialog&&<PrintDialog key={printTarget.id} id={printTarget.id} title={printTarget.title} current={printTarget.page} doc={printTarget.doc} close={closePrint} notice={setNotice}/>}
     {dragging&&<div className="drop-overlay" data-testid="drop-overlay"><div><Icon name="folder"/><strong>Solte PDFs e EPUBs aqui</strong><span>Até cinco abas · arquivos originais preservados</span></div></div>}
-    <footer className="statusbar"><span><Icon name="offline"/> {storageError?'Preferências não salvas':dbReady?'SQLite local · Offline':'Offline por padrão'}</span><span>{workspace.areas.length}/{MAX_AREAS} abas</span><span className="status-shortcuts">F1 Ajuda · F6 Regiões · F7/F8 Painéis</span><span>MarcialReader v0.4.0</span></footer>
+    <footer className="statusbar"><span><Icon name="offline"/> {storageError?'Preferências não salvas':dbReady?'SQLite local · Offline':'Offline por padrão'}</span><span>{workspace.areas.length}/{MAX_AREAS} abas</span><span className="status-shortcuts">F1 Ajuda · F6 Regiões · F7/F8 Painéis</span><span>MarcialReader v0.5.0</span></footer>
   </div>;
 }
 const node=document.getElementById('root'); if(!node)throw Error('Raiz ausente.');createRoot(node).render(<App/>);

@@ -12,6 +12,16 @@ window.addEventListener('drop',e=>{
  }catch{}
 },true);
 contextBridge.exposeInMainWorld('marcialReader',Object.freeze({
+  compareExport:report=>ipcRenderer.invoke('mr:compare:export',report),
+  epubEditorPrepare:plan=>ipcRenderer.invoke('mr:epub-editor:prepare',plan),
+  epubEditorCancel:()=>ipcRenderer.invoke('mr:epub-editor:cancel'),
+  epubEditorSave:()=>ipcRenderer.invoke('mr:epub-editor:save'),
+  structurePrepare:plan=>ipcRenderer.invoke('mr:structure:prepare',plan),
+  structureCancel:()=>ipcRenderer.invoke('mr:structure:cancel'),
+  structureSave:()=>ipcRenderer.invoke('mr:structure:save'),
+  editorLabRun:job=>ipcRenderer.invoke('mr:editor-lab:run',job),
+  editorLabCancel:()=>ipcRenderer.invoke('mr:editor-lab:cancel'),
+  editorLabSave:()=>ipcRenderer.invoke('mr:editor-lab:save'),
   loadPreferences:value=>ipcRenderer.invoke('mr:preferences:load',value),
   savePreferences:value=>ipcRenderer.invoke('mr:preferences:save',value),
   openDocuments:(slots,mode)=>ipcRenderer.invoke('mr:documents:open',slots,mode),

@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 28/11/2026 | Revisão 0.80 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 homologadas; nono commit a confirmar | Baseline Git ccf65107f4127f25bcbd85b87c4065f625bc3e9c
+Atualização: 28/11/2026 | Revisão 0.87 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 homologadas; décimo commit a confirmar | Baseline Git 60b33161c66bb671358938b20f375412b6e379e5
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -71,13 +71,21 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F4-03 — Organização visual; reordenação e rotação permanente; 37/37 homologados. MR-039/MR-040 homologadas (13/13 no reteste complementar).
 - [x] F4-04 — União, divisão, extração, inserção, exclusão e duplicação; 39/39 homologados.
 - [x] F4-05 — Recorte, otimização e compactação; 45/45 homologados.
-- [x] F4-06 — 30/30 homologados; 205 unitários, 111 integrados e 3 Python aprovados; 4/5 metas, riscos residuais aceitos. Checkpoint a confirmar.
+- [x] F4-06 — 30/30 homologados; 205 unitários, 111 integrados e 3 Python aprovados; 4/5 metas, riscos residuais aceitos. Nono commit confirmado: 60b33161c66bb671358938b20f375412b6e379e5.
+
+## Backlog da Fase 5 — MarcialReader v0.5.0
+- [x] F5-01 — Homologada no Windows: 35/35 critérios, 214 unitários, 114 integrados, 3 recuperação e 6 editor; sem observações.
+- [x] F5-02 — Homologada no Windows: 43/43 critérios, 220 unitários, 115 integrados, 3 recuperação e 14 editor; sem observações.
+- [x] F5-03 — Homologada no Windows: 54/54 critérios, 227 unitários, 117 integrados, 3 recuperação e 22 editor; sem observações.
+- [x] F5-04 — Homologada no Windows: 65/65 critérios, 238 unitários, 120 integrados, 3 recuperação e 22 editor; sem observações.
+- [x] F5-05 — Homologada no Windows: 64/64 critérios, 252 unitários, 123 integrados, 3 recuperação e 22 editor; sem observações.
+- [x] F5-06 — Homologada integralmente; 256 unitários, 123 integrados, 3 recuperação e 22 editor aprovados; 4/5 metas, riscos residuais aceitos. Décimo commit a confirmar.
 
 ## Próxima ação prática
-F4-06 homologada; revisar staging seletivo, criar o nono commit com a mensagem `chore: consolida fase 4 e valida manipulacao de PDF` e executar preparar_f406.py --confirmar. O checkpoint efetivo será registrado no início autorizado da Fase 5, sem commit administrativo extra. Não implementar próxima fase antes da confirmação.
+F5-06 homologada; revisar staging seletivo, criar o décimo commit com a mensagem `chore: consolida fase 5 e valida edicao avancada` e executar preparar_f506.py --confirmar. Registrar hash efetivo apenas no início autorizado da Fase 6, sem commit administrativo extra. Não iniciar nova fase antes da confirmação.
 
 ## Limitações atuais
-Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F4-06 Windows 11: 4/5 metas, 366,36 MiB vazio vs 250; retenção +63,25 MiB working set/+63,23 MiB private após repouso e 543,80 MiB após carga F4. Riscos residuais aceitos apenas no desenvolvimento, metas e gates mantidos. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração isolada validada; recuperação produtiva e matriz de falhas pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais e integração Caderno validadas. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
+Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F5-06 Windows 11: 4/5 metas, 373,21 MiB vazio vs 250; retenção +76,35 MiB working set/+68,51 MiB private após repouso, 534,91 MiB depois da carga F5. Inventário runtime 2.298/2.298; edição nativa e EPUB arbitrários bloqueados. Riscos residuais aceitos apenas no desenvolvimento, metas e gates mantidos. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração isolada validada; recuperação produtiva e matriz de falhas pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais e integração Caderno validadas. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
 
 ## Evidências da validação POC-01/02 (relato do responsável)
 - 14 itens integrais na rodada inicial: instalação de dependências, build, janela, PDF real, textos/imagens, tema noturno, check TypeScript, alternância de tema, navegação multipágina, PDF inválido sem travar, persistência de tema, leitura offline, Ctrl+O e fechamento de documento.
@@ -503,3 +511,40 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 - Coleta Windows: 5 inicializações/20 PDFs/5 ciclos/9 checks/6 estudo/6 criação-manipulação aprovados; inicialização máxima 249,73 ms, abertura p95 96,90 ms, memória 366,36/419,33/545,94 MiB, retenção +63,25/+63,23 MiB. Vazio acima da meta de 250 MiB; demais metas atingidas. 543,80 MiB após carga F4. Auditoria npm zero achados; inventário preliminar. Relatório integral e registro F4-06_Riscos_e_Gates.md.
 - Regressão de consolidação registrada em F4-06_Verificacao.json; sem dependências, migração SQLite ou código novo. Metas originais e gates pré-release preservados.
 - Nono commit a confirmar com árvore Git limpa. Fase 5 não iniciada nesta entrega.
+
+
+## Revisão 0.81 — F5-01 em validação
+- Responsável confirmou consolidação integral F4-06 (205 unitários, 111 integrados, 3 testes Python, revisão 0.80, árvore Git limpa) e autorizou Fase 5. Nono commit: 60b33161c66bb671358938b20f375412b6e379e5.
+- Plano Fase 5: docs/arquitetura/F5-00_Plano_Fase_5.md. F5-01: docs/arquitetura/F5-01_Editor_Laboratorio.md. Motor restrito à fixture aprovada; prévia, edição real, cópia exclusiva, protocolo mínimo e cancelamento.
+- Sem alteração de dependências npm, SQLite, metas ou gates. Runtime privado fixado e offline, separado do Python global. Testes locais 214 unitários, 3 recuperação, 6 editor e smoke focado 4/4 no Linux; homologação Windows pendente (114 smoke previstos).
+
+## Revisão 0.82 — F5-01 homologada; F5-02 em validação
+- Responsável homologou 35/35 critérios da F5-01: 214 unitários, 114 integrados, 3 testes Python recuperação, 6 editor, TypeScript e build; sem observações. Termo docs/validacao/F5-01_Termo_Validacao.md.
+- F5-02: seleção visual de quatro objetos de texto, formatação e posicionamento, alterações acumuladas, validação da estrutura e página de controle. docs/arquitetura/F5-02_Editor_Visual_Textos.md.
+- Runtime e segurança nativa inalterados; documentação, protocolo e código atualizados. Testes locais 220 unitários, 3 recuperação, 14 editor e smoke focado 5/5 no Linux; 115 smoke completos e validação Windows pendentes. Sem novo commit.
+    
+## Revisão 0.83 — F5-02 homologada; F5-03 em validação
+- Responsável confirmou 43/43 critérios da F5-02: 220 unitários, 115 integrados, 3 recuperação e 14 editor, TypeScript e build; sem observações. Termo docs/validacao/F5-02_Termo_Validacao.md.
+- F5-03: edição real da fixture de imagens, seleção, inserção/substituição, movimentação/redimensionamento, exclusão e histórico de operações em ambos os laboratórios. docs/arquitetura/F5-03_Editor_Imagens_Historico.md.
+- Runtime privado preservado, regra permanente /saida/editor-f501/ em .gitignore; nenhuma instalação nem migração. 227 unitários, 3 recuperação, 22 editor, check/build e smoke focalizado 7/7 no Linux. Suite completa Windows esperada: 117 integrados; homologação pendente. Sem novo commit; riscos e gates originais mantidos.
+
+## Revisão 0.84 — F5-03 homologada; F5-04 em validação
+- Responsável confirmou 54/54 critérios da F5-03: 227 unitários, 117 integrados, 3 recuperação, 22 editor, TypeScript e build; sem observações. Termo docs/validacao/F5-03_Termo_Validacao.md.
+- F5-04: laboratório de três páginas sintéticas com links internos/HTTPS, elementos de página por intervalo, metadados, marcadores e anexo TXT. Escrita incremental controlada, prévia/reabertura PDF.js; cópia exclusiva. docs/arquitetura/F5-04_Estrutura_PDF.md.
+- Runtime e regra .gitignore preservados. 238 unitários, 3 recuperação, 22 editor, check/build e smoke focalizado 12/12 Linux. Suite completa Windows esperada: 120 integrados. Homologação pendente, sem novo commit; metas e gates mantidos.
+    
+## Revisão 0.85 — F5-04 homologada; F5-05 em validação
+- Responsável confirmou 65/65 critérios da F5-04: 238 unitários, 120 integrados, 3 recuperação, 22 editor, TypeScript e build; sem observações. Termo docs/validacao/F5-04_Termo_Validacao.md.
+- F5-05: comparação por posição de páginas com PDF.js, diferenças textuais/visuais, relatório TXT; laboratório EPUB 3 de três capítulos sintéticos, edição de metadados e texto, exportação conferida. docs/arquitetura/F5-05_Comparacao_PDF_Editor_EPUB.md.
+- Sem dependências, migração ou alteração no runtime privado. 252 unitários, 3 recuperação, 22 editor, check/build e smoke focalizado 16/16 Linux; suite completa Windows esperada 123 integrados. Homologação pendente, sem novo commit; metas e gates mantidos.
+
+## Revisão 0.86 — F5-05 homologada; F5-06 em validação
+- Responsável confirmou 64/64 critérios da F5-05: 252 unitários, 123 integrados, 3 recuperação, 22 editor, TypeScript e build; sem observações. Termo docs/validacao/F5-05_Termo_Validacao.md.
+- F5-06: cenários anteriores preservados; 13 cenários de edição/comparação, integridade das fixtures, reabertura independente e métricas adicionais. Inventário do runtime privado (2.298 arquivos; 81 avisos/licenças), Electron e npm; coleta com --audit e sem --quick. docs/arquitetura/F5-06_Plano_Qualidade_Seguranca.md.
+- Sem dependências, migração ou alteração no runtime. 256 unitários, 3 recuperação, 22 editor, check/build; suite completa Windows esperada 123 integrados. Homologação pendente; riscos, metas e gates mantidos; sem novo commit.
+
+## Revisão 0.87 — F5-06 homologada; consolidação
+- 28/11/2026 (Manaus): responsável confirmou homologação integral, 256 unitários, 123 integrados, 3 recuperação, 22 editor, TypeScript, build e coleta integral; aceitou expressamente riscos residuais sem alterar metas e autorizou consolidação e preparação do décimo commit. Termo F5-06_Termo_Validacao.md.
+- Windows: 5 inicializações, 20 PDFs, 5 ciclos, 11 checks, 6 estudo, 6 criação/manipulação, 13 edição/comparação aprovados. Máximo inicialização 253,03 ms; PDF p95 109,31 ms; memória 373,21/421,04/558,55 MiB; retenção +76,35/+68,51 MiB. Vazio acima da meta de 250 MiB. Após carga F5 534,91 MiB. Auditoria npm zero achados, inventário runtime privado MATCH 2.298/2.298 e 81 avisos. Relatório integral e F5-06_Riscos_e_Gates.md.
+- Regressão de consolidação e inventários registrados em F5-06_Verificacao.json; sem alterações de código funcional, dependências, runtime ou SQLite. Metas originais e gates de distribuição preservados.
+- Décimo commit a confirmar com árvore Git limpa. Fase 6 não iniciada nesta entrega.

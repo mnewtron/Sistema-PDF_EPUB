@@ -11,7 +11,9 @@ const lockHash=hash(fs.readFileSync(packageFile));
 const build=path.join(ROOT,'dist');
 const versions=Object.entries(lock.packages).filter(([n])=>n).map(([location,p])=>({location,version:p.version??null,license:p.license??null,dev:!!p.dev,optional:!!p.optional,integrity:p.integrity??null}));
 function buildFingerprint(){
- const f=['index.html',...fs.readdirSync(path.join(build,'assets')).sort().map(n=>'assets/'+n)];
+ const files=[];
+ function collect(dir,rel=''){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const n=rel?rel+'/'+e.name:e.name;if(e.isDirectory())collect(path.join(dir,e.name),n);else if(e.isFile())files.push(n);else throw Error('Artefato de build não regular.');}}
+ collect(build);const f=files.sort();
  const h=crypto.createHash('sha256');for(const n of f)h.update(n+'\0'+hash(fs.readFileSync(path.join(build,n)))+'\n');return h.digest('hex');
 }
 const missingLicenses=versions.filter(p=>!p.license).length;
@@ -35,7 +37,7 @@ function run(exe,argv,options={}){
   const max=8*1024*1024;
   child.stdout.on('data',c=>{text+=c.toString();if(text.length>max){overflow=true;child.kill();}if(argv.includes('--mr-quality')){pending+=c.toString();const lines=pending.split(/\r?\n/);pending=lines.pop();for(const line of lines)if(line.startsWith('QUALIDADE '))console.log(line);}});
   child.stderr.on('data',c=>{if(stderr.length<20000)stderr+=c.toString();});
-  const timer=setTimeout(()=>{timedOut=true;child.kill();},argv.includes('--mr-quality')?720000:90000);
+  const timer=setTimeout(()=>{timedOut=true;child.kill();},argv.includes('--mr-quality')?900000:90000);
   child.on('error',()=>{clearTimeout(timer);resolve({code:null,text,stderr:'Não foi possível iniciar o processo.',timedOut,overflow,elapsedMs:Date.now()-started});});
   child.on('close',code=>{clearTimeout(timer);resolve({code,text,stderr,timedOut,overflow,elapsedMs:Date.now()-started});});
  });
@@ -56,13 +58,15 @@ async function auditDependencies(){
  if(!fs.existsSync(path.join(build,'index.html')))throw Error('Execute npm.cmd run build primeiro.');
  fs.mkdirSync(out,{recursive:true});
  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
- const file=path.join(out,'MarcialReader_F4-06_'+stamp+'.json');
- const report={version:'F4-06',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,audit:{status:'PENDING'},errors:[]};
+ const file=path.join(out,'MarcialReader_F5-06_'+stamp+'.json');
+ const report={version:'F5-06',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),buildFingerprintScope:'Todos os arquivos regulares em dist, ordenados por caminho relativo; escopo ampliado na F5-06.',lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),runtimeInventory:require('../src/main/runtime-inventory.cjs').runtimeInventory(ROOT),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,audit:{status:'PENDING'},errors:[]};
+ report.runtimeInventoryApproved=report.runtimeInventory.privateRuntime.status==='MATCH'&&report.runtimeInventory.electronNotices.every(n=>n.present);
  function save(){const tmp=file+'.tmp';fs.writeFileSync(tmp,JSON.stringify(report,null,2)+'\n',{flag:'w'});fs.renameSync(tmp,file);}
  save();console.log('Relatório:',file);
  const electron=process.env.MR_QUALITY_ELECTRON||require('electron');
  const opts=['.',...(headless?['--ozone-platform=headless','--headless','--disable-gpu']:[]),'--mr-quality',...(quick?['--mr-quick']:[])];
  try{
+  if(!report.runtimeInventoryApproved)throw Error('Inventário divergente ou avisos ausentes. Não execute o motor até revisão do relatório.');
   for(let i=0;i<(quick?1:5);i++){
    const r=await run(electron,[...opts,'--mr-startup-only']);const q=parseQuality(r.text);
    report.startupTrials.push({trial:i+1,complete:r.code===0&&q?.complete===true,ms:q?.startupMs??null,processElapsedMs:r.elapsedMs});
@@ -79,6 +83,6 @@ async function auditDependencies(){
  report.indicativeTargets=report.benchmark?.summary?.targets??null;
  report.completed=report.errors.length===0&&report.benchmark?.complete===true&&report.startupTrials.every(t=>t.complete);
  save();
- console.log('Coleta funcional completa:',report.completed);console.log('Auditoria:',report.audit.status);console.log('Arquivo:',file);
+ console.log('Coleta funcional completa:',report.completed);console.log('Auditoria:',report.audit.status);console.log('Inventário do runtime:',report.runtimeInventory.privateRuntime.status);console.log('Avisos do Electron presentes:',report.runtimeInventory.electronNotices.every(n=>n.present));console.log('Arquivo:',file);
  process.exitCode=report.completed?0:1;
 })().catch(e=>{console.error('Falha na coleta:',e.message);process.exitCode=1;});

@@ -32,3 +32,18 @@ test('retenção reporta a diferença real e nunca converte ausência em zero',(
 test('contador working set faltante em processo não reduz artificialmente o agregado',()=>{assert.equal(metricRow([{memory:{workingSetSize:2048}},{}]).workingSetMiB,null);assert.equal(metricRow([{memory:{workingSetSize:-1}}]).workingSetMiB,null);assert.equal(memorySummary([{workingSetMiB:3},{workingSetMiB:4},{workingSetMiB:null}]).workingSetMiB,null);});
 
 test('cenário de estudo fica fora da mediana de memória dos ciclos SAD',()=>{const rows=[...Array.from({length:5},(_,i)=>({stage:'cycle_'+(i+1)+'_five_open',median:{workingSetMiB:i+1}})),{stage:'study_five_open',median:{workingSetMiB:900}},{stage:'cycle_1_closed',median:{workingSetMiB:2}},{stage:'study_closed',median:{workingSetMiB:800}}];assert.deepEqual(baselineCycleValues(rows,'open'),[1,2,3,4,5]);assert.deepEqual(baselineCycleValues(rows,'closed'),[2]);assert.equal(completeMedian(baselineCycleValues(rows,'open'),5),3);});
+
+const {verifyRuntime}=require('../src/main/runtime-inventory.cjs');
+const {createHash}=require('node:crypto');
+const fixtureHash=b=>createHash('sha256').update(b).digest('hex');
+async function runtimeCase(fn){
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'mr-qa-runtime-'));
+ const bytes=Buffer.from('license fixture');
+ const manifest={files:[{name:'python/LICENSE.txt',bytes:bytes.length,sha256:fixtureHash(bytes),notice:true}]};
+ try{await fs.mkdir(path.join(root,'python'));await fs.writeFile(path.join(root,'python/LICENSE.txt'),bytes);await fn(root,manifest,bytes);}
+ finally{await fs.rm(root,{recursive:true,force:true});}
+}
+test('inventário privado: arquivo idêntico e licença registrada',()=>runtimeCase(async(root,m)=>{const r=verifyRuntime(root,m);assert.equal(r.status,'MATCH');assert.equal(r.matchingFiles,1);assert.equal(r.notices.length,1);}));
+test('inventário privado rejeita arquivo alterado mesmo com tamanho idêntico',()=>runtimeCase(async(root,m,bytes)=>{await fs.writeFile(path.join(root,'python/LICENSE.txt'),Buffer.alloc(bytes.length));const r=verifyRuntime(root,m);assert.equal(r.status,'REVIEW_REQUIRED');assert.deepEqual(r.changed,['python/LICENSE.txt']);}));
+test('inventário privado distingue arquivo ausente e inesperado',()=>runtimeCase(async(root,m)=>{await fs.rename(path.join(root,'python/LICENSE.txt'),path.join(root,'python/extra.txt'));const r=verifyRuntime(root,m);assert.equal(r.status,'REVIEW_REQUIRED');assert.deepEqual(r.missing,['python/LICENSE.txt']);assert.deepEqual(r.unexpected,['python/extra.txt']);}));
+test('inventário privado rejeita entradas fora da raiz ou duplicadas',()=>runtimeCase(async(root,m)=>{assert.throws(()=>verifyRuntime(root,{files:[{...m.files[0],name:'python/../fora'}]}));assert.throws(()=>verifyRuntime(root,{files:[...m.files,...m.files]}));}));

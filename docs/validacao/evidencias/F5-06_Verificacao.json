@@ -1,0 +1,58 @@
+{
+  "stage": "F5-06",
+  "verifiedAt": "2026-11-29T00:40:59.528135+00:00",
+  "platform": "win32",
+  "parentCommit": "60b33161c66bb671358938b20f375412b6e379e5",
+  "lockSha256": "c9191eec7a6244e885066976e9561ee1fccbb3e01cdb4d09be213aeeceab8043",
+  "buildSha256": "1aa6375a7f08efef300d3410077594b9811463b90c308e932c83cb5ea0c3b275",
+  "reportSha256": "322009a5c614e1a1d8762cb394da7db328207dba38e590ec22f0b94272f5a202",
+  "stateSha256": "940d7366bd639c5a87282a9dbd7dbc55ec8c79fc5c4efe8d267ae903b9c35e06",
+  "results": {
+    "inventory": {
+      "exitCode": 0,
+      "runtimeStatus": "MATCH",
+      "matchingFiles": 2298,
+      "notices": 81,
+      "electronNotices": 2
+    },
+    "check": {
+      "exitCode": 0
+    },
+    "test": {
+      "exitCode": 0,
+      "total": 256,
+      "passCount": 256
+    },
+    "python": {
+      "exitCode": 0,
+      "total": 3,
+      "passCount": 3
+    },
+    "editor": {
+      "exitCode": 0,
+      "total": 22,
+      "passCount": 22
+    },
+    "build": {
+      "exitCode": 0
+    },
+    "smoke": {
+      "exitCode": 0,
+      "total": 123,
+      "passCount": 123,
+      "runtime": {
+        "electron": "45.5.0",
+        "chromium": "156.0.8078.109",
+        "sqlite": "3.54.1"
+      }
+    },
+    "inventory_final": {
+      "exitCode": 0,
+      "runtimeStatus": "MATCH",
+      "matchingFiles": 2298,
+      "notices": 81,
+      "electronNotices": 2
+    }
+  },
+  "approved": true
+}

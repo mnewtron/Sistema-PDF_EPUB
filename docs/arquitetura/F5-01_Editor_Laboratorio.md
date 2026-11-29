@@ -1,0 +1,15 @@
+# F5-01 — Fundação do editor real integrado ao MarcialReader
+**Versão 0.5.0, revisão 0.81 — em homologação.**
+
+O botão Ferramentas > Editar PDF · laboratório cria um modal independente do documento aberto. A demonstração é o PDF sintético SEC-003B/F0-06 de duas páginas, hash SHA-256 fixado. Substitui efetivamente o objeto de texto 4 da primeira página ("Status: EM REVISAO") em vez de sobrepor uma anotação. A prévia usa PDFium; página 2 e conteúdo dos demais objetos conferidos. O motor recusa texto não ocidental, controles, largura/altura fora da caixa antiga, fontes não suportadas e documentos fora da fixture. Cada operação parte do original. Texto máximo de 80 caracteres, sujeito à caixa original. Testes com “Status: APROVADO” e “Status: revisão” (acentuação).
+ 
+## Implementação
+- Electron: origin/main-frame autenticados, três canais editorLabRun/Cancel/Save; protocolo JSON v1 estrito, sem caminho, payload PDF, comandos Shell ou argumentos livres. O renderer recebe somente duas prévias PNG e estado; a cópia PDF fica no main.
+- Worker particular: Python 3.14.10 x64, pypdfium2 5.15.2/PDFium 159.0.8149.0 (Windows), mesmos arquivos previamente aprovados em SEC-003B/C. Instalação offline em saída ignorada pelo Git; ZIP e wheel verificados via SHA-256, binários pinados antes da primeira execução e DLL revalidada pelo worker antes do import.
+- Processo de tarefa única, stdin fechado, saída limitada a 6 MiB, stderr 64 KiB, timeout 30 s, cancelamento e descarte dos resultados tardios. Ao fechar o modal, descartar resultado preparado. Nenhum subprocesso de usuário diretamente acionável. Limites de SO / identidade restrita e rede do subprocesso continuam pendentes. Processo não é sandbox de SO; apenas fixture sintética.
+- Salvar como usa seletor nativo, staging local e publicação exclusiva por hard link; sem sobrescrita, nem seleção arbitrária de entrada. Pastas locais sem links; sistemas de arquivos que não suportem publicação exclusiva serão recusados com erro. Saída contém objeto PDF real e texto selecionável. Não associar marcações da aba: laboratório independente.
+- Versão npm 0.5.0; não há novas dependências npm nem migração SQLite. Runtime privado separado do Python global, arquivos de licença das distribuições preservados. Python e wheel não incluídos no Git. Sem alteração das provas de conceito.
+- Testes locais: 214 unitários, 3 Python recuperação, 6 Python editor (Linux, mesmo PDFium 5.15.2, biblioteca Linux com hash conf.), TypeScript e build aprovados. Smoke focado Linux/headless: 4/4 (janela e três testes novos, usando launcher Linux apenas em cópia de teste, não entregue). 114 smoke completos e runtime/executável Windows pendem de homologação no computador do responsável.
+ 
+## Limites e próximos passos
+F5-01 não libera editar arquivos pessoais. Gate de confinamento e corpus ainda aberto, sem alegação de segurança produtiva. F5-02 evoluirá a seleção visual e a formatação de objetos em escopo sintético enquanto exigências de segurança estiverem abertas. Todo risco residual das fases anteriores permanece.
