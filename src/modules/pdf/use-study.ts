@@ -4,18 +4,19 @@ import type {NewMark,StoredMark,StudyEdit} from '../../shared/contracts';
 export const MARK_COLORS={yellow:'Amarelo',green:'Verde',blue:'Azul',pink:'Rosa',purple:'Roxo',black:'Preto',red:'Vermelho'} as const;
 export type PageSurface={page:number;paper:HTMLDivElement;layer:HTMLDivElement;geometry:Geometry|null};
 export type SurfaceRegistry=React.RefObject<Map<number,PageSurface>>;
-export function useStudy(key:string,page:number,zoom:number,rendered:number,surfaces:SurfaceRegistry,scroll:React.RefObject<HTMLDivElement|null>){
+export function useStudy(key:string,page:number,zoom:number,rendered:number,surfaces:SurfaceRegistry,scroll:React.RefObject<HTMLDivElement|null>,allowed=true){
  const [marks,setMarks]=useState<StoredMark[]>([]),[color,setColor]=useState<NewMark['color']>('yellow'),[message,setMessage]=useState('Selecione texto e use Marca-texto ou Sublinhar.'),[busy,setBusy]=useState(false),[open,setOpen]=useState(false);
  const alive=useRef(false),working=useRef(false),pending=useRef<StoredMark|null>(null);
  const [focused,setFocused]=useState<string|null>(null);
  async function refresh(){
+  if(!allowed)return;
   try{const r=await window.marcialReader.listStudy(key);if(alive.current){if(r.ok)setMarks(r.value);else setMessage(r.error);}}
   catch{if(alive.current)setMessage('Falha ao carregar marcações locais.');}
  }
  useEffect(()=>{alive.current=true;void refresh();return()=>{alive.current=false;};},[key]);
  function pickSelection():Pick<NewMark,'anchor'|'quote'>|null{
   const s=window.getSelection();
-  if(!s||s.rangeCount!==1||s.isCollapsed)return null;
+  if(!allowed||!s||s.rangeCount!==1||s.isCollapsed)return null;
   const range=s.getRangeAt(0),surface=[...surfaces.current.values()].find(v=>v.layer.contains(range.startContainer)&&v.layer.contains(range.endContainer));
   if(!surface?.geometry||surface.paper.dataset.ready!=='true')return null;
   const {geometry:g,paper:p,page:targetPage}=surface;
@@ -25,13 +26,13 @@ export function useStudy(key:string,page:number,zoom:number,rendered:number,surf
   return {quote,anchor:{page:targetPage,rects}};
  }
  async function add(type:NewMark['type']){
-  if(working.current)return;
+  if(!allowed||working.current)return;
   const selected=pickSelection();
   if(!selected){setMessage('Selecione um trecho de texto na página atual (até 8.000 caracteres e 64 retângulos).');return;}
   return save({...selected,type,color});
  }
  async function save(mark:NewMark){
-  if(working.current)return false;
+  if(!allowed||working.current)return false;
   working.current=true;setBusy(true);
   try{
    const r=await window.marcialReader.addStudy(key,mark);
@@ -43,14 +44,14 @@ export function useStudy(key:string,page:number,zoom:number,rendered:number,surf
   return false;
  }
  async function edit(id:string,data:StudyEdit){
-  if(working.current)return false;working.current=true;setBusy(true);
+  if(!allowed||working.current)return false;working.current=true;setBusy(true);
   try{const r=await window.marcialReader.updateStudy(key,id,data);if(!alive.current)return false;if(r.ok&&r.value){await refresh();setMessage('Anotação atualizada.');return true;}setMessage(r.ok?'Marcação não encontrada.':r.error);}
   catch{if(alive.current)setMessage('Não foi possível atualizar.');}
   finally{working.current=false;if(alive.current)setBusy(false);}
   return false;
  }
  async function remove(id:string){
-  if(working.current)return;working.current=true;setBusy(true);
+  if(!allowed||working.current)return;working.current=true;setBusy(true);
   try{const r=await window.marcialReader.removeStudy(key,id);if(!alive.current)return;if(r.ok&&r.value){await refresh();if(alive.current){setFocused(v=>v===id?null:v);if(pending.current?.id===id)pending.current=null;setMessage('Marcação removida do banco local.');}}else setMessage(r.ok?'Marcação já removida.':r.error);}
   catch{if(alive.current)setMessage('Não foi possível remover a marcação.');}
   finally{working.current=false;if(alive.current)setBusy(false);}

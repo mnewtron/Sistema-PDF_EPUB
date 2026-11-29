@@ -1,0 +1,24 @@
+# F7-03B — Validação de assinaturas e certificados
+MarcialReader v0.7.0, revisão 1.01, 29/11/2026 (Manaus).
+RF-SEC-04/05/06/07. F7-03A homologada; laboratório restrito.
+
+## Implementação e limites
+Corpus fixo: seis PDFs (visual, autossinado, adulterado, expirado, emitido, revogado), raiz X.509 fictícia e LCR fictícia, todos com hash fixo no inventário. A data simulada é 29/11/2026 15:00 UTC (11:00 Manaus), não a hora de validação real. Não aceita caminhos, PDFs gerados pelo usuário, certificados ou chaves, nem instala raiz no sistema. Somente chaves públicas e assinaturas foram armazenadas. Nenhuma chave privada está no corpus.
+Reutiliza runtime F7-01B, sem novas dependências; o worker -I -B lê apenas os arquivos conhecidos e confere tamanho/hash; IPC com origem autorizada, parâmetros enumerados, timeout e limite de saída. Verifica ByteRange integral, reserva /Contents, estrutura CMS DER restrita à família controlada, SignerInfo, identificador e emissor do certificado, algoritmos SHA-256/RSA, atributo digest e assinatura dos atributos CMS usando cryptography. Não implementa primitivas criptográficas; a leitura DER limitada não é um parser geral nem aprovada para entradas arbitrárias.
+Certificado autossinado: assinatura pode estar íntegra, mas emissor desconhecido e revogação inconclusiva. Para a raiz fictícia fixa, verifica emissão direta, assinatura da raiz, validade na referência, restrições básicas e uso de chave, assinatura e janela da LCR. Não listado na LCR fictícia não equivale a "não revogado" em ambiente real. O resultado é inconclusivo para confiança real ainda que íntegro. Certificado expirado e revogado são classificados na referência simulada, não no tempo histórico confiável. Adulterado: falha de integridade. Sem assinatura: marca visual.
+Relatório UI e JSON com data de referência, hash, titular/emissor, fingerprint, validade, cobertura, integridade, confiança, revogação, timestamp, PAdES, ICP e resultado. Exportação voluntária, exclusiva fora do projeto; cancelamento preserva relatório; nenhuma alteração dos originais. Nenhum acesso à rede, nenhuma confiança no sistema operacional.
+Nenhum PDF do usuário é validado. O PDF dinâmico criado em F7-03A permanece fora da lista de hashes, logo não é entrada da F7-03B. A classificação de PAdES é "não demonstrada": o corpus usa adbe.pkcs7.detached, não um perfil PAdES homologado. Sem token de carimbo de tempo confiável. Não afere identidade ou validade jurídica.
+
+## Avaliação de PAdES/ICP-Brasil e decisão
+ETSI EN 319 142-1 descreve os níveis de assinatura PAdES baseline B-B, B-T, B-LT, B-LTA; para avançar, implementar e testar perfil e atributos exigidos, referência temporal confiável, material de validação e longevidade, com verificador independente. A política ICP-Brasil PAdES RB/RT possui requisitos próprios conforme ITI, não inferíveis a partir de CMS válido. O VALIDAR do ITI é referência externa de conformidade; nenhum documento é enviado por este aplicativo.
+A1: avaliar importação autorizada de PKCS#12 e proteção de credencial, sem exportação da chave nem persistência de senha. A3: avaliar provedor/token/cartão e compatibilidade (PKCS#11 ou API do sistema), PIN fornecido diretamente ao provedor, cancelamento, bloqueio e distinção de mídias. Não implementar integração de produção nesta etapa. A decisão é manter ambos como gates futuros, não prometer compatibilidade. Cadeias de produção, política, LCR/OCSP, validade temporal e perfis devem ser validados de forma independente; indisponibilidade de evidência deve resultar em inconclusivo. Avaliar biblioteca de produção (por exemplo pyHanko) e licenças/auditoria antes da distribuição. Não alterar o gate para PDFs arbitrários.
+Fontes técnicas oficiais consultadas 29/11/2026:
+- ETSI EN 319 142-1 V1.3.1: https://www.etsi.org/deliver/etsi_en/319100_319199/31914201/01.03.01_60/en_31914201v010301p.pdf
+- ITI guia de desenvolvedor: https://validar.iti.gov.br/guia-desenvolvedor.html
+- ITI ICP-Brasil: https://www.gov.br/iti/pt-br/acesso-a-informacao/perguntas-frequentes/icp-brasil
+- ITI certificação digital: https://www.gov.br/iti/pt-br/acesso-a-informacao/perguntas-frequentes/certificacao-digital
+- Cryptography X.509: https://cryptography.io/en/stable/x509/reference/
+A avaliação é técnica, não orientação jurídica.
+
+## Evidências
+402 testes unitários; 3 recuperação, 4 proteção, 7 sanitização, 6 assinatura e 10 validação Python; TypeScript e build; 24 cenários Electron focados (6 novos). Poppler pdfsig -nocert reconhece os 4 CMS íntegros, rejeita adulterado e aponta ausência de assinatura visual. OpenSSL verify na referência fixa confirma cadeia fictícia, certificado revogado e expirado. Windows: 402 unitários, 181 integrados e 3/22/4/7/6/10 Python esperados, total 635. Homologação Windows completa pendente. Sem novos pacotes, novo runtime, commit ou distribuição. F7-04 após homologação e autorização.

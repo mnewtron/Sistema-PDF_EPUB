@@ -3,6 +3,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),cryp
 const {median,percentile95,threshold,round}=require('../src/main/quality-model.cjs');
 const ROOT=path.resolve(__dirname,'..');
 const {collectOcrInventory,sameInventory}=require('../src/main/quality-ocr-inventory.cjs');
+const {collectSecurityInventory,sameSecurityInventory}=require('../src/main/quality-security-inventory.cjs');
 const {publishPdfaEvidence}=require('../src/main/quality-evidence.cjs');
 const args=process.argv.slice(2),quick=args.includes('--quick'),audit=args.includes('--audit'),headless=args.includes('--headless');
 function option(name){const i=args.indexOf(name);return i<0?undefined:args[i+1];}
@@ -61,9 +62,9 @@ async function auditDependencies(){
  const rel=path.relative(ROOT,out);if(rel===''||(!rel.startsWith('..'+path.sep)&&rel!=='..'&&!path.isAbsolute(rel)))throw Error('Use uma pasta de relatório fora do projeto.');
  fs.mkdirSync(out,{recursive:true});
  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
- const file=path.join(out,'MarcialReader_F6-06_'+stamp+'.json');
+ const file=path.join(out,'MarcialReader_F7-06_'+stamp+'.json');
  require('../src/main/ocr-batch.cjs').validateDestination(file,'.json',ROOT);
- const report={version:'F6-06',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),buildFingerprintScope:'Todos os arquivos regulares em dist, ordenados por caminho relativo; escopo ampliado na F5-06.',lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),runtimeInventory:require('../src/main/runtime-inventory.cjs').runtimeInventory(ROOT),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,ocrInventory:{initial:collectOcrInventory(),final:null,unchanged:false},pdfaSample:null,runtimeInventoryFinal:null,audit:{status:'PENDING'},errors:[]};
+ const report={version:'F7-06',date:new Date().toISOString(),completed:false,quick,buildSha256:buildFingerprint(),buildFingerprintScope:'Todos os arquivos regulares em dist, ordenados por caminho relativo; escopo ampliado na F5-06.',lockSha256:lockHash,declaredVersions:versions,installedLicenses:installedLicenses(),runtimeInventory:require('../src/main/runtime-inventory.cjs').runtimeInventory(ROOT),licenseSummary:{lockEntries:versions.length,missingDeclaredLicense:missingLicenses,note:'Inventário preliminar; não é SBOM completo nem parecer de licenciamento.'},startupTrials:[],benchmark:null,ocrInventory:{initial:collectOcrInventory(),final:null,unchanged:false},pdfaSample:null,runtimeInventoryFinal:null,securityInventory:{initial:collectSecurityInventory(),final:null,unchanged:false},audit:{status:'PENDING'},errors:[]};
  report.runtimeInventoryApproved=report.runtimeInventory.privateRuntime.status==='MATCH'&&report.runtimeInventory.electronNotices.every(n=>n.present);
  let exists=false;
  function save(){if(!exists){fs.writeFileSync(file,JSON.stringify(report,null,2)+'\n',{flag:'wx'});exists=true;return;}const tmp=file+'.'+crypto.randomUUID()+'.tmp';try{fs.writeFileSync(tmp,JSON.stringify(report,null,2)+'\n',{flag:'wx'});fs.renameSync(tmp,file);}finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}}
@@ -72,6 +73,7 @@ async function auditDependencies(){
  const opts=['.',...(headless?['--ozone-platform=headless','--headless','--disable-gpu']:[]),'--mr-quality',...(quick?['--mr-quick']:[])];
  try{
   if(report.ocrInventory.initial.status!=='RECORDED')throw Error('Inventário OCR não registrado. Confira Tesseract externo e modelos por/eng.');
+  if(report.securityInventory.initial.status!=='MATCH')throw Error('Inventário de segurança F7-01B divergente ou indisponível.');
   if(!report.runtimeInventoryApproved)throw Error('Inventário divergente ou avisos ausentes. Não execute o motor até revisão do relatório.');
   for(let i=0;i<(quick?1:5);i++){
    const r=await run(electron,[...opts,'--mr-startup-only']);const q=parseQuality(r.text);
@@ -86,7 +88,7 @@ async function auditDependencies(){
   if(evidence){delete report.benchmark.phase6.pdfa.base64; /* report stores hashes, not payload */}
   if(report.benchmark?.complete&&r.code===0){
    if(!evidence)throw Error('Amostra PDF/A ausente.');
-   report.pdfaSample=await publishPdfaEvidence(evidence,out,stamp,ROOT);
+   report.pdfaSample=await publishPdfaEvidence(evidence,out,stamp,ROOT,'F7-06');
   }
   save();
   if(!report.benchmark?.complete||r.code!==0)report.errors.push('Benchmark funcional incompleto; veja benchmark.error.');
@@ -97,11 +99,19 @@ async function auditDependencies(){
  report.runtimeInventoryFinal=require('../src/main/runtime-inventory.cjs').runtimeInventory(ROOT);
  const finalPrivate=report.runtimeInventoryFinal.privateRuntime;
  if(finalPrivate.status!=='MATCH'||!report.runtimeInventoryFinal.electronNotices.every(n=>n.present)||JSON.stringify(report.runtimeInventory.electronNotices)!==JSON.stringify(report.runtimeInventoryFinal.electronNotices))report.errors.push('Runtime privado ou avisos Electron divergentes ao final.');
+ report.securityInventory.final=collectSecurityInventory();
+ report.securityInventory.unchanged=sameSecurityInventory(report.securityInventory.initial,report.securityInventory.final);
+ if(!report.securityInventory.unchanged)report.errors.push('Runtime de segurança divergente entre início e fim.');
  report.audit=await auditDependencies();
+ if(!quick&&report.audit.status!=='COMPLETED')report.errors.push('Auditoria npm não concluída. Execute a coleta integral com --audit.');
+ report.riskReview={status:'PENDING_OWNER_REVIEW',note:'Coleta técnica não é homologação de produto, certificação, parecer de licenciamento ou aceite de riscos.',limitations:['Corpus sintético fixo; motores nativos não processam PDFs arbitrários.','PDF protegido: modo somente leitura conservador; permissões não são DRM absoluto.','Sanitização e redação somente no corpus controlado; não certificam remoção em documentos arbitrários.','CMS fictício; sem prova de PAdES, ICP-Brasil, identidade confiável ou carimbo de tempo; revogação offline inconclusiva fora da LCR fictícia.','AcroForm limitado, cálculo sem scripts; XFA, JavaScript e portfólios bloqueados.','Pipelines predefinidos; cancelamento preserva saídas já publicadas.','Inventários são integridade local, não autenticidade de cadeia de suprimentos nem auditoria Python/CVE.','Auditoria npm depende do registry; achados e metas indicativas exigem avaliação e aceite explícito.']};
  if(report.benchmark?.summary?.targets)report.benchmark.summary.targets.startup=report.startupSummary?.target??threshold(null,5000);
  report.indicativeTargets=report.benchmark?.summary?.targets??null;
- report.completed=report.errors.length===0&&report.benchmark?.complete===true&&report.benchmark?.phase6?.complete===true&&!!report.pdfaSample&&report.startupTrials.every(t=>t.complete);
+ try{report.buildSha256Final=buildFingerprint();report.lockSha256Final=hash(fs.readFileSync(packageFile));report.buildUnchanged=report.buildSha256Final===report.buildSha256;report.lockUnchanged=report.lockSha256Final===report.lockSha256;}catch{report.buildUnchanged=false;report.lockUnchanged=false;}
+ if(!report.buildUnchanged||!report.lockUnchanged)report.errors.push('Build ou lock npm divergente no final.');
+ report.completed=require('../src/main/quality-phase7-report.cjs').collectionComplete(report);
+ if(!report.completed&&!report.errors.length)report.errors.push('Contagens, controles ou evidências da coleta não satisfazem o gate F7-06.');
  save();
- console.log('Coleta funcional completa:',report.completed);console.log('Auditoria:',report.audit.status);console.log('Inventário OCR estável:',report.ocrInventory.unchanged);console.log('Amostra PDF/A:',report.pdfaSample?.name??'ausente');console.log('Inventário do runtime:',report.runtimeInventory.privateRuntime.status);console.log('Avisos do Electron presentes:',report.runtimeInventory.electronNotices.every(n=>n.present));console.log('Arquivo:',file);
+ console.log('Coleta funcional completa:',report.completed);console.log('Auditoria:',report.audit.status);console.log('Inventário segurança estável:',report.securityInventory.unchanged);console.log('Inventário OCR estável:',report.ocrInventory.unchanged);console.log('Amostra PDF/A:',report.pdfaSample?.name??'ausente');console.log('Inventário do runtime:',report.runtimeInventory.privateRuntime.status);console.log('Avisos do Electron presentes:',report.runtimeInventory.electronNotices.every(n=>n.present));console.log('Arquivo:',file);
  process.exitCode=report.completed?0:1;
 })().catch(e=>{console.error('Falha na coleta:',e.message);process.exitCode=1;});

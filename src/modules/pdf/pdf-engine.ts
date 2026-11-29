@@ -1,20 +1,40 @@
 /// <reference types="vite/client" />
 import {getDocument,GlobalWorkerOptions,PDFWorker} from 'pdfjs-dist';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
+import {registerPdfAccess,passwordValid,MAX_PASSWORD_ATTEMPTS,type PasswordRequest} from './access-policy';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 GlobalWorkerOptions.workerSrc=new URL(worker,location.href).href;
 const assets=new URL('./pdf-assets/',location.href).href;
 const disposers=new WeakMap<PDFDocumentProxy,()=>void>();
 export function disposePdf(doc:PDFDocumentProxy){disposers.get(doc)?.();disposers.delete(doc);}
-export async function loadPdf(bytes:Uint8Array,organizer=false):Promise<PDFDocumentProxy>{
+export async function loadPdf(bytes:Uint8Array,organizer=false,requestPassword?:PasswordRequest):Promise<PDFDocumentProxy>{
  const port=new Worker(organizer?new URL("./assets/mr-organizer.worker.mjs",location.href):GlobalWorkerOptions.workerSrc,{type:"module"});
  const bridge=PDFWorker.create({port});
  const task=getDocument({worker:bridge,disableWorkerRendering:true,data:bytes,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/',iccUrl:assets+'iccs/',enableXfa:false,useWorkerFetch:false,maxImageSize:32_000_000,canvasMaxAreaInBytes:32_000_000});
  let timer:ReturnType<typeof setTimeout>|undefined;
+ const prompts=new AbortController();let tries=0,asked=false;
+ let rejectPrompt:(reason:Error)=>void=()=>{};
+ let rejectTimeout:(reason:Error)=>void=()=>{};
+ const deadline=new Promise<never>((_,reject)=>{rejectTimeout=reject;});
+ const setDeadline=(ms:number)=>{clearTimeout(timer);timer=setTimeout(()=>rejectTimeout(Error('Tempo limite ao abrir PDF.')),ms);};
+ setDeadline(20000);
+ const passwordFailure=new Promise<never>((_,reject)=>{rejectPrompt=reject;});
+ if(requestPassword&&!organizer)task.onPassword=(update:(password:string)=>void,reason:number)=>{
+  if(!asked)setDeadline(120000);
+  asked=true;
+  if(tries>=MAX_PASSWORD_ATTEMPTS){rejectPrompt(Error('Limite de tentativas de senha atingido.'));return;}
+  tries++;
+  void requestPassword(reason===2,prompts.signal).then(value=>{
+   if(prompts.signal.aborted)return;
+   if(value===null){rejectPrompt(Error('Abertura do PDF cancelada.'));return;}
+   if(!passwordValid(value)){rejectPrompt(Error('Senha inválida.'));return;}
+   update(value);
+  }).catch(()=>rejectPrompt(Error('Abertura do PDF cancelada.')));
+ };
  const failure=new Promise<never>((_,reject)=>port.addEventListener('error',()=>reject(Error('Falha ao iniciar motor PDF.')),{once:true}));
- try{const doc=await Promise.race([task.promise,failure,new Promise<never>((_,reject)=>{timer=setTimeout(()=>reject(Error('Tempo limite ao abrir PDF.')),20000);})]); disposers.set(doc,()=>{const stop=setTimeout(()=>{bridge.destroy();port.terminate();},2000);void task.destroy().catch(()=>{}).finally(()=>{clearTimeout(stop);bridge.destroy();port.terminate();});});return doc;}
+ try{const doc=await Promise.race([task.promise.then(async doc=>{await registerPdfAccess(doc,asked);return doc;}),failure,passwordFailure,deadline]); disposers.set(doc,()=>{const stop=setTimeout(()=>{bridge.destroy();port.terminate();},2000);void task.destroy().catch(()=>{}).finally(()=>{clearTimeout(stop);bridge.destroy();port.terminate();});});return doc;}
  catch(e){void task.destroy().catch(()=>{});bridge.destroy();port.terminate();throw e;}
- finally{clearTimeout(timer);}
+ finally{prompts.abort();clearTimeout(timer);}
 }
 export type OutlineEntry={title:string;page:number;depth:number};
 export async function outline(doc:PDFDocumentProxy):Promise<OutlineEntry[]>{

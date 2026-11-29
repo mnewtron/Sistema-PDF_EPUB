@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 28/11/2026 | Revisão 0.96 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 concluídas | Fase 6 — 6/6 homologadas; 11º commit a confirmar | Baseline Git 86319c56203113d4e649da4a6c2290ca4e19fcfa
+Atualização: 28/11/2026 | Revisão 1.05 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 concluídas | Fase 6 — 6/6 concluídas | Fase 7 — 6/6 homologadas; 12º commit a confirmar | Baseline Git 451936024674bfcac755c819e1d033d95c646ab7
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -87,14 +87,23 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F6-03 — Pré-processamento e layout conhecido homologados; 44/44, 453 testes; acurácia 100% antes/depois.
 - [x] F6-04 — Lote OCR homologado; 7/7 amostras, 16/16 etapas; scanner WIA detectado; captura física pendente.
 - [x] F6-05 — A: PDF→TXT/PNG/JPEG homologada; B: Office/HTML e PDF homologada; C: EPUB/PDF e PDF/A homologada.
-- [x] F6-06 — Homologada tecnicamente; 356 unitários, 158 integrados, 3 recuperação e 22 editor aprovados; 4/5 metas, riscos residuais aceitos exclusivamente para desenvolvimento. 11º commit a confirmar.
+- [x] F6-06 — Homologada tecnicamente; 356 unitários, 158 integrados, 3 recuperação e 22 editor aprovados; 4/5 metas, riscos residuais aceitos exclusivamente para desenvolvimento. 11º commit confirmado: 451936024674bfcac755c819e1d033d95c646ab7.
+
+## Backlog da Fase 7 — MarcialReader v0.7.0
+- [x] F7-01 — A e B homologadas: abertura autorizada, criptografia e criação de permissões; 40/40 critérios F7-01B.
+- [x] F7-02 — Sanitização, redação definitiva e advertências sobre assinatura homologadas; 43/43 critérios.
+- [x] F7-03 — A e B homologadas; validação CMS de laboratório e avaliação PAdES/ICP-Brasil; 45/45 critérios F7-03B.
+- [x] F7-04 — AcroForm, criação de campos, dados e cálculos seguros; homologada sem ressalvas.
+- [x] F7-05 — Automação em lote, pipelines e avaliação XFA/JS/portfólios; homologada sem ressalvas (51/51 critérios).
+- [x] F7-06 — Homologada tecnicamente; 691 testes aprovados; 4/5 metas, riscos residuais aceitos exclusivamente para desenvolvimento. 12º commit a confirmar.
 
 ## Próxima ação prática
-F6-06 homologada; revisar staging seletivo, criar o 11º commit com a mensagem `chore: consolida fase 6 e valida OCR e conversoes` e executar preparar_f606.py --confirmar. Registrar hash efetivo apenas no início autorizado da Fase 7, sem commit administrativo extra. Não iniciar nova fase antes da confirmação.
+F7-06 homologada; revisar staging seletivo, criar o 12º commit com a mensagem `chore: consolida fase 7 e valida seguranca e automacao` e executar preparar_f706.py --confirmar. Registrar hash efetivo apenas no início autorizado da Fase 8, sem commit administrativo extra. Não iniciar nova fase antes da confirmação.
 
 ## Limitações atuais
 Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F5-06 Windows 11: 4/5 metas, 373,21 MiB vazio vs 250; retenção +76,35 MiB working set/+68,51 MiB private após repouso, 534,91 MiB depois da carga F5. Inventário runtime 2.298/2.298; edição nativa e EPUB arbitrários bloqueados. Riscos residuais aceitos apenas no desenvolvimento, metas e gates mantidos. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração isolada validada; recuperação produtiva e matriz de falhas pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais e integração Caderno validadas. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
 - F6-06 Windows 11: 4/5 metas, 375,48 MiB vazio vs 250; retenção +65,47 MiB working set/+65,70 MiB private após repouso. Runtime privado 2.298/2.298; OCR externo 76 arquivos inalterados, sem avisos identificados no escopo. Motores nativos restritos; WIA somente diagnóstico, conversões com perdas e PDF/A visual por amostra. Aceite restrito ao desenvolvimento, metas e gates mantidos. Não homologação comercial.
+- F7-06 Windows: 4/5 metas, vazio 378,31 MiB vs 250; retenção +64,49/+61,07 MiB. Segurança nativa restrita, CMS fictício sem PAdES/ICP-Brasil demonstrados, XFA/JS/portfólios bloqueados; aceite apenas para desenvolvimento. Gates pré-release preservados.
 
 ## Evidências da validação POC-01/02 (relato do responsável)
 - 14 itens integrais na rodada inicial: instalação de dependências, build, janela, PDF real, textos/imagens, tema noturno, check TypeScript, alternância de tema, navegação multipágina, PDF inválido sem travar, persistência de tema, leitura offline, Ctrl+O e fechamento de documento.
@@ -606,4 +615,60 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 - OCR por/eng/por+eng: 100% nas três amostras; 17 originais intactos, 18 saídas registradas. PDF/A-2b da coleta Windows revalidado independentemente com veraPDF 1.30.4 (144 regras, 247 verificações, zero falhas), hash confirmado. Relatório integral, PDF e XML preservados.
 - Auditoria npm zero achados na coleta; runtime privado MATCH 2.298/2.298, 81 avisos e 2 Electron; OCR externo 76 arquivos inalterados e 0 avisos identificados no escopo. Riscos e gates: docs/decisoes/F6-06_Riscos_e_Gates.md.
 - Regressão de consolidação e inventários registrados em F6-06_Verificacao.json; sem alterações de código funcional, dependências, runtime ou SQLite. Metas e gates pré-release preservados.
-- 11º commit a confirmar com árvore Git limpa. Fase 7 não iniciada nesta entrega.
+- 11º commit confirmado pelo responsável em 28/11/2026 (17/17 critérios; árvore limpa): 451936024674bfcac755c819e1d033d95c646ab7. Fase 6 concluída; início Fase 7 autorizado em 29/11/2026.
+
+## Revisão 0.97 — Fase 6 concluída; início da Fase 7
+- 28/11/2026 (Manaus): 11º checkpoint confirmado pelo responsável 451936024674bfcac755c819e1d033d95c646ab7; árvore limpa, 17/17 critérios, sem observações. Início Fase 7 autorizado em 29/11/2026. docs/validacao/F6-06_Confirmacao_Checkpoint.md.
+- Plano F7-00: SRS-001 seção 06, RF-SEC-01–07 e RF-AUT-01–04. Segurança, formulários e automação; requisitos preservados, sem liberação de motores nativos arbitrários nem distribuição.
+- F7-01A: abertura autorizada por senha via PDF.js isolado, senha incorreta, cancelamento, limite de três tentativas, sem persistência; leitura visual conservadora para PDF que exige senha, políticas COPY e MODIFY_ANNOTATIONS para PDFs que abrem sem senha. Proteção de saída e demais gates pendentes. docs/arquitetura/F7-01A_Abertura_PDF_Protegido.md.
+- Windows: 364 testes unitários, 3 recuperação, 22 editor, 162 integrados esperados; TypeScript e build. Sem nova dependência, runtime ou schema SQLite. Não realizar commit até consolidação F7-06.
+
+## Revisão 0.98 — F7-01A homologada; F7-01B em validação
+- 29/11/2026 (Manaus): responsável homologou F7-01A, 39 critérios, 364 unitários, 3 recuperação, 22 editor, 162 integrados, sem observações; F7-01B autorizada.
+- F7-01B: laboratório de proteção AES-256 R6, senhas distintas e confirmadas, permissões de impressão/cópia/edição/anotações, cópia exclusiva e preservação da amostra. Runtime separado e fixado, offline após instalação.
+- Desenvolvimento: 373 unitários, 4 Python de segurança (16 combinações), 3 recuperação e 9 verificações Electron focadas. Windows: 373 unitários, 4 segurança, 3 recuperação, 22 editor, 166 integrados esperados; homologação pendente. Sem liberação de PDF arbitrário, distribuição ou commit.
+- docs/arquitetura/F7-01B_Protecao_PDF_AES256.md.
+
+## Revisão 0.99 — F7-01 homologada; F7-02 em validação
+- 29/11/2026 (Manaus): responsável homologou F7-01B, 40/40 critérios, 373 unitários, 3 recuperação, 22 editor, 4 segurança, 166 integrados, sem observações, autorizou F7-02. F7-01 concluída.
+- F7-02: laboratório com amostras fixas, reconstrução exclusiva das páginas de texto, remoção de metadados, anotações, anexos, ações e texto oculto, redação definitiva selecionável e bloqueio de indicador de assinatura antes do salvamento, sem avaliação de validade.
+- Desenvolvimento: 384 unitários, 3 recuperação, 4 proteção, 7 sanitização, 14 cenários Electron focados, verificação independente Poppler. Windows: 384 unitários, 3 recuperação, 22 editor, 4 proteção, 7 sanitização, 171 integrados esperados. Sem novos pacotes, PDF arbitrário, distribuição ou commit.
+- docs/arquitetura/F7-02_Sanitizacao_Redacao_Definitiva.md.
+
+## Revisão 1.00 — F7-02 homologada; F7-03A em validação
+- 29/11/2026 (Manaus): responsável homologou F7-02, 43/43 critérios, 384 unitários, 3 recuperação, 22 editor, 4 proteção, 7 sanitização, 171 integrados, sem observações; F7-03 autorizada. F7-02 concluída.
+- F7-03A: marca visual fictícia e CMS destacado RSA-2048/SHA-256, certificado autossinado efêmero; somente amostra fixa. Poppler verificou assinatura, certificado não confiável e alteração detectada. Não afirma PAdES nem validade jurídica.
+- Desenvolvimento: 392 unitários, 3 recuperação, 4 proteção, 7 sanitização, 6 assinatura, 18 cenários Electron focados. Windows: 392 unitários, 3 recuperação, 22 editor, 4 proteção, 7 sanitização, 6 assinatura, 175 integrados esperados. F7-03B pendente; sem novos pacotes ou commit.
+- docs/arquitetura/F7-03A_Assinaturas_Visual_Digital.md.
+
+## Revisão 1.01 — F7-03A homologada; F7-03B em validação
+- 29/11/2026 (Manaus): responsável homologou F7-03A, 39/39 critérios, 392 unitários, 3 recuperação, 22 editor, 4 proteção, 7 sanitização, 6 assinatura, 175 integrados, sem observações; F7-03B autorizada.
+- F7-03B: validação CMS e detecção de adulteração, inspeção X.509, cadeia/LCR fictícias, expiração na referência simulada, relatório UI/JSON. Avaliação PAdES/ICP-Brasil A1/A3; nenhuma afirmação de conformidade, confiança real ou validade jurídica.
+- Desenvolvimento: 402 unitários, 3 recuperação, 4 proteção, 7 sanitização, 6 assinatura, 10 validação, 24 cenários Electron focados; Poppler e OpenSSL. Windows: 402 unitários, 3 recuperação, 22 editor, 4 proteção, 7 sanitização, 6 assinatura, 10 validação, 181 integrados esperados. Sem novos pacotes ou commit.
+- docs/arquitetura/F7-03B_Validacao_Assinaturas_Certificados.md.
+
+## Revisão 1.02 — F7-03 homologada; F7-04 em validação
+- 29/11/2026 (Manaus): responsável homologou F7-03B, 45/45 critérios, 402 unitários, 3 recuperação, 22 editor, 4 proteção, 7 sanitização, 6 assinatura, 10 validação, 181 integrados, sem observações; F7-04 autorizada. F7-03 concluída.
+- F7-04: AcroForm fictício, preenchimento, criação de campo adicional, cálculo em centavos, cópia preenchível e versão para impressão, diagnóstico e bloqueio de JavaScript/XFA; sem entrada arbitrária.
+- Desenvolvimento: 411 unitários, 3 recuperação, 4 proteção, 7 sanitização, 6 assinatura, 10 validação, 8 formulários, 28 cenários Electron focados e Poppler. Windows: 411 unitários, 3 recuperação, 22 editor, 4 proteção, 7 sanitização, 6 assinatura, 10 validação, 8 formulários, 185 integrados esperados. Sem novos pacotes ou commit.
+- docs/arquitetura/F7-04_Formularios_AcroForm.md.
+
+## Revisão 1.03 — F7-04 homologada; F7-05 em validação
+- 29/11/2026 (Manaus): F7-04 homologada, 411 unitários, 185 integrados, 60 Python, total 656; sem observações. F7-05 autorizada.
+- F7-05: lote em cinco amostras fixas, dois pipelines, prévia, confirmação, relatório JSON, cancelamento, diagnósticos XFA/JS/portfólio e cópias exclusivas. Sem novos pacotes.
+- Desenvolvimento: 422 unitários, 45 Python (3 recuperação, 4 proteção, 7 sanitização, 6 assinatura, 10 validação, 8 formulários, 7 pipelines), 33 cenários Electron focados; no Windows esperados 422 unitários, 67 Python e 190 integrados.
+- docs/arquitetura/F7-05_Automacao_Pipelines.md. Nenhum commit.
+
+## Revisão 1.04 — F7-05 homologada; F7-06 em validação
+- 29/11/2026 (Manaus): F7-05 homologada, 51/51 critérios, 422 unitários, 190 integrados, 67 Python, total 679; sem observações. F7-06 autorizada.
+- F7-06: coleta integral cumulativa, 32 cenários F7, 18 originais, 16 saídas, inventário runtime F7-01B, build/lock preservados, 16 controles, auditoria npm e revisão dos riscos.
+- Desenvolvimento: 434 unitários, 45 Python (sem editor privado), TypeScript/build, 32 cenários F7 focados reais, 18 originais e 16 saídas com hashes; gate rejeita runtime ausente. Windows: 434 unitários, 67 Python, 190 integrados esperados, coleta integral e veraPDF pendentes.
+- docs/arquitetura/F7-06_Qualidade_Seguranca.md. Consolidação 1.05 e novo commit apenas após homologação e aceite de riscos.
+
+## Revisão 1.05 — F7-06 homologada; consolidação
+- 29/11/2026 (Manaus): responsável confirmou 57/57 critérios, 434 unitários, 190 integrados, 67 Python, TypeScript/build, coleta integral e validação complementar; aceitou riscos remanescentes para continuidade do desenvolvimento e autorizou a preparação do 12º checkpoint.
+- Windows: 5 inicializações/20 PDFs/5 ciclos, 16 controles, 6 estudo, 6 criação/manipulação, 13 F5, 35 F6 e 32 F7 aprovados; 18 originais F7 preservados, 16 saídas verificadas. OCR 100% nas três amostras. PDF/A-2b veraPDF 1.30.4, 144 regras/247 verificações sem falhas; hash confirmado.
+- Máximo startup 289,23 ms, PDF p95 140,44 ms; 378,31/420,02/541,70 MiB; 4/5 metas. Memória antes/depois/fechamento F7 568,55/563,93/526,54 MiB. Não prova ausência de vazamentos.
+- Auditoria npm concluída, zero achados; runtime privado 2.298/2.298, OCR 76 arquivos, segurança 1.289/1.289, quatro wheels e 47 avisos; build e lock inalterados.
+- Termo, relatório integral, PDF, XML e riscos em docs/validacao e docs/decisoes. Regressão de consolidação em F7-06_Verificacao.json. Sem alteração funcional, dependências, runtime ou SQLite.
+- 12º commit a confirmar com árvore Git limpa; Fase 8 não iniciada.

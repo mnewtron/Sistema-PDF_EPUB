@@ -1,0 +1,186 @@
+%PDF-1.3
+%‚„œ”
+1 0 obj
+<<
+/Producer (pypdf)
+/Title (MR\137META\137FICTICIO)
+/Author (MR\137AUTOR\137FICTICIO)
+>>
+endobj
+2 0 obj
+<<
+/Type /Pages
+/Count 2
+/Kids [ 4 0 R 7 0 R ]
+>>
+endobj
+3 0 obj
+<<
+/Type /Catalog
+/Pages 2 0 R
+/Names 12 0 R
+/OpenAction <<
+/S /JavaScript
+/JS (void\0500\051\073 \057\052 MR\137ACAO\137FICTICIA \052\057)
+>>
+/Metadata 15 0 R
+>>
+endobj
+4 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 <<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+>>
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 5 0 R
+/Annots [ 6 0 R ]
+>>
+endobj
+5 0 obj
+<<
+/Length 326
+>>
+stream
+BT /F1 14 Tf 72 740 Td 0 Tr <496e666f726d61e7e36f2070fa626c696361202d2070e167696e612031> Tj ET
+BT /F1 14 Tf 72 700 Td 0 Tr <4d525f534947494c4f5f50315f464943544943494f> Tj ET
+BT /F1 14 Tf 72 660 Td 0 Tr <546578746f207072657365727661646f2031> Tj ET
+BT /F1 14 Tf 72 620 Td 3 Tr <4d525f4f43554c544f5f50315f464943544943494f> Tj ET
+
+endstream
+endobj
+6 0 obj
+<<
+/Subtype /Text
+/Rect [ 400 700 420 720 ]
+/Contents (MR\137NOTA\137P1\137FICTICIA)
+/Open false
+/Flags 0
+/P 4 0 R
+>>
+endobj
+7 0 obj
+<<
+/Type /Page
+/Resources <<
+/Font <<
+/F1 <<
+/Type /Font
+/Subtype /Type1
+/BaseFont /Helvetica
+/Encoding /WinAnsiEncoding
+>>
+>>
+>>
+/MediaBox [ 0.0 0.0 612 792 ]
+/Parent 2 0 R
+/Contents 8 0 R
+/Annots [ 9 0 R ]
+>>
+endobj
+8 0 obj
+<<
+/Length 326
+>>
+stream
+BT /F1 14 Tf 72 740 Td 0 Tr <496e666f726d61e7e36f2070fa626c696361202d2070e167696e612032> Tj ET
+BT /F1 14 Tf 72 700 Td 0 Tr <4d525f534947494c4f5f50325f464943544943494f> Tj ET
+BT /F1 14 Tf 72 660 Td 0 Tr <546578746f207072657365727661646f2032> Tj ET
+BT /F1 14 Tf 72 620 Td 3 Tr <4d525f4f43554c544f5f50325f464943544943494f> Tj ET
+
+endstream
+endobj
+9 0 obj
+<<
+/Subtype /Text
+/Rect [ 400 700 420 720 ]
+/Contents (MR\137NOTA\137P2\137FICTICIA)
+/Open false
+/Flags 0
+/P 7 0 R
+>>
+endobj
+10 0 obj
+<<
+/Type /EmbeddedFile
+/Length 17
+>>
+stream
+MR_ANEXO_FICTICIO
+endstream
+endobj
+11 0 obj
+<<
+/Type /Filespec
+/F (demonstracao\056txt)
+/EF <<
+/F 10 0 R
+>>
+>>
+endobj
+12 0 obj
+<<
+/EmbeddedFiles 13 0 R
+/JavaScript <<
+/Names [ (d445b290\055248d\05543fa\05582a0\055fbb2dbce8191) 14 0 R ]
+>>
+>>
+endobj
+13 0 obj
+<<
+/Names [ (demonstracao\056txt) 11 0 R ]
+>>
+endobj
+14 0 obj
+<<
+/Type /Action
+/Next null
+/S /JavaScript
+/JS (void\0500\051\073 \057\052 MR\137SCRIPT\137FICTICIO \052\057)
+>>
+endobj
+15 0 obj
+<<
+/Type /Metadata
+/Subtype /XML
+/Length 63
+>>
+stream
+<x:xmpmeta xmlns:x="adobe:ns:meta/">MR_XMP_FICTICIO</x:xmpmeta>
+endstream
+endobj
+xref
+0 16
+0000000000 65535 f 
+0000000015 00000 n 
+0000000120 00000 n 
+0000000185 00000 n 
+0000000363 00000 n 
+0000000589 00000 n 
+0000000966 00000 n 
+0000001099 00000 n 
+0000001325 00000 n 
+0000001702 00000 n 
+0000001835 00000 n 
+0000001923 00000 n 
+0000002006 00000 n 
+0000002137 00000 n 
+0000002199 00000 n 
+0000002328 00000 n 
+trailer
+<<
+/Size 16
+/Root 3 0 R
+/Info 1 0 R
+>>
+startxref
+2472
+%%EOF

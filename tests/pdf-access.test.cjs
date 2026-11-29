@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {policyFrom,pdfAccess,registerPdfAccess,passwordValid,MAX_PASSWORD_ATTEMPTS}=require('../src/modules/pdf/access-policy.ts');
+test('PDF aberto sem proteção permite leitura e estudo',()=>assert.deepEqual(policyFrom(null,false,false),{protected:false,copy:true,annotate:true,passwordRequired:false,verified:true}));
+test('permissão de copiar negada bloqueia também citações de estudo',()=>assert.deepEqual(policyFrom(new Set([4,32]),true,false),{protected:true,copy:false,annotate:false,passwordRequired:false,verified:true}));
+test('cópia permitida sem permissão de anotar',()=>{const p=policyFrom(new Set([16]),true,false);assert.equal(p.copy,true);assert.equal(p.annotate,false);});
+test('proteção com permissões desconhecidas falha fechada',()=>assert.equal(policyFrom(null,true,false).copy,false));
+test('documento com senha exigida fica somente leitura mesmo com permissões amplas',()=>{const p=policyFrom(new Set([4,16,32]),true,true);assert.equal(p.copy,false);assert.equal(p.annotate,false);assert.equal(p.passwordRequired,true);});
+test('política não registrada e falha ao consultar permissões bloqueiam extração',async()=>{const d={getPermissions:async()=>{throw Error('fail');},getMetadata:async()=>({info:{}})};assert.equal(pdfAccess(d).verified,false);await registerPdfAccess(d,false);assert.equal(pdfAccess(d).verified,false);assert.equal(pdfAccess(d).copy,false);});
+test('registra acesso por objeto de documento sem compartilhar políticas',async()=>{const a={getPermissions:async()=>null,getMetadata:async()=>({info:{}})},b={getPermissions:async()=>new Set([16,32]),getMetadata:async()=>({info:{EncryptFilterName:'Standard'}})};await registerPdfAccess(a,false);await registerPdfAccess(b,true);assert.equal(pdfAccess(a).copy,true);assert.equal(pdfAccess(b).copy,false);});
+test('senha não é aparada, aceita espaços e tem limite de tamanho/tentativas',()=>{assert.equal(MAX_PASSWORD_ATTEMPTS,3);for(const v of ['x',' a ','á','x'.repeat(256)])assert.equal(passwordValid(v),true);for(const v of ['',null,1,'x\0y','x'.repeat(257)])assert.equal(passwordValid(v),false);});

@@ -17,6 +17,12 @@ const {createOcrPdfLab}=require('./ocr-pdf.cjs');
 const {createPreprocessLab}=require('./ocr-preprocess.cjs');
 const {createBatchLab}=require('./ocr-batch.cjs');
 const {createConversionService}=require('./pdf-conversion.cjs');
+const {createPipelineService}=require('./pdf-pipeline.cjs');
+const {createFormService}=require('./pdf-forms.cjs');
+const {createSignatureValidationService}=require('./pdf-signature-validation.cjs');
+const {createSignatureService}=require('./pdf-signature.cjs');
+const {createSanitizationService}=require('./pdf-sanitization.cjs');
+const {createProtectionService}=require('./pdf-protection.cjs');
 const {createOfficeService}=require('./office-service.cjs');
 const {createOcrLab}=require('./ocr-lab.cjs');
 const {createEditorLab}=require('./editor-lab.cjs');
@@ -39,7 +45,7 @@ let win;
 let ses;
 let store;
 let pdfService;
-let editorLab,structureLab,epubEditor,ocrLab,ocrPdfLab,ocrPrepLab,ocrBatchLab,officeService;
+let editorLab,structureLab,epubEditor,ocrLab,ocrPdfLab,ocrPrepLab,ocrBatchLab,officeService,protectionService,sanitizationService,signatureService,signatureValidationService,formService,pipelineService;
 let printEvidence=null;
 const requestedAssets=new Set();
 function localFiles(){
@@ -68,6 +74,18 @@ async function start(){
   ipcMain.handle(CHANNELS.save,handlers.save);
   pdfService=createPdfService(dialog,()=>win,store);
   ipcMain.handle('mr:pdf:convert',createConversionService({getWindow:()=>win,hasPdf:pdfService.hasPdf,dialog,documents:()=>app.getPath('documents')}));
+  pipelineService=createPipelineService({getWindow:()=>win,dialog,documents:()=>app.getPath('documents')});
+  formService=createFormService({getWindow:()=>win,dialog,documents:()=>app.getPath('documents')});
+  ipcMain.handle('mr:pdf:form-lab',formService.form);
+  for(const [channel,method] of [['preview','inspect'],['start','start'],['status','status'],['cancel','cancel']])ipcMain.handle('mr:pipeline:'+channel,pipelineService[method]);
+  signatureValidationService=createSignatureValidationService({getWindow:()=>win,dialog,documents:()=>app.getPath('documents')});
+  ipcMain.handle('mr:pdf:validate-signature',signatureValidationService.validate);
+  signatureService=createSignatureService({getWindow:()=>win,dialog,documents:()=>app.getPath('documents')});
+  ipcMain.handle('mr:pdf:sign',signatureService.sign);
+  sanitizationService=createSanitizationService({getWindow:()=>win,dialog,documents:()=>app.getPath('documents')});
+  ipcMain.handle('mr:pdf:sanitize',sanitizationService.sanitize);
+  protectionService=createProtectionService({getWindow:()=>win,dialog,documents:()=>app.getPath('documents')});
+  ipcMain.handle('mr:pdf:protect',protectionService.protect);
   officeService=createOfficeService({getWindow:()=>win,hasPdf:pdfService.hasPdf,dialog,documents:()=>app.getPath('documents'),printPdf:async html=>{
     const isolated=session.fromPartition('marcialreader-office-print');
     isolated.setPermissionCheckHandler(()=>false);
@@ -192,7 +210,7 @@ async function start(){
   win.webContents.on('will-frame-navigate',e=>e.preventDefault());
   win.webContents.on('will-redirect',e=>e.preventDefault());
   win.webContents.on('will-attach-webview',e=>e.preventDefault());
-  win.webContents.on('did-start-navigation',(details)=>{if(details.isMainFrame&&!details.isSameDocument){pdfService.reset();editorLab.reset();structureLab.reset();epubEditor.reset();ocrLab.reset();ocrPdfLab.reset();ocrPrepLab.reset();ocrBatchLab.reset();officeService.reset();}});
+  win.webContents.on('did-start-navigation',(details)=>{if(details.isMainFrame&&!details.isSameDocument){pdfService.reset();editorLab.reset();structureLab.reset();epubEditor.reset();ocrLab.reset();ocrPdfLab.reset();ocrPrepLab.reset();ocrBatchLab.reset();officeService.reset();protectionService.reset();sanitizationService.reset();signatureService.reset();signatureValidationService.reset();formService.reset();pipelineService.reset();}});
   await win.loadURL(ORIGIN);
   if (smoke) await runSmoke();
   else if(quality){const {runQuality}=require('./quality-run.cjs');const result=await runQuality({app,win,store,dialog,startTime,quick:quickQuality,startupOnly,requestedAssets,tempProfile,editorLab,structureLab,epubEditor});console.log('MR_QUALITY_JSON '+JSON.stringify(result));store.close();store=null;app.exit(result.complete?0:1);}
@@ -209,13 +227,13 @@ async function runSmoke(){
       await new Promise(ok=>setTimeout(ok,100));
     }
     assert.equal(await run("document.querySelector('h1')?.textContent"),'MarcialReader');
-    assert.equal(await run("document.querySelector('[data-testid=stage]')?.textContent"),'Interface principal 0.6.0');
+    assert.equal(await run("document.querySelector('[data-testid=stage]')?.textContent"),'Interface principal 0.7.0');
   });
   await check('motores_nao_carregados_no_inicio',async()=>{
     assert.ok(![...requestedAssets].some(n=>/assets\/(?:pdf-module-|pdf-engine-|pdf-export-|epub-module-|pdf\.worker|mr-organizer)/.test(n)));
   });
   await check('renderer_isolado_api_minima',async()=>{
-    assert.equal(await run("typeof require==='undefined' && typeof process==='undefined' && Object.keys(window.marcialReader).sort().join(',')==='addLibrary,addStudy,backupData,catalog,changeEpubMarks,changeLibraryOrganization,choosePdfImages,clearHistory,compareExport,convertPdf,createBlankPdf,createImagePdf,editorLabCancel,editorLabRun,editorLabSave,epubEditorCancel,epubEditorPrepare,epubEditorSave,exportNotebook,libraryMetadata,libraryOrganization,listEpubMarks,listHistory,listLibrary,listNotebook,listStudy,loadEpubState,loadPdfView,loadPreferences,ocrBatchCancel,ocrBatchCatalog,ocrBatchClear,ocrBatchSave,ocrBatchScanner,ocrBatchStart,ocrBatchStatus,ocrCancel,ocrPdfCancel,ocrPdfPreview,ocrPdfRun,ocrPdfSave,ocrPrepCancel,ocrPrepPreview,ocrPrepRun,ocrPreview,ocrRun,ocrStatus,officeChoose,officeClear,officeExport,officeImport,openDocuments,openDroppedDocuments,openHistory,openLibrary,openPdf,printPdf,readPdfImage,recordReading,releasePdf,releasePdfImages,removeLibrary,removeStudy,saveAnnotatedCopy,saveEpubState,saveOrganizedCopy,savePdfView,savePreferences,structureCancel,structurePrepare,structureSave,updateStudy'"),true);
+    assert.equal(await run("typeof require==='undefined' && typeof process==='undefined' && Object.keys(window.marcialReader).sort().join(',')==='addLibrary,addStudy,backupData,catalog,changeEpubMarks,changeLibraryOrganization,choosePdfImages,clearHistory,compareExport,convertPdf,createBlankPdf,createImagePdf,editorLabCancel,editorLabRun,editorLabSave,epubEditorCancel,epubEditorPrepare,epubEditorSave,exportNotebook,formLab,libraryMetadata,libraryOrganization,listEpubMarks,listHistory,listLibrary,listNotebook,listStudy,loadEpubState,loadPdfView,loadPreferences,ocrBatchCancel,ocrBatchCatalog,ocrBatchClear,ocrBatchSave,ocrBatchScanner,ocrBatchStart,ocrBatchStatus,ocrCancel,ocrPdfCancel,ocrPdfPreview,ocrPdfRun,ocrPdfSave,ocrPrepCancel,ocrPrepPreview,ocrPrepRun,ocrPreview,ocrRun,ocrStatus,officeChoose,officeClear,officeExport,officeImport,openDocuments,openDroppedDocuments,openHistory,openLibrary,openPdf,pipelineCancel,pipelinePreview,pipelineStart,pipelineStatus,printPdf,protectPdf,readPdfImage,recordReading,releasePdf,releasePdfImages,removeLibrary,removeStudy,sanitizePdf,saveAnnotatedCopy,saveEpubState,saveOrganizedCopy,savePdfView,savePreferences,signPdf,structureCancel,structurePrepare,structureSave,updateStudy,validateSignature'"),true);
     for(const k of ['contextIsolation','sandbox','nodeIntegration','webSecurity','webviewTag'])assert.equal(win.webContents.getLastWebPreferences()[k],webPreferences[k],k);
   });
   await check('arquivos_restritos',async()=>{
@@ -1768,17 +1786,24 @@ async function runSmoke(){
   await require('./quality-pdf-conversion.cjs').runConversionChecks({run,check,expect,click,present,dialog,tempProfile,advOpen,advClose});
   await require('./quality-office.cjs').runOfficeChecks({run,check,expect,click,present,dialog,tempProfile,advOpen,advClose,chooseLayout,activePage});
   await require('./quality-archive.cjs').runArchiveChecks({run,check,expect,click,present,dialog,tempProfile,advOpen,advClose,chooseLayout,activePage});
+  await require('./quality-password.cjs').runPasswordChecks({run,check,expect,click,present,dialog,advClose,advOpen});
+  await require('./quality-protection.cjs').runProtectionChecks({run,check,expect,click,present,dialog,tempProfile,advClose});
+  await require('./quality-sanitization.cjs').runSanitizationChecks({run,check,expect,click,present,dialog,tempProfile,advClose});
+  await require('./quality-signature.cjs').runSignatureChecks({run,check,expect,click,present,dialog,tempProfile,advClose});
+  await require('./quality-signature-validation.cjs').runSignatureValidationChecks({run,check,expect,click,present,dialog,tempProfile,advClose});
+  await require('./quality-forms.cjs').runFormChecks({run,check,expect,click,present,dialog,tempProfile,advClose});
+  await require('./quality-pipeline.cjs').runPipelineChecks({run,check,expect,click,present,dialog,tempProfile,advClose});
   await check('motores_carregados_sob_demanda',async()=>{
     for(const name of ['pdf-module-','epub-module-','pdf.worker'])assert.ok([...requestedAssets].some(n=>n.startsWith('assets/'+name)),name);
   });
   dialog.showOpenDialog=originalDialog;
   const approved=checks.every(c=>c.status==='PASS');
-  console.log(JSON.stringify({version:'F6-06',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
+  console.log(JSON.stringify({version:'F7-06',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
   store.close();store=null;app.exit(approved?0:1);
 }
 if(!testMode&&!app.requestSingleInstanceLock()){app.quit();}else app.whenReady().then(start).catch(e=>{console.error('Falha na fundação:',e.message);app.exit(1);});
 app.on('second-instance',()=>{if(win&&!win.isDestroyed()){if(win.isMinimized())win.restore();win.focus();}});
 app.on('window-all-closed',()=>app.quit());
-app.on('will-quit',()=>{ocrLab?.reset();ocrPdfLab?.reset();ocrPrepLab?.reset();ocrBatchLab?.reset();officeService?.reset();editorLab?.reset();structureLab?.reset();epubEditor?.reset();if(store){store.close();store=null;}});
+app.on('will-quit',()=>{ocrLab?.reset();ocrPdfLab?.reset();ocrPrepLab?.reset();ocrBatchLab?.reset();officeService?.reset();protectionService?.reset();sanitizationService?.reset();signatureService?.reset();signatureValidationService?.reset();formService?.reset();pipelineService?.reset();editorLab?.reset();structureLab?.reset();epubEditor?.reset();if(store){store.close();store=null;}});
 // Best-effort cleanup of isolated profile only (normal userData never removed).
 process.on('exit',()=>{if(tempProfile)try{fs.rmSync(tempProfile,{recursive:true,force:true,maxRetries:1});}catch{}});

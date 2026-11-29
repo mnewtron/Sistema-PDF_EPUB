@@ -7,10 +7,11 @@ function verifyPdfaEvidence(evidence){
  if(bytes.toString('base64')!==evidence.base64||!bytes.subarray(0,8).toString().startsWith('%PDF-')||bytes.length!==evidence.bytes||createHash('sha256').update(bytes).digest('hex')!==evidence.sha256)throw Error('Hash/bytes da evidência PDF/A divergente.');
  return bytes;
 }
-async function publishPdfaEvidence(evidence,out,stamp,root){
+async function publishPdfaEvidence(evidence,out,stamp,root,stage='F6-06'){
  const bytes=verifyPdfaEvidence(evidence);
  if(!/^[\dTZ-]+$/.test(stamp))throw Error('Identificador inválido.');
- const name='MarcialReader_F6-06_PDFA_'+stamp+'.pdf',file=path.join(out,name);
+ if(!['F6-06','F7-06'].includes(stage))throw Error('Etapa inválida.');
+ const name='MarcialReader_'+stage+'_PDFA_'+stamp+'.pdf',file=path.join(out,name);
  require('./ocr-batch.cjs').validateDestination(file,'.pdf',root);
  await writeNew(file,bytes,'pdf');
  const saved=fs.readFileSync(file);if(createHash('sha256').update(saved).digest('hex')!==evidence.sha256)throw Error('Hash da amostra publicada divergente.');

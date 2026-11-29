@@ -1,0 +1,115 @@
+{
+  "stage": "F7-06",
+  "verifiedAt": "2026-11-29T21:28:35.422476+00:00",
+  "platform": "win32",
+  "parentCommit": "451936024674bfcac755c819e1d033d95c646ab7",
+  "lockSha256": "3875cb6bfcd9a37b14d18a905c6086288e78368e4417d940c72885ae8c0197fb",
+  "buildSha256": "e7c3c8dc5ccc8fd2360f23787706297378fbba77abc6d3875c1126cfc0fc1bbd",
+  "reportSha256": "7210e5f9302ed0f72ee45457bc7c3d3947cdd71bee513805b6cca7354d707be5",
+  "pdfaSha256": "0bb8a687fcec8d26da133b33a6508710a04600524211611fea562f64667d354e",
+  "veraPdfXmlSha256": "b884ebe1e415abe32a7066c0c652160037520b9cdd833964d233fafab6667d38",
+  "rawEvidence": {
+    "docs/validacao/evidencias/MarcialReader_F7-06_PDFA_2026-11-29T20-28-30-242Z.pdf.verapdf.xml": "28870c217a45a70588ee062f3aaefa1c46cd0ab699e5577e5f7269e09f0042bc",
+    "docs/validacao/evidencias/MarcialReader_F7-06_PDFA_2026-11-29T20-28-30-242Z.pdf": "0bb8a687fcec8d26da133b33a6508710a04600524211611fea562f64667d354e",
+    "docs/validacao/evidencias/MarcialReader_F7-06_2026-11-29T20-28-30-242Z.json": "7210e5f9302ed0f72ee45457bc7c3d3947cdd71bee513805b6cca7354d707be5"
+  },
+  "stateSha256": "5252d463bd487b4eaa0021e4ef2e65eb2bbf502b326e1d80917d58eab17010a6",
+  "results": {
+    "inventory": {
+      "exitCode": 0,
+      "runtimeStatus": "MATCH",
+      "matchingFiles": 2298,
+      "notices": 81,
+      "electronNotices": 2,
+      "ocrStatus": "RECORDED",
+      "ocrFiles": 76,
+      "ocrNotices": 0,
+      "ocrInventorySha256": "deb908220651c3e1593452254f2427304a263d511bc688a68aea29080d12d294",
+      "securityStatus": "MATCH",
+      "securityFiles": 1289,
+      "securityLicenses": 47,
+      "securityWheels": 4,
+      "securityInventorySha256": "89e5b4a747f7259eceebcf1bed0ea0e6dd04c2bfe16e6776e7089278adeb2d4a",
+      "securityContentSha256": "aea7d23fd606ee4258e630701432048a342a996ca41e11143f2e638dd529a211"
+    },
+    "check": {
+      "exitCode": 0
+    },
+    "test": {
+      "exitCode": 0,
+      "total": 434,
+      "passCount": 434
+    },
+    "python": {
+      "exitCode": 0,
+      "total": 3,
+      "passCount": 3
+    },
+    "editor": {
+      "exitCode": 0,
+      "total": 22,
+      "passCount": 22
+    },
+    "protection": {
+      "exitCode": 0,
+      "total": 4,
+      "passCount": 4
+    },
+    "sanitization": {
+      "exitCode": 0,
+      "total": 7,
+      "passCount": 7
+    },
+    "signature": {
+      "exitCode": 0,
+      "total": 6,
+      "passCount": 6
+    },
+    "signature_validation": {
+      "exitCode": 0,
+      "total": 10,
+      "passCount": 10
+    },
+    "forms": {
+      "exitCode": 0,
+      "total": 8,
+      "passCount": 8
+    },
+    "pipelines": {
+      "exitCode": 0,
+      "total": 7,
+      "passCount": 7
+    },
+    "build": {
+      "exitCode": 0
+    },
+    "smoke": {
+      "exitCode": 0,
+      "total": 190,
+      "passCount": 190,
+      "runtime": {
+        "electron": "45.5.0",
+        "chromium": "156.0.8078.109",
+        "sqlite": "3.54.1"
+      }
+    },
+    "inventory_final": {
+      "exitCode": 0,
+      "runtimeStatus": "MATCH",
+      "matchingFiles": 2298,
+      "notices": 81,
+      "electronNotices": 2,
+      "ocrStatus": "RECORDED",
+      "ocrFiles": 76,
+      "ocrNotices": 0,
+      "ocrInventorySha256": "deb908220651c3e1593452254f2427304a263d511bc688a68aea29080d12d294",
+      "securityStatus": "MATCH",
+      "securityFiles": 1289,
+      "securityLicenses": 47,
+      "securityWheels": 4,
+      "securityInventorySha256": "89e5b4a747f7259eceebcf1bed0ea0e6dd04c2bfe16e6776e7089278adeb2d4a",
+      "securityContentSha256": "aea7d23fd606ee4258e630701432048a342a996ca41e11143f2e638dd529a211"
+    }
+  },
+  "approved": true
+}

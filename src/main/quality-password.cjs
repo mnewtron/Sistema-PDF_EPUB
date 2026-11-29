@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+async function runPasswordChecks({run,check,expect,click,present,dialog,advClose,advOpen}){
+ const file=path.join(__dirname,'../../resources/fixtures/security/senha_demo.pdf'),before=fs.readFileSync(file),old=dialog.showOpenDialog;
+ const prompt=()=>expect(present('pdf-password-dialog'),true);
+ const seq=()=>run("document.querySelector('[data-testid=pdf-password-dialog]')?.dataset.sequence");
+ const retry=async value=>{const before=await seq();await submit(value);await expect("!!document.querySelector('[data-testid=pdf-password-retry]')&&document.querySelector('[data-testid=pdf-password-dialog]').dataset.sequence!=="+JSON.stringify(before),true);};
+ const submit=async value=>{await run("document.querySelector('[data-testid=pdf-password-input]').value="+JSON.stringify(value));await click('pdf-password-submit');};
+ // Open by triggering the real dialog, not advOpen which waits for completed opening.
+ async function start(){await advClose();if(await run(present('search-panel')))await click('quick-search');dialog.showOpenDialog=async()=>({canceled:false,filePaths:[file]});await click('quick-open');await prompt();}
+ try{
+  await check('f701a_cancelar_senha_libera_abertura',async()=>{await start();await click('pdf-password-cancel');await expect(present('pdf-password-dialog'),false);await expect("document.querySelectorAll('.tab-pair').length",0);await expect("document.querySelector('.open-notice')?.textContent.includes('cancelada')",true);});
+  await check('f701a_senha_incorreta_limite',async()=>{await start();for(let i=0;i<3;i++){if(i<2)await retry('incorreta');else await submit('incorreta');}await expect(present('pdf-password-dialog'),false);await expect("document.querySelector('.open-notice')?.textContent.includes('Limite de tentativas')",true);await expect("document.querySelectorAll('.tab-pair').length",0);});
+  await check('f701a_senha_correta_sem_extracao',async()=>{await start();await retry('incorreta');await submit('MarcialDemo2026');await expect(present('pdf-password-dialog'),false);await expect("document.querySelector('[data-testid=pdf-paper]')?.dataset.ready",'true');await expect("document.querySelector('[data-testid=pdf-protection-status]')?.textContent.includes('somente leitura por senha')",true);await expect("document.querySelector('[data-testid=pdf-text]')?.textContent",'');await expect(present('study-toggle'),false);await click('quick-print');await expect("document.querySelector('.open-notice')?.textContent.includes('impressão bloqueada')",true);await click('quick-organizer');await expect("document.querySelector('.open-notice')?.textContent.includes('operação bloqueada')",true);await click('quick-search');await run("(()=>{const e=document.querySelector('[data-testid=search-query]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,'termo');e.dispatchEvent(new Event('input',{bubbles:true}));})()");await click('search-submit');await expect("document.querySelector('[data-testid=search-status]')?.textContent.includes('bloqueada')",true);await click('quick-search');await advClose();assert.deepEqual(fs.readFileSync(file),before);});
+  await check('f701a_reabertura_exige_senha_e_original_intacto',async()=>{await start();await click('pdf-password-cancel');await expect(present('pdf-password-dialog'),false);await expect("document.querySelectorAll('.tab-pair').length",0);await expect("document.querySelector('.open-notice')?.textContent.includes('cancelada')",true);assert.deepEqual(fs.readFileSync(file),before);});
+ }finally{dialog.showOpenDialog=old;await advClose();}
+}
+module.exports={runPasswordChecks};

@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
+import {pdfAccess} from './access-policy';
 import type {Area} from '../../renderer/shell-model';
 import {matches,pageIndex,snippet,occurrenceAt,DEFAULT_SEARCH,queryPattern,MAX_SEARCH_PAGES,MAX_HITS,MAX_PAGE_MATCHES,type SearchOptions,type SearchHighlight,type SearchHit} from './search-model';
 export function SearchPanel({areas,active,docs,go,setHighlight,close}:{areas:Area[],active:number,docs:Map<string,PDFDocumentProxy>,go:(id:number,page:number)=>void,setHighlight:(search:SearchHighlight|null)=>void,close:()=>void}){
@@ -23,8 +24,9 @@ export function SearchPanel({areas,active,docs,go,setHighlight,close}:{areas:Are
  }
  async function search(){
   const q=query.trim();if(!queryPattern(q,options))return;
-  const documents=areas.filter(a=>a.pdf&&(scope==='all'||a.id===active));
-  if(!documents.length){reset();setStatus('Nenhum PDF no escopo selecionado.');return;}
+  const scoped=areas.filter(a=>a.pdf&&(scope==='all'||a.id===active));
+  const documents=scoped.filter(a=>{const d=docs.get(a.pdf!.key);return d&&pdfAccess(d).copy;});
+  if(!documents.length){reset();setStatus(scoped.length?'Pesquisa bloqueada pelas permissões do PDF.':'Nenhum PDF no escopo selecionado.');return;}
   const seq=++token.current;keys.current=documents.map(a=>a.pdf!.key);setBusy(true);setHits([]);setSelected(-1);setHighlight({query:q,options,keys:keys.current});setStatus('Pesquisando…');
   const r={hits:[] as SearchHit[],checked:0,failed:0,limited:false};partial.current=r;
   const started=Date.now();
@@ -44,7 +46,7 @@ export function SearchPanel({areas,active,docs,go,setHighlight,close}:{areas:Are
     if(r.checked%10===0){setStatus('Pesquisando… '+r.checked+' páginas');await new Promise(ok=>setTimeout(ok,0));}
    }
   }
-  if(token.current===seq){setHits([...r.hits]);setBusy(false);setStatus(resultStatus(r));}
+  if(token.current===seq){setHits([...r.hits]);setBusy(false);setStatus(resultStatus(r)+(documents.length<scoped.length?' · PDFs protegidos excluídos':''));}
  }
  const changeOption=(key:keyof SearchOptions,value:boolean)=>{setOptions(o=>({...o,[key]:value}));reset();};
  let offset=0;

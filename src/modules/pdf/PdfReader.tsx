@@ -2,6 +2,7 @@ import {restoreFocus} from '../../renderer/accessibility';
 import React,{useEffect,useRef,useState} from 'react';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
 import type {PdfState} from '../../renderer/shell-model';
+import {pdfAccess} from './access-policy';
 import {outline,type OutlineEntry} from './pdf-engine';
 import {useStudy,type PageSurface} from './use-study';
 import {useDrawing,StudyToolbar,StudyList} from './StudyTools';
@@ -35,7 +36,8 @@ export function PdfReader({doc,pdf,update,query,panel,toolbar,notebookTarget}:{d
  useEffect(()=>{pageInfo.current.clear();},[configuration]);
  const changeZoom=(delta:number)=>update({zoom:(pdf.fit==='manual'?pdf.zoom:effectiveZoom)+delta,fit:'manual'});
  const shownZoom=pdf.fit==='manual'?pdf.zoom:effectiveZoom;
- const study=useStudy(pdf.key,pdf.page,shownZoom,rendered,surfaces,scroll);
+ const access=pdfAccess(doc);
+ const study=useStudy(pdf.key,pdf.page,shownZoom,rendered,surfaces,scroll,access.annotate);
  // A abertura explícita do painel de marcações independe de Meu Espaço (F7).
  const [panelOverride,setPanelOverride]=useState(false);
  useEffect(()=>setPanelOverride(false),[panel]);
@@ -76,17 +78,18 @@ export function PdfReader({doc,pdf,update,query,panel,toolbar,notebookTarget}:{d
     <button className="button rotation-button" data-testid="pdf-rotate-right" aria-label="Girar visualização 90 graus à direita" title="Girar 90° à direita" onClick={()=>update({rotation:rotateView(pdf.rotation,1)})}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 1 0-3 9M21 3v7h-7"/></svg></button>
     <button className="button" data-testid="pdf-rotate-reset" aria-label="Restaurar orientação original" title="Restaurar orientação original (somente visualização)" disabled={pdf.rotation===0} onClick={()=>update({rotation:0})}>{pdf.rotation}°</button>
    </div>
-   {!toolbar&&<button className="button" data-testid="study-toggle-compact" aria-expanded={annotationsVisible} aria-controls="study-panel" title="Abrir painel de marcações locais" onClick={toggleAnnotations}>Marcações ({study.marks.length})</button>}
+   {!toolbar&&access.annotate&&<button className="button" data-testid="study-toggle-compact" aria-expanded={annotationsVisible} aria-controls="study-panel" title="Abrir painel de marcações locais" onClick={toggleAnnotations}>Marcações ({study.marks.length})</button>}
    <button className="button" data-testid="pdf-dark" aria-pressed={pdf.dark} onClick={()=>update({dark:!pdf.dark})} title="Inverte visualmente a página, inclusive imagens; não altera o PDF">Papel {pdf.dark?'claro':'escuro'}</button>
   </div>
-  {toolbar&&<StudyToolbar study={study} drawing={drawing} visible={annotationsVisible} toggle={toggleAnnotations}/>}
+  {toolbar&&access.annotate&&<StudyToolbar study={study} drawing={drawing} visible={annotationsVisible} toggle={toggleAnnotations}/>}
+  {access.protected&&<div className="pdf-message" data-testid="pdf-protection-status" role="status">PDF protegido · {access.copy?"seleção permitida":"seleção bloqueada"} · {access.annotate?"anotações locais permitidas":"anotações bloqueadas"}{access.passwordRequired?" · somente leitura por senha":""}. Permissões não são DRM absoluto.</div>}
   <div className="pdf-body">{tocOpen&&<aside className="pdf-outline" id="pdf-outline" data-testid="pdf-outline" data-focus-zone="sumário PDF" aria-label="Sumário do PDF"><strong>Sumário do PDF</strong>{toc.length?toc.map((e,i)=><button key={i} data-testid={'outline-'+i} aria-current={e.page===pdf.page?"page":undefined} style={{paddingLeft:8+Math.min(5,e.depth)*12}} onClick={()=>update({page:e.page})}>{e.title} <small>p. {e.page}</small></button>):<p>Sem sumário interno disponível.</p>}</aside>}
   {thumbnailsVisible&&<PdfThumbnails doc={doc} page={pdf.page} pages={pdf.pages} rotation={pdf.rotation} dark={pdf.dark} go={page=>update({page})} close={()=>{setThumbOpen(false);setThumbOverride(false);restoreFocus('[data-testid=pdf-thumbnails]');}}/>}
   <div className={'pdf-scroll pdf-layout-'+pdf.layout} ref={scroll} tabIndex={0} role="region" aria-label={"Leitura PDF, página "+pdf.page+" de "+pdf.pages} data-focus-zone="leitura PDF" data-testid="pdf-scroll" onKeyDown={e=>{if(e.defaultPrevented||e.nativeEvent.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.target instanceof HTMLElement&&e.target.matches('input,textarea,select,button'))return;if(pdf.layout==='continuous')return;
    if(e.key==='PageDown'||e.key==='PageUp'){e.preventDefault();if(!e.repeat)turn(e.key==='PageDown'?1:-1);}
    if(e.key==='Home'||e.key==='End'){e.preventDefault();update({page:e.key==='Home'?1:pdf.pages});}}}>
    {pdf.layout==='single'?renderPage(pdf.page):pdf.layout==='spread'?<div className="pdf-spread" data-testid="pdf-spread">{spreadPages(pdf.page,pdf.pages).map(n=><div className="pdf-spread-item" data-active={n===pdf.page} key={n}>{renderPage(n)}<div className="pdf-page-label">Página {n} de {pdf.pages}</div></div>)}</div>:<PdfContinuous key={configuration} page={pdf.page} pages={pdf.pages} estimate={estimate} scroll={scroll} onPage={page=>update({page})} render={renderPage}/>}
-  </div>{annotationsVisible&&<StudyList study={study} update={update} close={closeAnnotations}/>}</div>
+  </div>{access.annotate&&annotationsVisible&&<StudyList study={study} update={update} close={closeAnnotations}/>}</div>
   <div className="pdf-message" role="status" data-testid="pdf-status">{status||'PDF somente leitura · texto selecionável · Ctrl + rolagem: zoom'}</div>
  </section>;
 }

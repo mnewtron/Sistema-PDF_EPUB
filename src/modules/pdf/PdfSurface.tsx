@@ -1,4 +1,5 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {pdfAccess} from './access-policy';
 import {TextLayer,AnnotationMode} from 'pdfjs-dist';
 import type {PDFDocumentProxy,RenderTask} from 'pdfjs-dist';
 import type {PdfState} from '../../renderer/shell-model';
@@ -34,11 +35,16 @@ export function PdfSurface({doc,pdf,page,width,height,query,surfaces,study,drawi
    c.width=Math.max(1,Math.floor(viewport.width));c.height=Math.max(1,Math.floor(viewport.height));p.style.width=c.width+'px';p.style.height=c.height+'px';
    l.style.setProperty('--total-scale-factor',String(viewport.scale*viewport.userUnit));l.style.setProperty('--scale-round-x','1px');l.style.setProperty('--scale-round-y','1px');
    render=source.render({canvas:c,viewport,annotationMode:AnnotationMode.ENABLE});await render.promise;if(!live)return;
-   const content=await source.getTextContent();if(!live)return;
-   text=new TextLayer({textContentSource:content,container:l,viewport});await text.render();if(!live)return;
-   index.current=pageIndex(content.items as {str?:string;hasEOL?:boolean}[]);divs.current=text.textDivs;
+   const allowed=pdfAccess(doc).copy;
+   let hasText=false;
+   if(allowed){
+    const content=await source.getTextContent();if(!live)return;
+    text=new TextLayer({textContentSource:content,container:l,viewport});await text.render();if(!live)return;
+    index.current=pageIndex(content.items as {str?:string;hasEOL?:boolean}[]);divs.current=text.textDivs;
+    hasText=content.items.some(i=>'str' in i&&i.str.trim());
+   }
    const geometry={viewport,view:source.view};entry.geometry=geometry;setG(geometry);p.dataset.renderPage=String(page);p.dataset.rotation=String(rotation);p.dataset.viewRotation=String(pdf.rotation);p.dataset.fit=pdf.fit;p.dataset.ready='true';
-   callbacks.current(page,Math.max(1,Math.round(scale*100)),content.items.some(i=>'str' in i&&i.str.trim())?'':'Sem texto extraível nesta página (OCR em etapa futura).',c.height);
+   callbacks.current(page,Math.max(1,Math.round(scale*100)),!allowed?'PDF protegido · seleção e cópia bloqueadas nesta etapa.':hasText?'':'Sem texto extraível nesta página (OCR em etapa futura).',c.height);
   })().catch(()=>{if(live){p.dataset.ready='error';callbacks.current(page,pdf.zoom,'Não foi possível concluir a renderização desta página.',Math.max(c.height,160));}});
   return()=>{live=false;entry.geometry=null;render?.cancel();text?.cancel();};
  },[doc,page,pdf.zoom,pdf.rotation,pdf.fit,pdf.layout,width,height,surfaces]);
