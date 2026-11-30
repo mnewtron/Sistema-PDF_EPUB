@@ -1,0 +1,17 @@
+# F9-03 — Robustez, desempenho e memória
+29/11/2026 (Manaus) | v0.9.0 | revisão 1.17 homologada.
+F9-02 R1 homologada: 28/28 critérios, 892 verificações, sem observações. Menus preservados.
+
+## Alterações e limites
+- Seleção de até 64 arquivos; permanecem 5 abas, 100 MiB por PDF, limite EPUB anterior e 150 MiB agregado de arquivos autorizados. Esses valores não limitam todo o RSS: motores, DOM, imagens e caches custam memória adicional.
+- Leitura em blocos de até 1 MiB com verificação de geração. Cancelamento explícito da abertura no renderer, IPC autorizado sem parâmetros nem caminhos; cancela lote pendente no seletor/leitura e libera reservas. Abas concluídas anteriormente permanecem. O seletor nativo deve ser fechado pelos seus próprios controles; não há cancelamento forçado de chamadas síncronas do sistema.
+- Limpeza de itens parcialmente carregados e leases de todas as fontes pendentes, inclusive falhas. PDF worker: cancelamento, prazo, destruição/terminação e retirada do listener. PDF superfície: cancelamento de renderização e tentativa de cleanup da página; PDF.js pode manter caches compartilhados.
+- EPUB: prazo global de 30 s de processamento cooperativo, checagens de cancelamento e pausas periódicas de 1024 nós; mantém 300.000 nós, limite de texto e imagens anteriores. Parser e object URLs são liberados ao falhar. Trechos síncronos do parser não são preemptivos.
+- IA generativa: aborta verificação de integridade em curso, com stream abortável; cancelamento impede lançamento tardio; motores semânticos/generativos tentam SIGKILL após 1 s quando ainda não encerrados, mantendo exclusão enquanto aguardam fechamento. Nenhuma mudança nos prompts, corpus, modelo, licenças ou permissões.
+- Encerramento inesperado do renderer revoga sessão; em modo normal apresenta aviso e fecha janela, sem reabrir documentos nem repetir gravações automaticamente. Não garante recuperar trabalho não salvo. Teste estrutural, não injeção de crash real.
+- Inicialização continua sob demanda. Nenhum carregamento antecipado de PDF/EPUB/IA, novo pacote, mudança de CSS, SQLite, segurança anterior ou originais.
+
+## Evidências e método
+O smoke inclui 6 novos cenários: cancelamento preservando aba anterior; falha individual e reabertura; PDF 1000 páginas/1-500-1000-1 com até 8 canvases; três ciclos de cinco documentos mistos e liberação de reservas; cancelar busca e reabrir; hashes/leases finais. 11 novos unitários. Esperados 558 unitários, 240 integrados, 75 Python e 36 inferências reais (909).
+Linha F9_03_METRICS em stdout: tempo desde início do módulo ao shell pronto, abertura de abas/leases, tempo até visualização PDF 1000, mediana/p95 de 3 ciclos, amostras agregadas RSS/private/CPU/processos, 0 leases e 0 bytes após fechamento, hashes de 7 originais. Sem caminhos de usuário no relatório. Amostras sintéticas pequenas em bytes, não garantem todos os PDFs grandes em MB. Cache OS não controlado, amostras não são picos absolutos. Não comparar diretamente tempos com o benchmark F8-06 (método/amostras diferentes). O benchmark integral e metas de release ficam em F9-06; nenhum ganho universal alegado.
+Teste manual: abrir PDF/EPUB, cancelar abertura (se ainda em andamento), reabrir, 5 abas, navegação/zoom, busca, IA e menus. Windows completo aprovado pelo responsável: 41/41 critérios e 909 verificações; relatório JSON, inventários, leases zerados, originais e regressões confirmados, sem observações. Não criar commit.

@@ -42,7 +42,7 @@ function decodeEngineResult(buffer,validate,platform=process.platform){
 function installedRuntime(){if(process.platform!=='win32'||process.arch!=='x64'||!process.env.LOCALAPPDATA)return null;const root=path.join(process.env.LOCALAPPDATA,'MarcialReader-AI','F8-03A');return {root,exe:path.join(root,'bin','llama-completion.exe'),model:path.join(root,config.modelFile.name)};}
 function regular(p,dir=false){const s=fs.lstatSync(p);if(s.isSymbolicLink()||!(dir?s.isDirectory():s.isFile()))throw Error('Runtime inválido.');return s;}
 function ready(rt){try{if(!rt)return false;for(let p=rt.root;;p=path.dirname(p)){regular(p,true);if(p===path.dirname(p))break;}regular(path.dirname(rt.exe),true);return regular(rt.model).size===config.modelFile.bytes&&Object.entries(config.files).every(([n,r])=>regular(path.join(rt.root,'bin',n)).size===r.bytes)&&fs.readdirSync(path.join(rt.root,'bin')).sort().join(',')===Object.keys(config.files).sort().join(',');}catch{return false;}}
-async function verify(rt){if(!ready(rt))return false;for(const [p,r] of [[rt.model,config.modelFile],...Object.entries(config.files).map(([n,r])=>[path.join(rt.root,'bin',n),r])]){const hash=crypto.createHash('sha256');for await(const b of fs.createReadStream(p))hash.update(b);if(hash.digest('hex')!==r.sha256)return false;}return true;}
+async function verify(rt,signal){if(signal?.aborted||!ready(rt))return false;for(const [p,r] of [[rt.model,config.modelFile],...Object.entries(config.files).map(([n,r])=>[path.join(rt.root,'bin',n),r])]){const hash=crypto.createHash('sha256');for await(const b of fs.createReadStream(p,{signal}))hash.update(b);if(hash.digest('hex')!==r.sha256)return false;}return true;}
 // The Windows CRT can corrupt non-ASCII argv before llama.cpp reads the prompt.
  // Send the canonical synthetic prompt as its original UTF-8 bytes, without a BOM.
 function preparePrompt(t){
@@ -100,12 +100,12 @@ function createGenerativeService({getWindow,runtime=installedRuntime,isReady=rea
   if(busy||exporting||otherBusy())return fail('Já existe uma operação de IA em execução.');
   const rt=runtime();if(!isReady(rt))return fail('Modelo generativo não preparado.');
   return new Promise(resolve=>{
-   let child,temporary,done=false,reason=null,timer,out=[],bytes=0,errBytes=0;const start=Date.now();
-   const settle=r=>{if(done)return;done=true;clearTimeout(timer);try{temporary?.cleanup();}catch{r=fail('Não foi possível remover o arquivo temporário da IA.');}busy=null;resolve(r);};
-   const stop=msg=>{if(done||reason)return;reason=msg;if(child)try{child.kill();}catch{}};
+   let child,temporary,done=false,reason=null,timer,forceTimer,out=[],bytes=0,errBytes=0;const verification=new AbortController();const start=Date.now();
+   const settle=r=>{if(done)return;done=true;clearTimeout(timer);clearTimeout(forceTimer);verification.abort();try{temporary?.cleanup();}catch{r=fail('Não foi possível remover o arquivo temporário da IA.');}busy=null;resolve(r);};
+   const stop=msg=>{if(done||reason)return;reason=msg;verification.abort();if(!child){settle(fail(reason));return;}if(child)try{child.kill();}catch{}if(!done)forceTimer=setTimeout(()=>{if(!done)try{child.kill('SIGKILL');}catch{}},1000);};
    busy={stop};timer=setTimeout(()=>stop('Tempo limite de geração excedido.'),90000);
    (async()=>{try{
-    const valid=await verifyFiles(rt);if(reason)return settle(fail(reason));if(!valid)return settle(fail('Integridade do modelo ou motor divergente.'));
+    const valid=await verifyFiles(rt,verification.signal);if(done||reason)return settle(fail(reason));if(!valid)return settle(fail('Integridade do modelo ou motor divergente.'));
     const env={};for(const k of ['SystemRoot','WINDIR','TEMP','TMP','LOCALAPPDATA','USERPROFILE'])if(process.env[k])env[k]=process.env[k];
     env.PATH=process.platform==='win32'&&env.SystemRoot?path.join(env.SystemRoot,'System32'):'/usr/bin:/bin';
     temporary=preparePrompt(t);

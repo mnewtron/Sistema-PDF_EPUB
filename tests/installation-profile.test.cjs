@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os');
+const {installationProfile,PRODUCT}=require('../src/main/installation-profile.cjs');
+function fixture(t){const base=fs.mkdtempSync(path.join(os.tmpdir(),'mr-install-profile-'));t.after(()=>fs.rmSync(base,{recursive:true,force:true}));const root=path.join(base,'Programs',PRODUCT,'resources','app'),appData=path.join(base,'Roaming');fs.mkdirSync(root,{recursive:true});return {root,appData,base};}
+function marker(root,m={product:PRODUCT,format:1,revision:'1.18'}){fs.writeFileSync(path.join(root,'installation.json'),JSON.stringify(m));}
+test('F9-04: desenvolvimento mantém perfil anterior',t=>{const f=fixture(t);assert.equal(installationProfile(f.root,f.appData),path.join(f.appData,'MarcialReader-Development'));});
+test('F9-04: instalação usa perfil separado e estável',t=>{const f=fixture(t);marker(f.root);assert.equal(installationProfile(f.root,f.appData,true),path.join(f.appData,PRODUCT));});
+test('F9-04: marcador fora de escopo recusado',t=>{const f=fixture(t);for(const m of [{product:'outro',format:1,revision:'1.18'},{product:PRODUCT,format:2,revision:'1.18'},{product:PRODUCT,format:1,revision:'1.18',path:'C:/'}]){marker(f.root,m);assert.throws(()=>installationProfile(f.root,f.appData,true),/inválido/);}});
+test('F9-04: manutenção bloqueia inicialização instalada, não desenvolvimento',t=>{const f=fixture(t);marker(f.root);fs.writeFileSync(path.join(f.base,'Programs','.'+PRODUCT+'.lock'),'1');assert.throws(()=>installationProfile(f.root,f.appData,true),/manutenção/);fs.unlinkSync(path.join(f.root,'installation.json'));assert.match(installationProfile(f.root,f.appData),/Development$/);});
+test('F9-04: pacote sem marcador não pode abrir perfil de desenvolvimento',t=>{const f=fixture(t);assert.throws(()=>installationProfile(f.root,f.appData,true),/ausente/);marker(f.root);assert.throws(()=>installationProfile(f.root,f.appData),/fora do pacote/);});

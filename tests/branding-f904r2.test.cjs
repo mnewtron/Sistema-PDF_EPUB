@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {assetKey,CSP,MIME}=require('../src/main/security.cjs');
+const read=n=>fs.readFileSync(path.join(__dirname,'..',n));
+test('R2 original da marca preservado',()=>assert.equal(crypto.createHash('sha256').update(read('resources/branding/logo-original.png')).digest('hex'),'7f3a0691840212307d82dd0cd513390b79fa9713bf0ddd6aa1cba617c785ec54'));
+test('R2 PNG local com dimensões fixas',()=>{const b=read('public/brand/marcialreader.png');assert.equal(b.readUInt32BE(16),256);assert.equal(b.readUInt32BE(20),256);});
+test('R2 somente ativo de marca exato permitido',()=>{assert.equal(assetKey('marcialreader://app/brand/marcialreader.png'),'brand/marcialreader.png');for(const u of ['marcialreader://app/brand/outro.png','marcialreader://app/brand/marcialreader.png?x=1','file:///brand/marcialreader.png','https://example.com/brand/marcialreader.png'])assert.equal(assetKey(u),null);assert.equal(MIME['.png'],'image/png');assert.match(CSP,/img-src 'self' data: blob:/);});
+test('R2 escolha de movimento respeitada',()=>{const css=read('src/renderer/branding.css').toString();assert.match(css,/prefers-reduced-motion:no-preference/);assert.match(css,/prefers-reduced-motion:reduce/);assert.match(css,/animation:none!important/);assert.match(css,/transition:none!important/);});
+test('R2 contraste e acentos sem alteração das dimensões',()=>{const css=read('src/renderer/branding.css').toString();assert.match(css,/forced-colors:active/);assert.match(css,/HighlightText/);assert.match(css,/--mr-blue/);assert.match(css,/--mr-violet/);assert.doesNotMatch(css,/transform\s*:|line-clamp/);});
+test('R2 marcador instalado aceita revisão sem mudar perfil',()=>{const {installationProfile,PRODUCT}=require('../src/main/installation-profile.cjs');const io={existsSync:p=>p.endsWith('installation.json'),readFileSync:()=>JSON.stringify({product:PRODUCT,format:1,revision:'1.20'})};assert.equal(installationProfile('/a/resources/app','/u',true,io),path.join('/u',PRODUCT));});

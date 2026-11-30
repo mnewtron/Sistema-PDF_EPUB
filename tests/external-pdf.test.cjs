@@ -1,0 +1,11 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {parseExternal,queueExternal,regularExternal}=require('../src/main/external-pdf.cjs');
+const argv=f=>['MarcialReader.exe','--mr-open-pdf',f];
+test('R1 aceita PDF local absoluto com espaços e acentos',()=>assert.deepEqual(parseExternal(argv('C:\\Meu espaço\\Ação.PDF')),['C:\\Meu espaço\\Ação.PDF']));
+test('R1 recusa caminhos relativos, UNC, ADS, flags, outros formatos',()=>{for(const f of ['foo.pdf','\\\\host\\a.pdf','C:\\a.pdf:evil.pdf','https://x/a.pdf','C:\\a.epub','C:\\..\\a.pdf','--no-sandbox','C:\\foo.\\a.pdf'])assert.deepEqual(parseExternal(argv(f)),[]);});
+test('R1 aceita apenas comando explícito e argumentos esperados',()=>{assert.deepEqual(parseExternal(['mr','C:\\a.pdf']),[]);assert.deepEqual(parseExternal([...argv('C:\\a.pdf'),'--no-sandbox']),[]);});
+test('R1 fila limitada a cinco e deduplicada, consumo único',()=>{const q=queueExternal();for(let i=0;i<7;i++)q.add(argv('C:\\'+i+'.pdf'));q.add(argv('C:\\0.PDF'));assert.equal(q.pending(),true);assert.equal(q.take(2).length,2);assert.equal(q.take(5).length,3);assert.equal(q.pending(),false);});
+test('R1 fila pode ser revogada',()=>{const q=queueExternal();q.add(argv('C:\\a.pdf'));q.clear();assert.equal(q.pending(),false);});
+test('R1 rejeita link ou pasta no lugar de arquivo',async()=>{for(const st of [{isSymbolicLink:()=>true,isFile:()=>true},{isSymbolicLink:()=>false,isFile:()=>false}])await assert.rejects(regularExternal('C:\\a.pdf',{lstat:async()=>st}));});
+test('R1 verifica também ancestrais',async()=>await assert.rejects(regularExternal('C:\\dir\\a.pdf',{lstat:async p=>({isSymbolicLink:()=>p.endsWith('dir'),isFile:()=>p.endsWith('.pdf'),isDirectory:()=>!p.endsWith('.pdf')})})));

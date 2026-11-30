@@ -1,4 +1,8 @@
 # MR-041 — Menus responsivos e agrupados
-29/11/2026 | Prioridade alta | Pendente | Fase 9, antes de lançamento
+29/11/2026 | Prioridade alta | Homologada F9-01 | Fase 9, antes de lançamento
 Origem: observação da homologação F8-01, captura da Ribbon horizontal com barra de rolagem. Causa: .ribbon overflow-x:auto e .tool-group flex:none.
 Requisito: usar toda a largura disponível, sem depender de barra de rolagem horizontal para encontrar comandos; grupos semânticos, quebra/adaptação responsiva ou menus compactos acessíveis e previsíveis, sem esconder funcionalidades. Categorias candidatas Arquivo, Leitura, Exibir, Estudo, Editar, Converter, OCR, Segurança, Automação, IA; é proposta, não alteração aprovada de layout específico. Preservar temas, atalhos, foco, rótulos e área de leitura. Testar 1366x768 e 1920x1080, 100–200% escala Windows, janela redimensionada, navegação por teclado e regressão integral. Não solução cosmética simplesmente ocultando barra. Nenhuma mudança na Ribbon nesta F8-02; evitar alteração de escopo.
+
+F9-01: implementação incremental com categorias originais, grupos semânticos, flex-wrap, textos refluíveis e controles rápidos responsivos. Sem remover comandos. Em altura reduzida, rolagem vertical superior; abas de documentos têm rolagem própria. Testes e critérios em F9-01_Menus_Responsivos.md. Homologação Windows confirmada pelo responsável, sem observações.
+
+F9-02: agrupamento homologado e aprovado pelo responsável; solicitação complementar de menor altura, sem remover comandos. F9-02 R1 aplica densidade visual, mantém rótulos, acessibilidade e identidade do projeto. Reteste Windows homologado: novo tamanho aprovado, 28/28 critérios e 892 verificações.

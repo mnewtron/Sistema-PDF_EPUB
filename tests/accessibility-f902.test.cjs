@@ -1,0 +1,16 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const read=n=>fs.readFileSync(path.join(__dirname,'..',n),'utf8');
+const shell=read('src/renderer/main.tsx'),a11y=read('src/renderer/accessibility.ts'),css=read('src/renderer/style.css'),pdf=read('src/modules/pdf/PdfReader.tsx'),epub=read('src/modules/epub/EpubReader.tsx');
+test('bypass antecede as barras e possui destino nomeado',()=>{assert.ok(shell.indexOf('data-testid="skip-to-reading"')<shell.indexOf('data-testid="upper-bars"'));assert.match(shell,/data-testid="workspace" tabIndex=\{-1\} aria-label/);assert.match(a11y,/pdf-scroll.*epub-viewport/);});
+test('bypass e retorno não escapam de diálogo aberto',()=>{assert.equal((a11y.match(/if\(modalOpen\(\)\)return;/g)||[]).length,2);assert.match(a11y,/:disabled,\[aria-disabled/);assert.match(a11y,/focusReadingArea\(\);/);});
+test('retorno de foco em ajuda e ferramentas',()=>{for(const n of ['help','ai','pipeline','formLab','signature','protection','convert','library'])assert.ok(shell.includes('returnFocus('+n+'Origin.current'));});
+test('anúncios persistentes atômicos e sem interrupção',()=>{for(const s of [shell,pdf])assert.match(s,/role="status" aria-live="polite" aria-atomic="true"/);assert.match(epub,/data-testid="epub-section" role="status" aria-atomic="true"/);});
+test('navegação PDF limita entrada e tem ação explícita',()=>{assert.match(pdf,/Number.isInteger\(page\).*page<1.*page>pdf.pages/);assert.match(pdf,/aria-describedby="pdf-page-help" required/);assert.match(pdf,/type="submit" data-testid="pdf-go-page"/);});
+test('fonte EPUB possui rótulo associado e grupo',()=>{assert.match(epub,/role="group" className="epub-font-group"/);assert.match(epub,/htmlFor="epub-font-control"/);assert.match(epub,/id="epub-font-control"/);});
+test('senha mantém máscara e descreve erro',()=>{const p=read('src/renderer/PdfPasswordDialog.tsx');assert.match(p,/aria-describedby="pdf-password-instruction" aria-invalid=\{prompt.retry\} type="password"/);assert.match(p,/id="pdf-password-instruction" role="alert"/);});
+test('bypass visível no foco e compatível com cores forçadas',()=>{assert.match(css,/\.skip-reading:not\(:focus\)/);assert.match(css,/\.skip-reading:focus\{[^}]*outline:3px solid var\(--focus\)/);assert.match(css,/\.skip-reading:focus,\.workspace:focus-visible\{outline:3px solid Highlight!important/);});
+const token=read('src/renderer/tokens.css');
+const lum=hex=>{const c=hex.match(/\w\w/g).map(n=>parseInt(n,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722;};
+const ratio=(a,b)=>(Math.max(lum(a),lum(b))+.05)/(Math.min(lum(a),lum(b))+.05);
+for(const [i,theme] of token.split('}').slice(0,2).entries())test('contraste tokens essenciais '+(i?'noturno':'claro'),()=>{const t=Object.fromEntries([...theme.matchAll(/--([\w-]+):#([a-fA-F0-9]{6})(?![a-fA-F0-9])/g)].map(m=>[m[1],m[2]]));for(const [a,b,min] of [['text','card',4.5],['muted','card',4.5],['on-primary','primary',4.5],['nav-text','nav',4.5],['focus','card',3],['control-border','card',3]])assert.ok(ratio(t[a],t[b])>=min,a+'/'+b);});

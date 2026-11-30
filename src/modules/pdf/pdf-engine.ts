@@ -7,10 +7,13 @@ GlobalWorkerOptions.workerSrc=new URL(worker,location.href).href;
 const assets=new URL('./pdf-assets/',location.href).href;
 const disposers=new WeakMap<PDFDocumentProxy,()=>void>();
 export function disposePdf(doc:PDFDocumentProxy){disposers.get(doc)?.();disposers.delete(doc);}
-export async function loadPdf(bytes:Uint8Array,organizer=false,requestPassword?:PasswordRequest):Promise<PDFDocumentProxy>{
+export async function loadPdf(bytes:Uint8Array,organizer=false,requestPassword?:PasswordRequest,signal?:AbortSignal):Promise<PDFDocumentProxy>{
+ if(signal?.aborted)throw Error('Abertura do PDF cancelada.');
  const port=new Worker(organizer?new URL("./assets/mr-organizer.worker.mjs",location.href):GlobalWorkerOptions.workerSrc,{type:"module"});
- const bridge=PDFWorker.create({port});
- const task=getDocument({worker:bridge,disableWorkerRendering:true,data:bytes,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/',iccUrl:assets+'iccs/',enableXfa:false,useWorkerFetch:false,maxImageSize:32_000_000,canvasMaxAreaInBytes:32_000_000});
+ let bridge:PDFWorker;
+ try{bridge=PDFWorker.create({port});}catch(e){port.terminate();throw e;}
+ let task:ReturnType<typeof getDocument>;
+ try{task=getDocument({worker:bridge,disableWorkerRendering:true,data:bytes,cMapUrl:assets+'cmaps/',cMapPacked:true,standardFontDataUrl:assets+'standard_fonts/',wasmUrl:assets+'wasm/',iccUrl:assets+'iccs/',enableXfa:false,useWorkerFetch:false,maxImageSize:32_000_000,canvasMaxAreaInBytes:32_000_000});}catch(e){bridge.destroy();port.terminate();throw e;}
  let timer:ReturnType<typeof setTimeout>|undefined;
  const prompts=new AbortController();let tries=0,asked=false;
  let rejectPrompt:(reason:Error)=>void=()=>{};
@@ -31,10 +34,14 @@ export async function loadPdf(bytes:Uint8Array,organizer=false,requestPassword?:
    update(value);
   }).catch(()=>rejectPrompt(Error('Abertura do PDF cancelada.')));
  };
+ let abortReject:(reason:Error)=>void=()=>{};
+ const canceled=new Promise<never>((_,reject)=>{abortReject=reject;});
+ const abort=()=>abortReject(Error('Abertura do PDF cancelada.'));
+ signal?.addEventListener('abort',abort,{once:true});
  const failure=new Promise<never>((_,reject)=>port.addEventListener('error',()=>reject(Error('Falha ao iniciar motor PDF.')),{once:true}));
- try{const doc=await Promise.race([task.promise.then(async doc=>{await registerPdfAccess(doc,asked);return doc;}),failure,passwordFailure,deadline]); disposers.set(doc,()=>{const stop=setTimeout(()=>{bridge.destroy();port.terminate();},2000);void task.destroy().catch(()=>{}).finally(()=>{clearTimeout(stop);bridge.destroy();port.terminate();});});return doc;}
- catch(e){void task.destroy().catch(()=>{});bridge.destroy();port.terminate();throw e;}
- finally{prompts.abort();clearTimeout(timer);}
+ try{const doc=await Promise.race([task.promise.then(async doc=>{await registerPdfAccess(doc,asked);return doc;}),failure,passwordFailure,deadline,canceled]); disposers.set(doc,()=>{let stopped=false;const shutdown=()=>{if(!stopped){stopped=true;try{bridge.destroy();}catch{}finally{port.terminate();}}};const stop=setTimeout(shutdown,2000);void Promise.resolve().then(()=>task.destroy()).catch(()=>{}).finally(()=>{clearTimeout(stop);shutdown();});});return doc;}
+ catch(e){void Promise.resolve().then(()=>task.destroy()).catch(()=>{});try{bridge.destroy();}catch{}finally{port.terminate();}throw e;}
+ finally{signal?.removeEventListener('abort',abort);prompts.abort();clearTimeout(timer);}
 }
 export type OutlineEntry={title:string;page:number;depth:number};
 export async function outline(doc:PDFDocumentProxy):Promise<OutlineEntry[]>{

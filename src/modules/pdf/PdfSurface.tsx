@@ -1,7 +1,7 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {pdfAccess} from './access-policy';
 import {TextLayer,AnnotationMode} from 'pdfjs-dist';
-import type {PDFDocumentProxy,RenderTask} from 'pdfjs-dist';
+import type {PDFDocumentProxy,PDFPageProxy,RenderTask} from 'pdfjs-dist';
 import type {PdfState} from '../../renderer/shell-model';
 import {matches,pageIndex,type SearchHighlight} from './search-model';
 import {useStudy,type SurfaceRegistry,type PageSurface} from './use-study';
@@ -21,12 +21,13 @@ export function PdfSurface({doc,pdf,page,width,height,query,surfaces,study,drawi
   return()=>{if(surfaces.current.get(page)===entry)surfaces.current.delete(page);};
  },[page,surfaces]);
  useEffect(()=>{
-  let live=true,render:RenderTask|undefined,text:TextLayer|undefined;
+  let live=true,render:RenderTask|undefined,text:TextLayer|undefined,source:PDFPageProxy|undefined;
+  const clean=()=>{try{source?.cleanup();}catch{}};
   const c=canvas.current!,l=layer.current!,p=paper.current!,entry=surfaces.current.get(page)!;
   entry.geometry=null;p.dataset.ready='false';setG(null);index.current=null;divs.current=[];markers.current?.replaceChildren();l.replaceChildren();
   const selection=window.getSelection();if(selection?.anchorNode&&l.contains(selection.anchorNode))selection.removeAllRanges();
   (async()=>{
-   const source=await doc.getPage(page);if(!live)return;
+   source=await doc.getPage(page);if(!live){clean();return;}
    const rotation=pageRotation(source.rotate,pdf.rotation),base=source.getViewport({scale:1,rotation});
    let scale=boundedScale(readingScale(pdf.fit,pdf.zoom,base.width,base.height,width,height),base.width,base.height);
    // Keep at most ~64 MiB of canvas pixels across 8 continuous surfaces / 2 spread surfaces.
@@ -46,7 +47,7 @@ export function PdfSurface({doc,pdf,page,width,height,query,surfaces,study,drawi
    const geometry={viewport,view:source.view};entry.geometry=geometry;setG(geometry);p.dataset.renderPage=String(page);p.dataset.rotation=String(rotation);p.dataset.viewRotation=String(pdf.rotation);p.dataset.fit=pdf.fit;p.dataset.ready='true';
    callbacks.current(page,Math.max(1,Math.round(scale*100)),!allowed?'PDF protegido · seleção e cópia bloqueadas nesta etapa.':hasText?'':'Sem texto extraível nesta página (OCR em etapa futura).',c.height);
   })().catch(()=>{if(live){p.dataset.ready='error';callbacks.current(page,pdf.zoom,'Não foi possível concluir a renderização desta página.',Math.max(c.height,160));}});
-  return()=>{live=false;entry.geometry=null;render?.cancel();text?.cancel();};
+  return()=>{live=false;entry.geometry=null;render?.cancel();text?.cancel();if(render)void render.promise.catch(()=>{}).finally(clean);else clean();};
  },[doc,page,pdf.zoom,pdf.rotation,pdf.fit,pdf.layout,width,height,surfaces]);
  useEffect(()=>{const c=canvas.current!,l=layer.current!;return()=>{c.width=0;c.height=0;l.replaceChildren();};},[]);
  useEffect(()=>{

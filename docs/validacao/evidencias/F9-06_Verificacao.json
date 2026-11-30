@@ -1,0 +1,145 @@
+{
+  "stage": "F9-06",
+  "revision": "1.23",
+  "approved": true,
+  "parentCommit": "2d0bab5014624f7cdda487d0fd060e87090c648a",
+  "stateSha256": "3624f58f9926ad853d427963623b75e489a6205871aaaa81d99f6e0b290d1c5c",
+  "archiveSha256": "71c1f97bfc257c1ebced1e4b12e17c04ff2966161b33a7deea65271463249ab3",
+  "candidateSha256": "c12b31d26c0d6e1bde8dd9c99502da23ddf2e7f8013a0bcb431e66219fd3fa8c",
+  "buildSha256": "1e5ecc5155b9f19419951e95329d695a12da184cfae6a8618ab90ef5d56892e6",
+  "lockSha256": "df4d06acc478a4f85f155ddea2887c030c60fb754cd398fd8411ac1f45d81a14",
+  "banks": "MATCH",
+  "publicReleaseAuthorized": false,
+  "results": {
+    "inventory": {
+      "exitCode": 0,
+      "logSha256": "1a63c492ef6fba5308225941818f65894477d38cf124e34e5dd0a0639dced3d4"
+    },
+    "check": {
+      "exitCode": 0,
+      "logSha256": "ee64b7e020b6675c8b8d1deac173fadb1406c2c7ca80316a97ce84c51c0a52bc"
+    },
+    "test": {
+      "exitCode": 0,
+      "logSha256": "621d07751545e2b6b52d5510fd5cc5c8149076d6a781da0524eec23920c76f82",
+      "total": 576,
+      "passCount": 576
+    },
+    "recuperacao": {
+      "exitCode": 0,
+      "logSha256": "0a54897f53079fc422f4595133bfb0ec8af7309d43b536faf4049870a292fb81",
+      "total": 3,
+      "passCount": 3
+    },
+    "editor": {
+      "exitCode": 0,
+      "logSha256": "31faf56d53e911b11a3d34dd190d955c99f46c636b00c6a2de91813f28ab65e0",
+      "total": 22,
+      "passCount": 22
+    },
+    "protecao": {
+      "exitCode": 0,
+      "logSha256": "ddcc9e7fde3acdcda64246ee2d1d7cd6ffa7b41f4438620b261b428cc860fc56",
+      "total": 4,
+      "passCount": 4
+    },
+    "sanitizacao": {
+      "exitCode": 0,
+      "logSha256": "a7b253074bde8f815ef51ced8706b80a3f9ceca2b4c9bcc77a83a30e4263cd4d",
+      "total": 7,
+      "passCount": 7
+    },
+    "assinatura": {
+      "exitCode": 0,
+      "logSha256": "677dc781eef6a6195c5be3581c10280b5463e94083d636f9f68c7cf1ee39bafc",
+      "total": 6,
+      "passCount": 6
+    },
+    "validacao": {
+      "exitCode": 0,
+      "logSha256": "e6961338f79d7e84eed6b64b03ff5467ed03cc059c6ed6b6fe78db24dcef0313",
+      "total": 10,
+      "passCount": 10
+    },
+    "formularios": {
+      "exitCode": 0,
+      "logSha256": "062c7ba108b068ba9dd3250c9f4f82da0576ca374cf64656d2e0c7736ecbed0a",
+      "total": 8,
+      "passCount": 8
+    },
+    "pipelines": {
+      "exitCode": 0,
+      "logSha256": "6c134bade70f8f8a1e5c56c7935bad09c7cd7c40089b99d633aed8d0b38e9b7d",
+      "total": 7,
+      "passCount": 7
+    },
+    "semantica": {
+      "exitCode": 0,
+      "logSha256": "91e75c0d740b7b3bb40cc76066defa4bc0ebc6c661586ab1a8b947b905606702",
+      "total": 8,
+      "passCount": 8
+    },
+    "instalador": {
+      "exitCode": 0,
+      "logSha256": "93c5efdb452c8b70f86d85ebf576395a7b3a7f4d4f2a874c68690609331f572c",
+      "total": 14,
+      "passCount": 14
+    },
+    "associacao": {
+      "exitCode": 0,
+      "logSha256": "9f19866c8af7bd0425354480972b9749c259e92bd47393c4d7e76dcf44f46db3",
+      "total": 8,
+      "passCount": 8
+    },
+    "icone": {
+      "exitCode": 0,
+      "logSha256": "ef8b6be13eafed5769f5b4675184f06f6051ede8eae5340b294b1d2938fb3569",
+      "total": 6,
+      "passCount": 6
+    },
+    "revisao905": {
+      "exitCode": 0,
+      "logSha256": "97f09dc18bf01e9f7d5ec5b146a7222f6df9a4a582ff0b9ca3770b638f743899",
+      "total": 12,
+      "passCount": 12
+    },
+    "revisao906": {
+      "exitCode": 0,
+      "logSha256": "a090dab7698b6609831e00b26daa3700486b12c9c499a338dc5ef95f995b4f4e",
+      "total": 11,
+      "passCount": 11
+    },
+    "generativa": {
+      "exitCode": 0,
+      "logSha256": "c6e146d196726389ae219bc9b7770181bc6ba5ae87dc1c7c6c9a868b98322592",
+      "total": 3,
+      "passCount": 3
+    },
+    "estudo": {
+      "exitCode": 0,
+      "logSha256": "ddf9fb298d5560b03c8a64f880512b746c49680b40e076250ce2bffae1f839e7",
+      "total": 21,
+      "passCount": 21
+    },
+    "materiais": {
+      "exitCode": 0,
+      "logSha256": "364fd900eecf84f6cced05da7c6615df51eb85ef4c35e59871d3e4f80d9a1350",
+      "total": 12,
+      "passCount": 12
+    },
+    "build": {
+      "exitCode": 0,
+      "logSha256": "cb1e2a0164b26f0e40ddcd1db14e2bfa0da1bac7c1ef850af657d1f95a6bf319"
+    },
+    "smoke": {
+      "exitCode": 0,
+      "logSha256": "4536056bb4495810e0713c4bafc69d7c05f67618869ca1690e9fc391bd68a16a",
+      "total": 245,
+      "passCount": 245
+    },
+    "inventory_final": {
+      "exitCode": 0,
+      "logSha256": "1a63c492ef6fba5308225941818f65894477d38cf124e34e5dd0a0639dced3d4"
+    }
+  }
+}

@@ -8,35 +8,45 @@ type SafeNode=string|{tag:string;children:SafeNode[];anchor?:string;src?:string;
 export type EpubChapter={path:string;nodes:SafeNode[];length:number};
 export type EpubToc={label:string;chapter:number;fragment?:string;depth:number};
 export type EpubBook={title:string;metadata:LibraryMetadata;chapters:EpubChapter[];toc:EpubToc[];images:Map<string,string>;dispose:()=>void};
-const timeout=<T,>(p:Promise<T>,ms=20000)=>{let t:ReturnType<typeof setTimeout>;return Promise.race([p,new Promise<T>((_,reject)=>{t=setTimeout(()=>reject(Error('Tempo limite do EPUB.')),ms);})]).finally(()=>clearTimeout(t));};
 function createBookDisposer(images:Map<string,string>,chapters:EpubChapter[],toc:EpubToc[]){
  let disposed=false;
  return ()=>{if(disposed)return;disposed=true;for(const u of images.values())URL.revokeObjectURL(u);images.clear();chapters.length=0;toc.length=0;};
 }
-export async function loadEpub(bytes:Uint8Array,name:string):Promise<EpubBook>{
+export async function loadEpub(bytes:Uint8Array,name:string,signal?:AbortSignal):Promise<EpubBook>{
+ if(signal?.aborted)throw Error('Abertura do EPUB cancelada.');
  const array=bytes.buffer instanceof ArrayBuffer&&bytes.byteOffset===0&&bytes.byteLength===bytes.buffer.byteLength?bytes.buffer:new Uint8Array(bytes).buffer;
  const book=ePub({replacements:'none',requestMethod:async()=>{throw Error('Rede não permitida.');}}) as Book;
  const images=new Map<string,string>();let nodeBudget=300000,charBudget=12_000_000,imgBudget=40*1024*1024,closed=false,parserAlive=true;
  const deadline=performance.now()+30000;
+ const check=()=>{if(signal?.aborted)throw Error('Abertura do EPUB cancelada.');if(performance.now()>deadline)throw Error('Tempo de leitura do EPUB excedido.');};
+ // Use a true task boundary so the cancel button can run during large XHTML traversal.
+ const yieldTask=()=>new Promise<void>(resolve=>setTimeout(resolve,0));
+ async function bounded<T>(promise:Promise<T>,ms=20000):Promise<T>{
+  check();let abort:()=>void=()=>{},timer:ReturnType<typeof setTimeout>|undefined;
+  const canceled=new Promise<never>((_,reject)=>{abort=()=>reject(Error('Abertura do EPUB cancelada.'));signal?.addEventListener('abort',abort,{once:true});timer=setTimeout(()=>reject(Error('Tempo limite do EPUB.')),Math.max(1,Math.min(ms,deadline-performance.now())));});
+  try{return await Promise.race([promise,canceled]);}
+  finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+ }
  const destroyParser=()=>{if(parserAlive){parserAlive=false;try{book.destroy();}catch{}}};
  const cleanup=()=>{if(closed)return;closed=true;for(const u of images.values())URL.revokeObjectURL(u);images.clear();destroyParser();};
  try{
   // Parse EPUB 2/3 package and navigation with the same pinned engine used by the PoC.
-  await timeout(Promise.all([book.open(array,'binary'),book.opened,book.ready]));
+  await bounded(Promise.all([book.open(array,'binary'),book.opened,book.ready]));
   if(book.packaging.metadata.layout==='pre-paginated')throw Error('EPUB de layout fixo não suportado nesta etapa.');
   const sections:Section[]=[];book.spine.each((s:Section)=>{if(s.linear!==false)sections.push(s);});
   if(!sections.length||sections.length>1000)throw Error('Sumário ou seções do EPUB inválidos.');
   const chapters:EpubChapter[]=[];
   for(const section of sections){
-   if(performance.now()>deadline)throw Error('Tempo de leitura do EPUB excedido.');
+   check();await yieldTask();check();
    const found=archivePath('/',section.url);if(!found)throw Error('Seção externa não permitida.');const path:string=found;
-   const source=await timeout(book.archive.getText(path));if(typeof source!=='string')throw Error('Seção ausente.');
+   const source=await bounded(book.archive.getText(path));if(typeof source!=='string')throw Error('Seção ausente.');
    const doc=new DOMParser().parseFromString(source,'application/xhtml+xml');
    if(doc.querySelector('parsererror'))throw Error('XHTML inválido.');
    const body=doc.getElementsByTagNameNS('*','body')[0];if(!body)throw Error('Seção sem conteúdo.');
    let length=0;
    async function convert(node:Node,depth:number):Promise<SafeNode[]>{
-    if(--nodeBudget<0||depth>80||(nodeBudget%1024===0&&performance.now()>deadline))throw Error('EPUB excede o limite de complexidade.');
+    if(--nodeBudget<0||depth>80)throw Error('EPUB excede o limite de complexidade.');
+    if(nodeBudget%1024===0){check();await yieldTask();check();}
     if(node.nodeType===3||node.nodeType===4){const txt=node.nodeValue??'';length+=txt.length;charBudget-=txt.length;if(charBudget<0)throw Error('EPUB excede o limite de texto.');return [txt];}
     if(node.nodeType!==1)return [];
     const el=node as Element,tag=el.localName.toLowerCase();if(DROP_TAGS.has(tag)||el.namespaceURI!=='http://www.w3.org/1999/xhtml')return [];
@@ -45,8 +55,8 @@ export async function loadEpub(bytes:Uint8Array,name:string):Promise<EpubBook>{
      const src=archivePath(path,el.getAttribute('src')??'');const alt=(el.getAttribute('alt')??'Imagem').slice(0,500);
      if(!src)return [alt];
      if(!images.has(src)){
-      try{const blob=await timeout(book.archive.getBlob(src));if(blob&&blob.size<=20*1024*1024&&blob.size<=imgBudget){
-       const kind=imageType(new Uint8Array(await blob.slice(0,16).arrayBuffer()));if(kind){const raster=new Blob([blob],{type:kind});imgBudget-=blob.size;images.set(src,URL.createObjectURL(raster));}}}catch{}
+      try{const blob=await bounded(book.archive.getBlob(src));if(blob&&blob.size<=20*1024*1024&&blob.size<=imgBudget){
+       const kind=imageType(new Uint8Array(await blob.slice(0,16).arrayBuffer()));if(kind){const raster=new Blob([blob],{type:kind});imgBudget-=blob.size;images.set(src,URL.createObjectURL(raster));}}}catch{check();}
      }
      const url=images.get(src);return url?[{tag:'img',children:[],src:url,alt,anchor}]:[alt];
     }
@@ -57,7 +67,7 @@ export async function loadEpub(bytes:Uint8Array,name:string):Promise<EpubBook>{
    chapters.push({path,nodes,length:Math.max(length,1)});
   }
   const toc:EpubToc[]=[];let visited=0;
-  const navigation=await book.loaded.navigation;
+  const navigation=await bounded(book.loaded.navigation);
   // Navigation href can be relative to the package or nav document (EPUB 2/3).
   const pack=book as unknown as {packaging:{navPath?:string;ncxPath?:string};resolve:(p:string)=>string};
   const nav=pack.packaging.navPath||pack.packaging.ncxPath;
@@ -78,10 +88,11 @@ export async function loadEpub(bytes:Uint8Array,name:string):Promise<EpubBook>{
     const declared=book.packaging.coverPath;
     const cover=declared?archivePath('/',pack.resolve(declared)):null;
     if(cover&&!/^[a-z]+:/i.test(declared)&&!declared.startsWith('//')){
-      const blob=await timeout(book.archive.getBlob(cover),3000);
+      const blob=await bounded(book.archive.getBlob(cover),3000);
       if(blob)metadata.cover=await epubCover(blob);
     }
-  }catch{}
+  }catch{check();}
+  check();
   // No active EPUB DOM, styles, scripts or iframe remain. Keep only reconstructed nodes and raster assets.
   destroyParser();
   return {title,metadata,chapters,toc,images,dispose:createBookDisposer(images,chapters,toc)};

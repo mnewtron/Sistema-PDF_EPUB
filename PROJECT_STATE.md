@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 28/11/2026 | Revisão 1.13 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 concluídas | Fase 6 — 6/6 concluídas | Fase 7 — 6/6 concluídas | Fase 8 — 6/6 homologadas; 13º commit a confirmar | Baseline Git 8df5455787d9cb3f5209b3f30e67690da042f29a
+Atualização: 28/11/2026 | Revisão 1.23 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 concluídas | Fase 6 — 6/6 concluídas | Fase 7 — 6/6 concluídas | Fase 8 — 6/6 concluídas | Fase 9 — 6/6 homologadas; 14º commit a confirmar | Baseline Git 2d0bab5014624f7cdda487d0fd060e87090c648a
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -103,10 +103,18 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F8-03 — Homologada; F8-03A UTF-8 R2 e F8-03B R3; 801 verificações aprovadas.
 - [x] F8-04 — Homologada; 831 verificações aprovadas, 48 critérios, sem observações.
 - [x] F8-05 — Homologada; 849 verificações aprovadas, sem observações.
-- [x] F8-06 — Homologada tecnicamente; 862 testes aprovados; 4/5 metas, riscos residuais aceitos exclusivamente para desenvolvimento. 13º commit a confirmar.
+- [x] F8-06 — Homologada tecnicamente; 862 testes aprovados; 4/5 metas, riscos residuais aceitos exclusivamente para desenvolvimento. 13º commit confirmado: 2d0bab5014624f7cdda487d0fd060e87090c648a.
+
+## Backlog da Fase 9 — MarcialReader v0.9.0
+- [x] F9-01 — MR-041: menus responsivos e agrupados (homologada).
+- [x] F9-02 — Acessibilidade e usabilidade (homologada; refinamento visual R1 homologado).
+- [x] F9-03 — Robustez, desempenho e limites (homologada).
+- [x] F9-04 — Instalador Windows, atualização e desinstalação (homologada; R1 homologada; R2 homologada).
+- [x] F9-05 — Requisitos opcionais, licenças e gates de release (homologada).
+- [x] F9-06 — Homologada; 983 verificações, 3/5 metas; riscos aceitos para desenvolvimento; 14º commit a confirmar.
 
 ## Próxima ação prática
-F8-06 homologada; revisar staging seletivo, criar o 13º commit com a mensagem `chore: consolida fase 8 e valida inteligencia artificial local` e executar preparar_f806.py --confirmar. Registrar hash efetivo apenas no início autorizado da Fase 9, sem commit administrativo extra. Não iniciar nova fase antes da confirmação. MR-041 permanece na Fase 9.
+Revisar staging seletivo, criar o 14º commit e confirmar com preparar_f906.py --confirmar. Ciclo original encerrado no escopo de desenvolvimento; distribuição pública bloqueada. Nenhum commit administrativo adicional.
 
 ## Limitações atuais
 Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F5-06 Windows 11: 4/5 metas, 373,21 MiB vazio vs 250; retenção +76,35 MiB working set/+68,51 MiB private após repouso, 534,91 MiB depois da carga F5. Inventário runtime 2.298/2.298; edição nativa e EPUB arbitrários bloqueados. Riscos residuais aceitos apenas no desenvolvimento, metas e gates mantidos. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração isolada validada; recuperação produtiva e matriz de falhas pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais e integração Caderno validadas. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
@@ -724,4 +732,62 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 - 4/5 metas: startup máximo 303,85 ms; PDF P95 124,71 ms; 384,36/426,59/562,91 MiB; retenção +57,34 MiB. Memória F8 inicial/fechamento 565,84/538,93 MiB; não mede picos nativos. IA medianas 2,08/2,27/2,27 s (corpus controlado).
 - Auditoria npm concluída, zero achados, inventários privado/Tesseract/segurança/IA e build/lock estáveis; modelos e dependências preservados. Termo, riscos, JSON/PDF/XML e regressão de consolidação em docs/validacao e docs/decisoes. Sem alteração funcional, runtime, dependências ou SQLite.
 - Riscos/gates acumulados preservados; sem autorização de produção ou ampliação de escopo dos motores nativos. MR-041 permanece para Fase 9.
-- 13º commit a confirmar com árvore Git limpa; Fase 9 não iniciada.
+- 13º commit confirmado pelo responsável: 2d0bab5014624f7cdda487d0fd060e87090c648a. Árvore limpa; Fase 9 autorizada.
+
+## Revisão 1.14 — Fase 8 concluída; início Fase 9
+- 29/11/2026 (Manaus): responsável confirmou 31/31 critérios de consolidação, 862 verificações, 13º checkpoint 2d0bab5014624f7cdda487d0fd060e87090c648a, árvore limpa e sem observações. Fase 9 autorizada.
+- F9-01: MR-041 em validação, grupos semânticos responsivos e controles rápidos sem rolagem horizontal; comandos, atalhos, proteção, temas e leitura preservados. Em janela estreita/baixa, permite rolagem vertical.
+- SRS-001: qualidade, acessibilidade, instalador e release; plano F9-00. Gates F6–F8 preservados; sem liberação irrestrita ou publicação.
+- Windows esperados 535 unitários, 75 Python, 226 integrados e 36 inferências reais (872); sem alteração de runtime, dependências, modelos ou SQLite. Nenhum commit até consolidação.
+
+## Revisão 1.15 — F9-01 homologada; F9-02 em validação
+- 29/11/2026 (Manaus): responsável homologou F9-01, MR-041 e 872 verificações sem observações; autorizou F9-02.
+- Acessibilidade: acesso direto por teclado à leitura, anúncios de página/área, navegação PDF por botão Ir, fonte EPUB sem rótulo composto inválido, ajuda e retorno de foco, descrição de senha, cores forçadas e contraste de tokens.
+- Windows esperados: 545 unitários, 75 Python, 232 integrados e 36 inferências reais (888). Narrador e alto contraste Windows pendentes de homologação; não constitui certificação WCAG. Restrições de segurança e limitações de conteúdo mantidas.
+- Runtimes, modelos, SQLite e dependências preservados. Nenhum commit até consolidação.
+
+## Revisão 1.16 — F9-02 homologada; refinamento visual R1
+- 29/11/2026 (Manaus): responsável homologou a F9-02 (49 critérios reportados, 888 verificações, Narrador e contraste nativos testados); solicitou menu menos alto para ampliar a leitura, mantendo o agrupamento MR-041.
+- Ajuste F9-02 R1: densidade de cabeçalho, categorias, grupos e controles rápidos; fonte legível de 12 px nos comandos, alvos de pelo menos 28 px, rótulos completos, foco, temas e quebra responsiva mantidos. Identidade visual do MarcialReader preservada.
+- Windows esperados: 547 unitários, 75 Python, 234 integrados, 36 inferências reais (892). Reteste visual e regressão pendentes no Windows. Sem mudança de lógica, dependências, runtimes, modelos, SQLite, documentos ou permissões. Nenhum commit.
+
+## Revisão 1.17 — F9-02 R1 homologada; F9-03 em validação
+- 29/11/2026 (Manaus): responsável homologou F9-02 R1, 28/28 critérios, 892 verificações, novo tamanho dos menus aprovado, sem observações. F9-03 autorizada.
+- F9-03: abertura cancelável, leitura em blocos, liberação de reservas e motores pendentes, prazos EPUB, limpeza de recursos PDF, cancelamento da verificação IA, encerramento de subprocessos e revogação de sessão após falha do renderer. Limites de 5 abas, 100 MiB PDF e 150 MiB agregado preservados; seleção até 64 arquivos.
+- Métricas isoladas: abertura, startup, PDF 1000 páginas, 3 ciclos de 5 abas, memória total e leases. Contadores zerados não provam ausência de vazamento; não se promete ganho universal.
+- Windows esperados: 558 unitários, 75 Python, 240 integrados, 36 inferências reais (909). Dependências, lock, runtimes, modelos, SQLite, menus e originais preservados. Nenhum commit.
+
+## Revisão 1.18 — F9-03 homologada; F9-04 em validação
+- 29/11/2026 (Manaus): responsável homologou F9-03, 41/41 critérios, 909 verificações, sem observações; F9-04 autorizada.
+- F9-04: pacote local Windows x64 a partir do Electron e build homologados, instalador Python por usuário sem elevação, manifesto SHA-256, atalho Iniciar e registro HKCU. Perfil MarcialReader-F9-Laboratorio isolado e preservado no ciclo de instalação/atualização/desinstalação/reinstalação; nenhuma migração automática. Reaplicação da mesma versão testa atualização, sem alegar migração entre versões.
+- Runtimes de segurança, IA e Tesseract permanecem externos; runtime privado do editor copiado somente com inventário MATCH. Nenhum download, alteração de lock, mudança de menus ou assinatura comercial. Distribuição pública bloqueada até gates de F9-05/F9-06.
+- Windows esperados: 563 unitários, 75 Python anteriores + 14 instalador, 240 integrados, 36 inferências reais (928). Teste de inicialização instalada e ciclo manual complementares. Nenhum commit.
+
+## Revisão 1.19 — F9-04 homologada; migração homologada; F9-04 R1 em validação
+- 30/11/2026 (Manaus): responsável homologou F9-04 e migração para novo computador; 928 verificações anteriores preservadas. Migração dos dois venvs com evidência local e inventários MATCH; checkpoint 13 mantido.
+- R1 autorizada: escopos usuário/todos os usuários; Program Files e HKLM no segundo caso; perfil por usuário; associação PDF opt-in pelas Configurações do Windows, abertura local com limites da sessão. Nenhuma alteração automática de UserChoice.
+- Runtimes externos continuam individuais; instalação não transfere perfis ou modelos privados. Menus compactos preservados. R2: identidade visual, logo fornecida, animações e cores; fora do escopo R1.
+- Windows esperados: 570 unitários, 75 Python anteriores + 22 instalador/registro, 240 integrados, 36 inferências reais. Homologação manual em duas contas pendente. Nenhum commit.
+
+## Revisão 1.20 — F9-04 R1 homologada; F9-04 R2 em validação
+- 30/11/2026 (Manaus): responsável homologou F9-04 R1, 45/45 critérios, 943 verificações, sem observações. R2 autorizada.
+- Logo original fornecida preservada byte a byte; variantes locais PNG e ICO de sete resoluções para cabeçalho, Início, Sobre e executável. Alteração de recursos PE apenas na cópia empacotada; Electron original intacto; sem assinatura comercial. Ícones de atalhos e associação continuam usando o executável instalado.
+- Faixa compacta preservada, realce por categoria, bordas arredondadas, transições discretas, temas e movimento reduzido. Sem modificar o documento, perfil ou preferências, sem ampliar IPC ou CSP.
+- Esperados no Windows: 576 unitários, 103 Python (75 anteriores + 14 instalador + 8 registro + 6 ícone), 36 inferências, 245 integrados (960 verificações). F9-05 posterior à homologação. Nenhum commit.
+
+## Revisão 1.21 — F9-04 R2 homologada; F9-05 em validação
+- 30/11/2026 (Manaus): responsável homologou R2 e autorizou F9-05; 960 verificações anteriores aprovadas, sem observações.
+- Revisão documental: 72 requisitos SRS, inventário de componentes e licenças, revisão de riscos e verificador somente leitura de pacote R2/auditoria npm. Distribuição pública bloqueada; nenhum novo executável, versão da janela Sobre permanece 1.20.
+- Esperados no Windows: 576 unitários, 115 Python (103 anteriores + 12 revisão), 36 inferências e 245 integrados. Runtimes, modelos, lock npm, código da aplicação e instâncias instaladas preservados. Nenhum commit.
+
+## Revisão 1.22 — F9-05 homologada; F9-06 em validação
+- 30/11/2026 (Manaus): responsável homologou F9-05, 35/35 critérios, 972 verificações; SHA-256 pacote R2 confirmado no reteste. Auditoria npm registrada sem contagens informadas.
+- F9-06 autorizada: benchmark integral F8-06 e regressão F9-04 R2, PDF/A independente, integridade SQLite e pacote R2; relatório final novo, 11 testes de revisão adicionais.
+- Esperados: 576 unitários, 126 Python, 36 inferências, 245 integrados (983 verificações), mais benchmark integral. Revisão documental 1.22; aplicativo R2 permanece 1.20. Distribuição pública bloqueada; nenhum commit.
+
+## Revisão 1.23 — F9-06 homologada; consolidação final
+- 30/11/2026 (Manaus): 70/70 critérios informados, 983 verificações; reteste integrado 245/245 conferido; seis evidências cruzadas, PDF/A-2b veraPDF 144/247 sem falhas. Responsável aceitou riscos exclusivamente para continuidade do desenvolvimento e autorizou consolidação e preparação do 14º checkpoint.
+- Benchmark 5 inicializações, 20 PDFs, 5 ciclos, 123 cenários, 20 controles e 36 inferências adicionais; OCR 100% em três amostras. F9-03 três ciclos adicionais com leases/bytes zero. Auditoria npm zero achados naquela execução, não auditoria integral.
+- 3/5 metas indicativas; memória vazia 478,04/250 MiB e um PDF 517,65/500 MiB acima. Matriz 26/41/5; licenças, segurança, requisitos parciais e gates de publicação mantidos.
+- ZIP R2 histórico não recuperado; novo candidato de laboratório, 2.768 arquivos, hash próprio, não instalado; evidências originais preservadas em arquivo ZIP no Git. Aplicativo versão 0.9.0, revisão binária 1.20; sem mudanças funcionais nesta consolidação.
+- Fases 0–9 homologadas no escopo de desenvolvimento. Distribuição pública bloqueada. 14º commit a confirmar; revisão 1.23 não contém o próprio hash futuro.

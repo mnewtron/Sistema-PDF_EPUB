@@ -150,7 +150,10 @@ export interface PreferencesBridge {
   removeLibrary(id:string):Promise<Result<boolean>>;
   openLibrary(slots:number,id:string):ReturnType<PreferencesBridge['openDocuments']>;
   openDocuments(slots:number,mode:'all'|'pdf'|'epub'):Promise<Result<{files:{id:string;name:string;bytes:Uint8Array;format:'pdf'|'epub'}[];errors:string[]}>>;
+  externalPending():Promise<boolean>;
+  openExternal(slots:number):ReturnType<PreferencesBridge['openDocuments']>;
   openDroppedDocuments(slots:number):ReturnType<PreferencesBridge['openDocuments']>;
+  cancelOpen():Promise<Result<boolean>>;
   listEpubMarks(id:string):Promise<Result<EpubMark[]>>;
   changeEpubMarks(id:string,change:EpubMarkChange):Promise<Result<EpubMark[]>>;
   loadEpubState(id:string):Promise<Result<EpubReadingState>>;

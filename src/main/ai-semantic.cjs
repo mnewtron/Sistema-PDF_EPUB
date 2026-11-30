@@ -43,9 +43,9 @@ function createSemanticService({getWindow,runtime=installedRuntime,launch=spawn,
   if(busy||otherBusy())return fail('Já existe uma consulta em execução.');
   const rt=runtime();if(!isReady(rt))return fail('Motor local não preparado. Use a pesquisa lexical ou instale o runtime F8-02.');
   return new Promise(resolve=>{
-   let child,finished=false,output=[],bytes=0,errBytes=0,timer,reason=null;
-   const settle=result=>{if(finished)return;finished=true;clearTimeout(timer);busy=null;resolve(result);};
-   const stop=msg=>{if(finished||reason)return;reason=msg;try{child?.kill();}catch{}};
+   let child,finished=false,output=[],bytes=0,errBytes=0,timer,forceTimer,reason=null;
+   const settle=result=>{if(finished)return;finished=true;clearTimeout(timer);clearTimeout(forceTimer);busy=null;resolve(result);};
+   const stop=msg=>{if(finished||reason)return;reason=msg;try{child?.kill();}catch{}if(!finished)forceTimer=setTimeout(()=>{if(!finished)try{child?.kill('SIGKILL');}catch{}},1000);};
    try{
     const env={};for(const k of ['SystemRoot','WINDIR','TEMP','TMP','LOCALAPPDATA','USERPROFILE'])if(process.env[k])env[k]=process.env[k];
     env.PATH=process.platform==='win32'&&env.SystemRoot?path.join(env.SystemRoot,'System32'):'/usr/bin:/bin';

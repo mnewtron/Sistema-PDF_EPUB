@@ -43,3 +43,26 @@ export function focusZone(direction:1|-1){
 export function restoreFocus(selector:string){
  requestAnimationFrame(()=>{const el=document.querySelector<HTMLElement>(selector);if(el&&rendered(el))el.focus();});
 }
+
+
+// F9-02: direct access to reading and robust return from native dialogs.
+function focusableTarget(el:HTMLElement|null|undefined):el is HTMLElement{
+ return !!el&&el!==document.body&&rendered(el)&&!el.matches(':disabled,[aria-disabled="true"]');
+}
+export function focusReadingArea(){
+ if(modalOpen())return;
+ for(const el of document.querySelectorAll<HTMLElement>('[data-testid="pdf-scroll"],[data-testid="epub-viewport"]')){
+  if(focusableTarget(el)){el.focus();if(document.activeElement===el)return;}
+ }
+ const workspace=document.querySelector<HTMLElement>('[data-testid="workspace"]');
+ if(focusableTarget(workspace))workspace.focus();
+}
+export function returnFocus(origin:HTMLElement|null|undefined,fallback='[data-testid="quick-help"]'){
+ requestAnimationFrame(()=>{
+  if(modalOpen())return;
+  for(const el of [origin,document.querySelector<HTMLElement>(fallback)]){
+   if(focusableTarget(el)){el.focus();if(document.activeElement===el)return;}
+  }
+  focusReadingArea();
+ });
+}
