@@ -1,0 +1,9 @@
+# F8-06 — Termo de homologação técnica
+29/11/2026 (Manaus) | MarcialReader v0.8.0 | revisão 1.12 homologada; consolidação 1.13 autorizada.
+Baseline: 8df5455787d9cb3f5209b3f30e67690da042f29a (12º checkpoint).
+Responsável confirmou 66/66 critérios, sem observações, e declarou: “Aceito os riscos remanescentes para fins de continuidade do desenvolvimento e autorizo a consolidação da Fase 8 e a preparação do 13º checkpoint oficial.”
+530 unitários, 75 Python (3+22+4+7+6+10+8+7+8), 221 integrados e 36 inferências (3+21+12): 862 testes aprovados conforme retorno; TypeScript e build aprovados. Regressão de consolidação deverá ser reexecutada no Windows homologado e registrada em F8-06_Verificacao.json antes do commit.
+JSON integral: completed=true, quick=false, errors=[], gate F8-06 aprovado; 5 startups, 20 PDFs, 5 ciclos, 123 cenários (6+6+13+35+32+31), 36 inferências adicionais e 20 controles. Quatro fontes F8 conferidas contra arquivos originais, 3 exportações verificadas; F6 17 fontes/18 saídas, F7 18/16 e dois relatórios de lote. SQLite íntegro; OCR 100% nas três amostras.
+Inventários privado, Tesseract, segurança e IA estáveis. Semântico 4.289 arquivos, 21 wheels, 2 arquivos do modelo, 83 avisos; generativo 25 arquivos, GGUF, 22 binários, 2 avisos. npm COMPLETED, zero achados. Lock F8 corresponde à baseline 0.8.0; só versão mudou em F8-01 em relação à F7. Build estável.
+PDF/A-2b: veraPDF 1.30.4, 144 regras e 247 verificações, zero falhas. SHA-256 ad851746d31c434404c24114a2664c27145bece96948eb1cf2aaf46f5acf15f2; JSON e XML preservados, sem editar o campo independentValidation original (PENDING), suprido pela evidência XML.
+4/5 metas indicativas atingidas; memória vazia acima da meta. Ver docs/decisoes/F8-06_Riscos_e_Gates.md. Homologação não equivale a certificação ou liberação de produção. 13º commit deverá ser criado e confirmado pelo responsável; Fase 9 somente após confirmação e autorização expressa.

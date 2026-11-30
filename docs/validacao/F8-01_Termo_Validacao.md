@@ -1,0 +1,2 @@
+# F8-01 — Termo de homologação
+29/11/2026 (Manaus). Responsável confirmou 45/45 critérios, 446 unitários, 67 Python e 194 integrados (707), check e build, runtimes preservados, escopo lexical sintético, referências, ausência, offline e regressões. Versão 0.8.0 revisão 1.06. Sem ressalva funcional. Observação de interface: menu Ferramentas exige rolagem horizontal devido ao crescimento; MR-041 registrada para Fase 9. F8-02 expressamente autorizada. Sem commit adicional.

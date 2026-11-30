@@ -1,0 +1,16 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {diagnostic,search,createAiLocalHandlers}=require('../src/main/ai-local.cjs');
+const job=(query,scope=['pdf-demo'])=>({version:1,query,scope});
+test('diagnóstico distingue baseline lexical, ausência de modelo, rede e persistência',()=>{const d=diagnostic();assert.equal(d.modelStatus,'not-configured');assert.equal(d.externalEnabled,false);assert.equal(d.semantic,false);assert.equal(d.network,false);assert.equal(d.persistence,false);assert.ok(d.ramMiB>0&&d.logicalCpu>0);assert.equal(d.documents.length,2);});
+test('consulta exige escopo',()=>assert.throws(()=>search(job('água',[]))));
+test('escopos desconhecidos, duplicados ou tipos inválidos bloqueados',()=>{for(const sc of [['x'],['pdf-demo','pdf-demo'],[1],null])assert.throws(()=>search(job('água',sc)));});
+test('rejeita versões, opções extra, caminhos e prompt como campo extra',()=>{for(const j of [{...job('água'),version:2},{...job('água'),path:'C:/x'},{...job('água'),provider:'external'},null,[]])assert.throws(()=>search(j));});
+test('limites de entrada',()=>{for(const q of ['', '  ', 'a e de', 'a'.repeat(241),'água\ntexto',Array.from({length:25},(_,i)=>'x'+i).join(' '),3])assert.throws(()=>search(job(q)));});
+test('acentuação preservada e busca insensível a acentos',()=>{const r=search(job('FOTOSSINTESE'));assert.equal(r.matches.length,1);assert.equal(r.matches[0].reference,'Página 1');assert.match(r.matches[0].text,/fotossíntese/);});
+test('retorna somente trechos fixos com referência',()=>{const r=search(job('água'));assert.equal(r.matches.length,2);assert.ok(r.matches.every(x=>x.document==='pdf-demo'&&x.reference&&x.text));});
+test('não mistura escopos',()=>{assert.equal(search(job('revisão')).matches.length,0);assert.equal(search(job('fotossíntese',['epub-demo'])).matches.length,0);});
+test('dois documentos explicitamente selecionados',()=>{const r=search(job('água revisão',['pdf-demo','epub-demo']));assert.equal(new Set(r.matches.map(m=>m.document)).size,2);assert.equal(r.method,'lexical');});
+test('ausência sem resposta fabricada',()=>assert.deepEqual(search(job('unicórnio')).matches,[]));
+test('ordem determinística e sem retenção de consulta anterior',()=>{const j=job('água evaporação');assert.equal(search(j).matches[0].reference,'Página 2');assert.deepEqual(search(j),search(j));assert.equal(search(job('unicórnio')).matches.length,0);});
+test('IPC aceita somente main frame autorizado e aridade exata',()=>{const frame={},wc={mainFrame:frame},w={webContents:wc,isDestroyed:()=>false};const h=createAiLocalHandlers(()=>w),e={sender:wc,senderFrame:frame};assert.equal(h.status(e).ok,true);assert.equal(h.search(e,job('água')).ok,true);assert.equal(h.search(e,job('água'),{}).ok,false);assert.equal(h.status(e,{}).ok,false);assert.equal(h.status({sender:wc,senderFrame:{}}).ok,false);assert.equal(h.status({sender:{},senderFrame:frame}).ok,false);assert.equal(h.search(e,{}).ok,false);assert.equal(createAiLocalHandlers(()=>null).status(e).ok,false);});

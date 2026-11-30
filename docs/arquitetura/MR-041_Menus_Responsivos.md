@@ -1,0 +1,4 @@
+# MR-041 — Menus responsivos e agrupados
+29/11/2026 | Prioridade alta | Pendente | Fase 9, antes de lançamento
+Origem: observação da homologação F8-01, captura da Ribbon horizontal com barra de rolagem. Causa: .ribbon overflow-x:auto e .tool-group flex:none.
+Requisito: usar toda a largura disponível, sem depender de barra de rolagem horizontal para encontrar comandos; grupos semânticos, quebra/adaptação responsiva ou menus compactos acessíveis e previsíveis, sem esconder funcionalidades. Categorias candidatas Arquivo, Leitura, Exibir, Estudo, Editar, Converter, OCR, Segurança, Automação, IA; é proposta, não alteração aprovada de layout específico. Preservar temas, atalhos, foco, rótulos e área de leitura. Testar 1366x768 e 1920x1080, 100–200% escala Windows, janela redimensionada, navegação por teclado e regressão integral. Não solução cosmética simplesmente ocultando barra. Nenhuma mudança na Ribbon nesta F8-02; evitar alteração de escopo.

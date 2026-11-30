@@ -10,7 +10,7 @@ function verifyPdfaEvidence(evidence){
 async function publishPdfaEvidence(evidence,out,stamp,root,stage='F6-06'){
  const bytes=verifyPdfaEvidence(evidence);
  if(!/^[\dTZ-]+$/.test(stamp))throw Error('Identificador inválido.');
- if(!['F6-06','F7-06'].includes(stage))throw Error('Etapa inválida.');
+ if(!['F6-06','F7-06','F8-06'].includes(stage))throw Error('Etapa inválida.');
  const name='MarcialReader_'+stage+'_PDFA_'+stamp+'.pdf',file=path.join(out,name);
  require('./ocr-batch.cjs').validateDestination(file,'.pdf',root);
  await writeNew(file,bytes,'pdf');

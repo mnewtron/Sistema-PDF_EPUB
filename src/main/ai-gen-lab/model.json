@@ -1,0 +1,104 @@
+{
+  "model": "Qwen2.5-0.5B-Instruct Q4_K_M",
+  "revision": "9217f5db79a29953eb74d5343926648285ec7e67",
+  "runtime": "b9354",
+  "modelFile": {
+    "name": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "bytes": 491400032,
+    "sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db"
+  },
+  "archive": {
+    "bytes": 16057486,
+    "sha256": "5fb1573fdf4eac5bc9f3c3b88facc7abcbb4c14b21027ca09e0900dc071171cf"
+  },
+  "files": {
+    "ggml-base.dll": {
+      "bytes": 799232,
+      "sha256": "bf4a108b87b4262ab7aa017b65eef0298fa848992add199b688c40ee7785a0a7"
+    },
+    "ggml-cpu-alderlake.dll": {
+      "bytes": 1137152,
+      "sha256": "ea0714a224f28c18514069b07c6543d5675435dd4a9c90e79f1e6a23a6bd6bf7"
+    },
+    "ggml-cpu-cannonlake.dll": {
+      "bytes": 1375744,
+      "sha256": "d712a09cdc7badb9021016c81804af114d6ccfd1ad43fd469aaeaa243d9298e3"
+    },
+    "ggml-cpu-cascadelake.dll": {
+      "bytes": 1361920,
+      "sha256": "f86b3571a07523287bd9f25664baefcb90e54a8ed05c7cf64f4377d13219e5f0"
+    },
+    "ggml-cpu-cooperlake.dll": {
+      "bytes": 1362432,
+      "sha256": "8ddea7ee6bc7d9e5cbc1af181f51ab683d601f9961f9c8987793680c4c9e47f9"
+    },
+    "ggml-cpu-haswell.dll": {
+      "bytes": 1142272,
+      "sha256": "a643a5dc716ec1c32937dacb8e557a93e630e63947f4b3ccd13ec4c646f155bd"
+    },
+    "ggml-cpu-icelake.dll": {
+      "bytes": 1368576,
+      "sha256": "fd56278791b97a897429f0eec07e256fea0af9ab9c5ff68b6ba10f61b59e832c"
+    },
+    "ggml-cpu-ivybridge.dll": {
+      "bytes": 1036288,
+      "sha256": "8d2b5d603739e632c4366c237bdd2baa0e2421e22cc51e933c06dd496db4a4dc"
+    },
+    "ggml-cpu-piledriver.dll": {
+      "bytes": 1037824,
+      "sha256": "6cbb09f5c9ebd2770b2abf8181d6bbc421c9f88c953f85822e9b99614f3c116e"
+    },
+    "ggml-cpu-sandybridge.dll": {
+      "bytes": 1016320,
+      "sha256": "1e711c014e36df914b0a74b188954372aeac6d31eda51f18be89814ed6586fad"
+    },
+    "ggml-cpu-sapphirerapids.dll": {
+      "bytes": 1637888,
+      "sha256": "6ebb886fff07ecfaee5f7766d907e3ba55d770e1a0769979af6069ade35a486a"
+    },
+    "ggml-cpu-skylakex.dll": {
+      "bytes": 1369088,
+      "sha256": "f7aa4a55f2c31666a9a0b092ff5cabc040dff8cb2819ec0adefc34f452c2b2e6"
+    },
+    "ggml-cpu-sse42.dll": {
+      "bytes": 856064,
+      "sha256": "4be072ca44bbbfd34f73d125306073375946d7e17c97d52e75de071320f6a995"
+    },
+    "ggml-cpu-x64.dll": {
+      "bytes": 847872,
+      "sha256": "457478fef4b0f7b7b0f647a60af55b20ad81917175d2148f0f60c58577d6c726"
+    },
+    "ggml-cpu-zen4.dll": {
+      "bytes": 1369600,
+      "sha256": "7d3e21b86c6568fc3c46c1abde50d4f1ac44d6fc6aa8aa3fe4e494672210af9d"
+    },
+    "ggml-rpc.dll": {
+      "bytes": 149504,
+      "sha256": "3f0dae07ee3ce3f8bfc2e4b333bb4ea3aed20fe1b0ddac71ab8377193cd7218b"
+    },
+    "ggml.dll": {
+      "bytes": 96768,
+      "sha256": "53fa6f84ebafdb4d47b42b352a5e63d079169a6eeeac2a523cfda53c3e13756d"
+    },
+    "libomp140.x86_64.dll": {
+      "bytes": 634936,
+      "sha256": "9ab1cb787e52b2a36133899c01c1db1f876067d1471cd224ead85f40a8152b99"
+    },
+    "llama-common.dll": {
+      "bytes": 8074752,
+      "sha256": "64d8d06f8960889f1a5d2640cc892efc2f452b0d6c37941d1415bb0c676d58ca"
+    },
+    "llama-completion-impl.dll": {
+      "bytes": 146432,
+      "sha256": "65cd76d26735c86ef445759e4b17220d0f83837d88686ffa0c359d709682011d"
+    },
+    "llama-completion.exe": {
+      "bytes": 9728,
+      "sha256": "f0acd6b3cc5981ca00a99b7d3d7aa4d58cf81d8c3828e5dd762c9a9417ba2ed9"
+    },
+    "llama.dll": {
+      "bytes": 2480640,
+      "sha256": "554f57a41b6a958f5d05e733650564712b1b3aaaf7d28c2d4e3479210c68be8b"
+    }
+  }
+}

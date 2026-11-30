@@ -1,0 +1,6 @@
+# F8-02 — Procedência e licenças (preliminar)
+- intfloat/multilingual-e5-small: MIT declarado na ficha original https://huggingface.co/intfloat/multilingual-e5-small ; conversão ONNX Xenova (https://huggingface.co/Xenova/multilingual-e5-small), revisão fixada e hashes conforme src/main/ai-lab/model.json. Pesos e tokenizer não redistribuídos nesta entrega. MIT declarada pelo original, não parecer para conversão ou dados de treinamento.
+- ONNX Runtime 1.26.0: MIT declarado no wheel Windows, LICENSE e ThirdPartyNotices.txt no pacote. https://github.com/microsoft/onnxruntime
+- tokenizers 0.22.1: Apache 2.0 declarado no METADATA, wheel inspecionado sem arquivo LICENSE; cópia da licença upstream de https://raw.githubusercontent.com/huggingface/tokenizers/v0.22.1/LICENSE em F8-02_tokenizers_LICENSE.txt.
+- NumPy 2.4.6: inventário de avisos no wheel, licenças transitivas incluídas. https://numpy.org/
+- 21 wheels pinados no arquivo src/main/ai-lab/wheels-f802.json e requirements-f802.lock. Inventário dos arquivos e avisos efetivamente instalados será gerado em runtime separado. A presença de avisos não é SBOM completo, garantia de autenticidade ou auditoria CVE. Rever todas as licenças e riscos antes de distribuição.

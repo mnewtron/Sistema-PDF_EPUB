@@ -1,0 +1,31 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path');
+const test=require('node:test'),assert=require('node:assert/strict'),{EventEmitter}=require('node:events'),{PassThrough}=require('node:stream');
+const {preparePrompt,decodeEngineResult,TASKS,task,prompt,result,args,ready,createGenerativeService}=require('../src/main/ai-generative.cjs');
+const job={version:1,id:'oxygen'},t=TASKS[0];
+test('somente identificadores fixos',()=>{assert.equal(task(job),t);for(const j of [null,{}, {...job,id:'x'},{...job,prompt:'x'},{...job,version:2}])assert.throws(()=>task(j));});
+test('prompt tem fonte fixa e template Qwen',()=>{assert.match(prompt(t),/fotossíntese/);assert.match(prompt(t),/<\|im_start\|>assistant/);});
+test('resposta é texto real do motor, referência fixa',()=>{const r=result(t,'Oxigênio [end of text]\n',12);assert.equal(r.answer,'Oxigênio');assert.equal(r.source.reference,'Página 1');});
+test('rejeita saída incompleta, incorreta ou adicional',()=>{for(const s of ['Oxigênio','Hidrogênio [end of text]','Oxigênio. outro [end of text]','[end of text]'])assert.throws(()=>result(t,s,1));});
+test('runtime ausente e parâmetros CPU offline restritos',()=>{assert.equal(ready(null),false);const a=args({model:'/fixed'},t,path.resolve('prompt.bin'));for(const x of ['--offline','--no-conversation','--no-context-shift','512','24'])assert.ok(a.includes(x));});
+function h({available=true,valid=true,otherBusy=false}={}){
+ const frame={},wc={mainFrame:frame},e={sender:wc,senderFrame:frame},w={webContents:wc,isDestroyed:()=>false};let child,launches=0,options,parameters;
+ const service=createGenerativeService({getWindow:()=>w,runtime:()=>({exe:'/fixed/exe',model:'/fixed/model'}),isReady:()=>available,verifyFiles:async()=>valid,otherBusy:()=>otherBusy,launch:(exe,args,o)=>{launches++;options=o;parameters=args;child=new EventEmitter();child.stdout=new PassThrough();child.stderr=new PassThrough();child.kill=()=>{queueMicrotask(()=>child.emit('close',1));return true;};return child;}});
+ return {e,service,child:()=>child,launches:()=>launches,options:()=>options,parameters:()=>parameters};
+}
+const tick=()=>new Promise(r=>setImmediate(r));
+test('IPC rejeita subframe, aridade e dados arbitrários',async()=>{const x=h();assert.equal(x.service.status({sender:x.e.sender,senderFrame:{}}).ok,false);assert.equal(x.service.cancel(x.e,1).ok,false);assert.equal((await x.service.run(x.e,{...job,path:'x'})).ok,false);assert.equal(x.launches(),0);});
+test('instalação ausente, hash divergente e outro motor ocupado',async()=>{for(const opts of [{available:false},{valid:false},{otherBusy:true}]){const x=h(opts);assert.equal((await x.service.run(x.e,job)).ok,false);assert.equal(x.launches(),0);}});
+test('processo sem shell, concorrência e resposta',async()=>{const x=h();const p=x.service.run(x.e,job);await tick();assert.equal(x.options().shell,false);assert.equal((await x.service.run(x.e,job)).ok,false);x.child().stdout.write('Oxigênio [end of text]');x.child().emit('close',0);assert.equal((await p).value.answer,'Oxigênio');assert.equal(x.service.isBusy(),false);});
+test('cancelamento antes de disparar processo',async()=>{const x=h();const p=x.service.run(x.e,job);assert.equal(x.service.cancel(x.e).value,true);assert.match((await p).error,/cancelada/);assert.equal(x.launches(),0);});
+test('cancelamento durante execução',async()=>{const x=h();const p=x.service.run(x.e,job);await tick();x.service.reset();assert.match((await p).error,/cancelada/);assert.equal(x.service.isBusy(),false);});
+test('saída excessiva é bloqueada',async()=>{const x=h();const p=x.service.run(x.e,job);await tick();x.child().stdout.write(Buffer.alloc(4097));assert.match((await p).error,/excessiva/);});
+test('falha do motor não expõe stderr',async()=>{const x=h();const p=x.service.run(x.e,job);await tick();x.child().stderr.write('diagnostico privado');x.child().emit('close',1);assert.doesNotMatch((await p).error,/privado/);});
+
+test('UTF-8 estrito mantém acentos, CRLF e texto real',()=>{const r=decodeEngineResult(Buffer.from('oxigênio [end of text]\r\n\r\n'),s=>result(t,s,0),'win32');assert.equal(r.answer,'oxigênio');});
+test('Windows CP1252 e CP850 recuperam bytes reais de ê sem aceitar substituição',()=>{for(const b of [0xea,0x88]){const raw=Buffer.concat([Buffer.from('oxig'),Buffer.from([b]),Buffer.from('nio [end of text]\r\n')]);const r=decodeEngineResult(raw,s=>result(t,s,0),'win32');assert.equal(r.answer,'oxigênio');}});
+test('Windows rejeita texto errado, byte inválido, U+FFFD literal e saída adicional',()=>{for(const raw of [Buffer.from('hidrogênio [end of text]'),Buffer.from('oxig�nio [end of text]'),Buffer.from([0xff]),Buffer.concat([Buffer.from('oxig'),Buffer.from([0xea]),Buffer.from('nio. outro [end of text]')])])assert.throws(()=>decodeEngineResult(raw,s=>result(t,s,0),'win32'));});
+test('fallback legado é restrito ao Windows e rejeita decodificação ambígua',()=>{assert.throws(()=>decodeEngineResult(Buffer.from([0xea]),()=>true,'linux'));assert.throws(()=>decodeEngineResult(Buffer.from([0xea]),s=>s,'win32'));});
+
+test('arquivo binário preserva bytes UTF-8 e não envia texto por argv',()=>{const tmp=preparePrompt(t);try{const bytes=fs.readFileSync(tmp.file);assert.deepEqual(bytes,Buffer.from(prompt(t),'utf8'));assert.ok(bytes.includes(Buffer.from('oxigênio','utf8')));const a=args({model:'/fixed'},t,tmp.file);assert.deepEqual(a.slice(-2),['-bf',tmp.file]);assert.ok(!a.includes('-p'));assert.ok(!a.includes(prompt(t)));}finally{tmp.cleanup();}assert.equal(fs.existsSync(tmp.file),false);assert.equal(fs.existsSync(path.dirname(tmp.file)),false);});
+test('arquivo temporário removido após sucesso, rejeição e cancelamento',async()=>{for(const mode of ['success','reject','cancel']){const x=h();const pending=x.service.run(x.e,job);await tick();const a=x.parameters(),file=a.at(-1);assert.equal(a.at(-2),'-bf');assert.deepEqual(fs.readFileSync(file),Buffer.from(prompt(t),'utf8'));if(mode==='cancel'){x.service.cancel(x.e);}else{x.child().stdout.write(mode==='success'?'Oxigênio [end of text]':'hidrogênio [end of text]');x.child().emit('close',0);}const r=await pending;assert.equal(r.ok,mode==='success');assert.equal(fs.existsSync(file),false);assert.equal(fs.existsSync(path.dirname(file)),false);}});

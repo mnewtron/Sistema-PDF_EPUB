@@ -611,3 +611,19 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 .office-preview{max-height:40vh;overflow:auto;border:1px solid var(--border);border-radius:6px;padding:12px}
 .office-preview pre{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}
 .office-preview>div+div{border-top:1px solid var(--border);padding-top:10px}
+
+/* F8-04: responsive, editable study cards and mind map. */
+.ai-materials section {display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+.ai-materials details label {display:grid;gap:4px;margin:8px 0}
+.ai-card-preview,.ai-map-center,.ai-map-preview li {border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--card);overflow-wrap:anywhere}
+.ai-card-preview {display:grid;gap:10px}
+.ai-map-preview {display:grid;gap:6px;text-align:center}
+.ai-map-center {font-weight:700;border-width:2px;max-width:100%}
+.ai-map-preview ul {display:flex;flex-wrap:wrap;justify-content:center;gap:12px;list-style:none;padding:16px 0 0;margin:0;border-top:1px solid var(--border)}
+.ai-map-preview li {position:relative;flex:1 1 150px;min-width:0}
+.ai-map-preview li::before {content:"";position:absolute;top:-17px;left:50%;width:1px;height:16px;background:var(--border)}
+
+.ai-index fieldset {display:grid;gap:8px}
+.ai-index fieldset label {display:block;overflow-wrap:anywhere}
+.ai-index article {border:1px solid var(--border);border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
+.ai-index form {display:grid;gap:8px}

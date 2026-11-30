@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 28/11/2026 | Revisão 1.05 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 concluídas | Fase 6 — 6/6 concluídas | Fase 7 — 6/6 homologadas; 12º commit a confirmar | Baseline Git 451936024674bfcac755c819e1d033d95c646ab7
+Atualização: 28/11/2026 | Revisão 1.13 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 concluídas | Fase 6 — 6/6 concluídas | Fase 7 — 6/6 concluídas | Fase 8 — 6/6 homologadas; 13º commit a confirmar | Baseline Git 8df5455787d9cb3f5209b3f30e67690da042f29a
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -95,10 +95,18 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F7-03 — A e B homologadas; validação CMS de laboratório e avaliação PAdES/ICP-Brasil; 45/45 critérios F7-03B.
 - [x] F7-04 — AcroForm, criação de campos, dados e cálculos seguros; homologada sem ressalvas.
 - [x] F7-05 — Automação em lote, pipelines e avaliação XFA/JS/portfólios; homologada sem ressalvas (51/51 critérios).
-- [x] F7-06 — Homologada tecnicamente; 691 testes aprovados; 4/5 metas, riscos residuais aceitos exclusivamente para desenvolvimento. 12º commit a confirmar.
+- [x] F7-06 — Homologada tecnicamente; 691 testes aprovados; 4/5 metas, riscos residuais aceitos exclusivamente para desenvolvimento. 12º commit confirmado: 8df5455787d9cb3f5209b3f30e67690da042f29a.
+
+## Backlog da Fase 8 — MarcialReader v0.8.0
+- [x] F8-01 — Homologada; 707 testes aprovados; observação de interface MR-041 para Fase 9.
+- [x] F8-02 — Homologada; 732 testes aprovados, sem observações.
+- [x] F8-03 — Homologada; F8-03A UTF-8 R2 e F8-03B R3; 801 verificações aprovadas.
+- [x] F8-04 — Homologada; 831 verificações aprovadas, 48 critérios, sem observações.
+- [x] F8-05 — Homologada; 849 verificações aprovadas, sem observações.
+- [x] F8-06 — Homologada tecnicamente; 862 testes aprovados; 4/5 metas, riscos residuais aceitos exclusivamente para desenvolvimento. 13º commit a confirmar.
 
 ## Próxima ação prática
-F7-06 homologada; revisar staging seletivo, criar o 12º commit com a mensagem `chore: consolida fase 7 e valida seguranca e automacao` e executar preparar_f706.py --confirmar. Registrar hash efetivo apenas no início autorizado da Fase 8, sem commit administrativo extra. Não iniciar nova fase antes da confirmação.
+F8-06 homologada; revisar staging seletivo, criar o 13º commit com a mensagem `chore: consolida fase 8 e valida inteligencia artificial local` e executar preparar_f806.py --confirmar. Registrar hash efetivo apenas no início autorizado da Fase 9, sem commit administrativo extra. Não iniciar nova fase antes da confirmação. MR-041 permanece na Fase 9.
 
 ## Limitações atuais
 Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F5-06 Windows 11: 4/5 metas, 373,21 MiB vazio vs 250; retenção +76,35 MiB working set/+68,51 MiB private após repouso, 534,91 MiB depois da carga F5. Inventário runtime 2.298/2.298; edição nativa e EPUB arbitrários bloqueados. Riscos residuais aceitos apenas no desenvolvimento, metas e gates mantidos. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração isolada validada; recuperação produtiva e matriz de falhas pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais e integração Caderno validadas. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
@@ -671,4 +679,49 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 - Máximo startup 289,23 ms, PDF p95 140,44 ms; 378,31/420,02/541,70 MiB; 4/5 metas. Memória antes/depois/fechamento F7 568,55/563,93/526,54 MiB. Não prova ausência de vazamentos.
 - Auditoria npm concluída, zero achados; runtime privado 2.298/2.298, OCR 76 arquivos, segurança 1.289/1.289, quatro wheels e 47 avisos; build e lock inalterados.
 - Termo, relatório integral, PDF, XML e riscos em docs/validacao e docs/decisoes. Regressão de consolidação em F7-06_Verificacao.json. Sem alteração funcional, dependências, runtime ou SQLite.
-- 12º commit a confirmar com árvore Git limpa; Fase 8 não iniciada.
+- 12º commit confirmado pelo responsável em 29/11/2026: 8df5455787d9cb3f5209b3f30e67690da042f29a. Árvore limpa; Fase 8 autorizada.
+
+## Revisão 1.06 — Fase 7 concluída; início Fase 8
+- 29/11/2026 (Manaus): 12º checkpoint confirmado: 8df5455787d9cb3f5209b3f30e67690da042f29a; 691 testes aprovados, árvore limpa, sem observações. Fase 8 autorizada.
+- SRS-001 v1.0 seção 07, RF-AI-01–05 e roadmap seção 09. Plano granular F8-00 em docs/arquitetura.
+- F8-01: base lexical local experimental; corpus sintético, escopo explícito, referência, ausência e diagnóstico. Sem modelo, pesquisa semântica, execução externa, telemetria ou persistência de consultas. Sem alteração de runtimes, dependências ou schema SQLite. Riscos e gates F7 preservados.
+- Windows esperados 446 unitários, 67 Python e 194 integrados; TypeScript e build. Nenhum commit até F8-06. docs/arquitetura/F8-01_Base_IA_Local.md.
+
+## Revisão 1.07 — F8-01 homologada; F8-02 em validação
+- 29/11/2026 (Manaus): 45/45 critérios F8-01 aprovados; 446 unitários, 67 Python, 194 integrados, total 707. F8-02 autorizada.
+- MR-041: reorganização responsiva dos menus, alta prioridade, Fase 9, sem rolagem horizontal; critérios em docs/arquitetura/MR-041_Menus_Responsivos.md.
+- F8-02: candidato multilingual-e5-small quantizado, ONNX Runtime CPU em venv separado, 21 wheels e dois arquivos modelo fixados por SHA-256, corpus sintético, embeddings de 384 dimensões, referências, limiar experimental e margem, sem modelo generativo. Instalação explícita; inferência offline; sem documentos pessoais. Sem alteração de lock npm, runtimes existentes ou SQLite.
+- Windows esperados 458 unitários, 75 Python, 199 integrados; TypeScript e build. Riscos e gates de isolamento preservados. Nenhum commit até F8-06.
+
+## Revisão 1.08 — F8-02 homologada; F8-03A em validação
+- 29/11/2026 (Manaus): F8-02 homologada pelo responsável, 458 unitários, 75 Python, 199 integrados, total 732; nenhuma observação. F8-03A autorizada.
+- F8-03A: Qwen2.5-0.5B-Instruct Q4_K_M, llama.cpp CPU b9354, runtime separado e hashes fixados. Três perguntas sintéticas, resposta gerada e conferida, referências, offline sem persistência; sem processamento de documentos pessoais. F8-03B pendente.
+- Windows esperados 470 unitários, 75 Python, 203 integrados e 3 inferências reais adicionais; TypeScript e build. MR-041 permanece na Fase 9. Nenhum commit até F8-06.
+
+## Revisão 1.09 — F8-03A declarada homologada pelo responsável; F8-03B em validação
+- Autorização de avanço recebida; confirmação explícita pelo responsável ao aplicar com --confirmar-f803a, exigida após a homologação local da F8-03A (não se inferem resultados da autorização).
+- F8-03B: estudo generativo experimental restrito a quatro trechos sintéticos, 21 atividades reais, perguntas reconhecidas e seguimentos, resumo, explicação, tradução PT-EN e extração estruturada. Resposta conferida, referência, ausência, histórico temporário, revisão/cópia/exportação TXT explícitas.
+- Runtime F8-03A preservado, sem novos pesos, lock npm ou schema SQLite. Windows esperados 491 unitários, 75 Python, 209 integrados, 3 inferências F8-03A e 21 F8-03B. MR-041 mantém Fase 9; 13º checkpoint somente após consolidação F8-06.
+
+## Revisão 1.10 — F8-03 homologada; F8-04 em validação
+- 29/11/2026 (Manaus): F8-03B R3 homologada pelo responsável, 16/16 critérios e 801 verificações (493 unitários, 75 Python, 209 integrados, 24 inferências reais); três execuções da explicação aprovadas; sem observações. F8-04 autorizada.
+- F8-04: questões e flashcards com perguntas canônicas e respostas geradas e conferidas; mapas com tema predefinido e ramos gerados. Quatro trechos sintéticos, 12 atividades reais, edição temporária, revisão humana e exportação TXT/JSON com referências e indicação de edição. Sem novos pesos, runtimes, dependências ou SQLite.
+- Windows esperados 505 unitários, 75 Python, 215 integrados, 36 inferências reais; 831 verificações. MR-041 permanece na Fase 9. Nenhum commit até F8-06.
+
+## Revisão 1.11 — F8-04 homologada; F8-05 em validação
+- 29/11/2026 (Manaus): F8-04 homologada pelo responsável, 48 critérios, 831 verificações (505 unitários, 75 Python, 215 integrados, 36 reais), sem observações. F8-05 autorizada.
+- F8-05: índice lexical em memória no renderer isolado, PDFs/EPUBs reais já abertos após autorização individual, escopo separado, referências, revogação, exclusão, limites e proteção. Nenhum texto pessoal enviado aos modelos nativos, nenhum IPC novo, provedor externo indisponível, consentimento externo não concedido. Sem novos pesos, runtimes, dependências ou SQLite.
+- Windows esperados 517 unitários, 75 Python, 221 integrados, 36 inferências reais; 849 verificações. MR-041 permanece na Fase 9. Nenhum commit até F8-06.
+
+## Revisão 1.12 — F8-05 homologada; F8-06 em validação
+- 29/11/2026 (Manaus): F8-05 homologada pelo responsável: 517 unitários, 75 Python, 221 integrados, 36 inferências reais, total 849; sem observações. F8-06 autorizada.
+- F8-06: benchmark ampliado com 31 cenários F8, 36 inferências reais adicionais, 20 controles, hashes, inventários IA, medições e evidências PDF/A. Sem novas dependências, pesos, runtimes ou SQLite.
+- Windows esperados 530 unitários, 75 Python, 221 integrados, 36 inferências reais; 862 verificações e coleta integral separada. MR-041 permanece na Fase 9. Nenhum commit até revisão de riscos e consolidação.
+
+## Revisão 1.13 — F8-06 homologada; consolidação
+- 29/11/2026 (Manaus): responsável confirmou 66/66 critérios, 530 unitários, 75 Python, 221 integrados, 36 inferências reais (862), TypeScript/build, coleta integral e validação complementar, sem observações; aceitou expressamente os riscos remanescentes exclusivamente para continuidade do desenvolvimento e autorizou a preparação do 13º checkpoint.
+- Windows: 5 inicializações/20 PDFs/5 ciclos; 123 cenários (6+6+13+35+32+31), 20 controles, 36 inferências adicionais; 4 originais e 3 saídas F8 conferidos. OCR 100% nas três amostras. veraPDF 1.30.4 PDF/A-2b, 144 regras/247 verificações, zero falhas; hash confirmado.
+- 4/5 metas: startup máximo 303,85 ms; PDF P95 124,71 ms; 384,36/426,59/562,91 MiB; retenção +57,34 MiB. Memória F8 inicial/fechamento 565,84/538,93 MiB; não mede picos nativos. IA medianas 2,08/2,27/2,27 s (corpus controlado).
+- Auditoria npm concluída, zero achados, inventários privado/Tesseract/segurança/IA e build/lock estáveis; modelos e dependências preservados. Termo, riscos, JSON/PDF/XML e regressão de consolidação em docs/validacao e docs/decisoes. Sem alteração funcional, runtime, dependências ou SQLite.
+- Riscos/gates acumulados preservados; sem autorização de produção ou ampliação de escopo dos motores nativos. MR-041 permanece para Fase 9.
+- 13º commit a confirmar com árvore Git limpa; Fase 9 não iniciada.

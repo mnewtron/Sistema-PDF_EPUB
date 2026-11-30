@@ -1,0 +1,151 @@
+{
+  "stage": "F8-06",
+  "verifiedAt": "2026-11-30T00:14:01.306746+00:00",
+  "platform": "win32",
+  "parentCommit": "8df5455787d9cb3f5209b3f30e67690da042f29a",
+  "lockSha256": "0c262d1196bcb1e2d2d6b3280168adb6579d25e1552fdefc4b0f4666f5b5d53a",
+  "buildSha256": "b44f689ccbbff5743d5372ef77aa2f211eb1b7ee87e3786e95044f39bb0f1905",
+  "reportSha256": "782fd5155a83a02932e0eb52d96c016a10a06d2827449383bcadc5bde426be4b",
+  "pdfaSha256": "ad851746d31c434404c24114a2664c27145bece96948eb1cf2aaf46f5acf15f2",
+  "veraPdfXmlSha256": "0b713806d270ed78404fc09908ad86ec626fbbb356f3f0a5eebe21f2c0afbdef",
+  "rawEvidence": {
+    "docs/validacao/evidencias/MarcialReader_F8-06_PDFA_2026-11-29T23-47-06-859Z.pdf": "ad851746d31c434404c24114a2664c27145bece96948eb1cf2aaf46f5acf15f2",
+    "docs/validacao/evidencias/MarcialReader_F8-06_PDFA_2026-11-29T23-47-06-859Z.pdf.verapdf.xml": "9feef0eb6c40afdf9029c90f0c97242bb5c9ae13ec87049ce444f5d5b72c95f1",
+    "docs/validacao/evidencias/MarcialReader_F8-06_2026-11-29T23-47-06-859Z.json": "782fd5155a83a02932e0eb52d96c016a10a06d2827449383bcadc5bde426be4b"
+  },
+  "stateSha256": "a1067e54fca4a48f221b075dc73625ae21b8e5180f6c7585667eb588f5b2bb0d",
+  "results": {
+    "inventory": {
+      "exitCode": 0,
+      "aiSemantic": "MATCH",
+      "aiGenerative": "MATCH",
+      "aiSemanticFiles": 4289,
+      "aiGenerativeFiles": 25,
+      "aiSemanticContentSha256": "5b82b5261aab910a41b72881d70a5f60944469b1cbd0816d4783159a04125198",
+      "aiGenerativeContentSha256": "ba6a27aefcb84f0294458bf7caded8876db5efa1bd7c0c7197c9696ae9e43889",
+      "aiSemanticInventorySha256": "de1a7805537b8b6c56ae24ca277eb39ee8bb4170cf7aa71e48bdbbb8f4d50e03",
+      "aiGenerativeInventorySha256": "568de42de96e1ac4b394bd410ac57797d85382c881c22c2257fd8a83ff5bef2e",
+      "runtimeStatus": "MATCH",
+      "matchingFiles": 2298,
+      "notices": 81,
+      "electronNotices": 2,
+      "ocrStatus": "RECORDED",
+      "ocrFiles": 76,
+      "ocrNotices": 0,
+      "ocrInventorySha256": "deb908220651c3e1593452254f2427304a263d511bc688a68aea29080d12d294",
+      "securityStatus": "MATCH",
+      "securityFiles": 1289,
+      "securityLicenses": 47,
+      "securityWheels": 4,
+      "securityInventorySha256": "89e5b4a747f7259eceebcf1bed0ea0e6dd04c2bfe16e6776e7089278adeb2d4a",
+      "securityContentSha256": "aea7d23fd606ee4258e630701432048a342a996ca41e11143f2e638dd529a211"
+    },
+    "check": {
+      "exitCode": 0
+    },
+    "test": {
+      "exitCode": 0,
+      "total": 530,
+      "passCount": 530
+    },
+    "python": {
+      "exitCode": 0,
+      "total": 3,
+      "passCount": 3
+    },
+    "editor": {
+      "exitCode": 0,
+      "total": 22,
+      "passCount": 22
+    },
+    "protection": {
+      "exitCode": 0,
+      "total": 4,
+      "passCount": 4
+    },
+    "sanitization": {
+      "exitCode": 0,
+      "total": 7,
+      "passCount": 7
+    },
+    "signature": {
+      "exitCode": 0,
+      "total": 6,
+      "passCount": 6
+    },
+    "signature_validation": {
+      "exitCode": 0,
+      "total": 10,
+      "passCount": 10
+    },
+    "forms": {
+      "exitCode": 0,
+      "total": 8,
+      "passCount": 8
+    },
+    "pipelines": {
+      "exitCode": 0,
+      "total": 7,
+      "passCount": 7
+    },
+    "semantic": {
+      "exitCode": 0,
+      "total": 8,
+      "passCount": 8
+    },
+    "generative": {
+      "exitCode": 0,
+      "total": 3,
+      "passCount": 3
+    },
+    "study": {
+      "exitCode": 0,
+      "total": 21,
+      "passCount": 21
+    },
+    "materials": {
+      "exitCode": 0,
+      "total": 12,
+      "passCount": 12
+    },
+    "build": {
+      "exitCode": 0
+    },
+    "smoke": {
+      "exitCode": 0,
+      "total": 221,
+      "passCount": 221,
+      "runtime": {
+        "electron": "45.5.0",
+        "chromium": "156.0.8078.109",
+        "sqlite": "3.54.1"
+      }
+    },
+    "inventory_final": {
+      "exitCode": 0,
+      "aiSemantic": "MATCH",
+      "aiGenerative": "MATCH",
+      "aiSemanticFiles": 4289,
+      "aiGenerativeFiles": 25,
+      "aiSemanticContentSha256": "5b82b5261aab910a41b72881d70a5f60944469b1cbd0816d4783159a04125198",
+      "aiGenerativeContentSha256": "ba6a27aefcb84f0294458bf7caded8876db5efa1bd7c0c7197c9696ae9e43889",
+      "aiSemanticInventorySha256": "de1a7805537b8b6c56ae24ca277eb39ee8bb4170cf7aa71e48bdbbb8f4d50e03",
+      "aiGenerativeInventorySha256": "568de42de96e1ac4b394bd410ac57797d85382c881c22c2257fd8a83ff5bef2e",
+      "runtimeStatus": "MATCH",
+      "matchingFiles": 2298,
+      "notices": 81,
+      "electronNotices": 2,
+      "ocrStatus": "RECORDED",
+      "ocrFiles": 76,
+      "ocrNotices": 0,
+      "ocrInventorySha256": "deb908220651c3e1593452254f2427304a263d511bc688a68aea29080d12d294",
+      "securityStatus": "MATCH",
+      "securityFiles": 1289,
+      "securityLicenses": 47,
+      "securityWheels": 4,
+      "securityInventorySha256": "89e5b4a747f7259eceebcf1bed0ea0e6dd04c2bfe16e6776e7089278adeb2d4a",
+      "securityContentSha256": "aea7d23fd606ee4258e630701432048a342a996ca41e11143f2e638dd529a211"
+    }
+  },
+  "approved": true
+}

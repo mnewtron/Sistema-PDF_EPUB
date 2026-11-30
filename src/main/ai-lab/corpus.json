@@ -1,0 +1,26 @@
+[
+  {
+    "document": "pdf-demo",
+    "title": "Ciências · PDF (simulação)",
+    "reference": "Página 1",
+    "text": "A fotossíntese utiliza luz, água e dióxido de carbono para produzir açúcares. As plantas liberam oxigênio nesse processo."
+  },
+  {
+    "document": "pdf-demo",
+    "title": "Ciências · PDF (simulação)",
+    "reference": "Página 2",
+    "text": "A evaporação transforma água líquida em vapor. A condensação transforma vapor em gotículas de água."
+  },
+  {
+    "document": "epub-demo",
+    "title": "Métodos de estudo · EPUB (simulação)",
+    "reference": "Capítulo 1 · parágrafo 1",
+    "text": "A revisão espaçada distribui as sessões de estudo ao longo do tempo. A prática de recuperação envolve recordar informações sem consultar imediatamente a fonte."
+  },
+  {
+    "document": "epub-demo",
+    "title": "Métodos de estudo · EPUB (simulação)",
+    "reference": "Capítulo 2 · parágrafo 1",
+    "text": "Um mapa mental organiza conceitos centrais e relações. Uma pergunta de revisão deve indicar o trecho de origem."
+  }
+]
