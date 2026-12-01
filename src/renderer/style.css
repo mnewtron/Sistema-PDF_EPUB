@@ -143,16 +143,20 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 .epub-outline{width:185px;max-width:32%;background:var(--card);border-right:1px solid var(--border);padding:10px;overflow:auto;flex:none}
 .epub-outline button{display:block;text-align:left;width:100%;white-space:normal;overflow-wrap:anywhere;padding:8px 5px;border-radius:5px}
 .epub-outline button:hover,.epub-outline button.selected{background:var(--surface);color:var(--primary)}
-.epub-paper{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#172033}
+.epub-paper{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#1e293b}
 .epub-paper[data-paper=sepia]{background:#f4ecd8;color:#544331}
-.epub-paper[data-paper=dark]{background:#172033;color:#e2e8f0}
+.epub-paper[data-paper=dark]{background:#172033;color:#cfd6e0}
+.epub-paper[data-paper=black]{background:#000;color:#b8bcc2}
 .epub-viewport{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;outline-offset:-2px}
-.epub-flow{width:100%;height:100%;column-fill:auto;overflow:visible;overflow-wrap:anywhere;direction:ltr;text-align:start;user-select:text}
+.epub-flow{width:100%;height:100%;column-fill:auto;overflow:visible;overflow-wrap:anywhere;direction:ltr;text-align:start;user-select:text;font-weight:300;letter-spacing:.01em;-webkit-font-smoothing:antialiased}
 .epub-flow :is(p,blockquote,li,dt,dd,td,th,figcaption){font-size:inherit;line-height:inherit}
-.epub-flow :is(h1,h2,h3,h4,h5,h6){color:inherit;line-height:1.2;letter-spacing:normal;break-after:avoid;font-size:1.25em;margin:.4em 0 .55em}
-.epub-flow p{margin:0 0 .7em}
-.epub-flow img{max-width:100%;max-height:42vh;object-fit:contain;display:block;margin:.4em auto;break-inside:avoid}
-.epub-flow figure{margin:.3em 0}
+.epub-flow :is(b,strong){font-weight:600}
+.epub-flow :is(i,em){font-style:italic}
+.epub-flow :is(h1,h2,h3,h4,h5,h6){color:inherit;font-weight:400;line-height:1.28;letter-spacing:normal;break-after:avoid;font-size:1.22em;margin:.7em 0 .85em}
+.epub-flow p{margin:0 0 .85em;text-indent:1.5em}
+.epub-flow :is(h1,h2,h3,h4,h5,h6)+p,.epub-flow p:first-child,.epub-flow blockquote p,.epub-flow figure p{text-indent:0}
+.epub-flow img{max-width:100%;max-height:48vh;object-fit:contain;display:block;margin:.6em auto;break-inside:avoid}
+.epub-flow figure{margin:.5em 0;text-align:center}
 .epub-flow pre{white-space:pre-wrap;overflow-wrap:anywhere}
 .epub-flow table{border-collapse:collapse;width:100%;max-width:100%;table-layout:fixed;font-size:inherit}
 .epub-flow caption{text-align:start;font-weight:600;padding:.25em 0}
@@ -302,6 +306,7 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 .primary:focus{outline-color:var(--on-primary)}
 .pdf-scroll:focus,.epub-viewport:focus{outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--card)}
 .epub-paper[data-paper=dark] .epub-viewport:focus{outline-color:#93c5fd;box-shadow:inset 0 0 0 5px #172136}
+.epub-paper[data-paper=black] .epub-viewport:focus{outline-color:#93c5fd;box-shadow:inset 0 0 0 5px #000}
 .epub-paper[data-paper=light] .epub-viewport:focus,.epub-paper[data-paper=sepia] .epub-viewport:focus{outline-color:#0a5cb0;box-shadow:inset 0 0 0 5px #fff}
 .keyboard-help{width:min(660px,94vw);max-height:94vh;overflow:auto;padding:18px;border:1px solid var(--control-border);border-radius:12px;background:var(--card);color:var(--text)}
 .keyboard-help::backdrop{background:#02061799}

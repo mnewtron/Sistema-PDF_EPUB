@@ -348,7 +348,7 @@ function openStore(filename){
     if(!exact(v,Object.keys(epubDefault))||!Number.isInteger(v.chapter)||v.chapter<0||v.chapter>=4000||
      !Number.isFinite(v.fraction)||v.fraction<0||v.fraction>1||!Number.isInteger(v.font)||v.font<8||v.font>52||v.font%2!==0||
      !['original','georgia','times','cambria','garamond','palatino','arial','calibri','segoe','verdana','tahoma','trebuchet','courier','consolas'].includes(v.family)||
-     !['light','sepia','dark'].includes(v.paper)||![8,24,64].includes(v.margin)||![1.2,1.6,2].includes(v.line)||typeof v.toc!=='boolean')throw Error('Preferências EPUB inválidas.');
+     !['light','sepia','dark','black'].includes(v.paper)||![8,24,64].includes(v.margin)||![1.2,1.6,2].includes(v.line)||typeof v.toc!=='boolean')throw Error('Preferências EPUB inválidas.');
     return {...v};
   }
   function getEpubState(hash){fingerprint(hash);const row=db.prepare('SELECT value FROM preferences WHERE key=?').get('epub.state.'+hash);return row?epubState(JSON.parse(row.value)):{...epubDefault};}

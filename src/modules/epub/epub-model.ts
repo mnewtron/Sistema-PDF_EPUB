@@ -1,12 +1,12 @@
 import {FONT_LABELS,normalizeSize,normalizeFont,type FontKey} from './reading-controls.ts';
-export type EpubReadingState={chapter:number;fraction:number;font:number;family:FontKey;paper:'light'|'sepia'|'dark';margin:8|24|64;line:1.2|1.6|2;toc:boolean};
+export type EpubReadingState={chapter:number;fraction:number;font:number;family:FontKey;paper:'light'|'sepia'|'dark'|'black';margin:8|24|64;line:1.2|1.6|2;toc:boolean};
 export const EPUB_DEFAULT:EpubReadingState={chapter:0,fraction:0,font:12,family:'original',paper:'light',margin:24,line:1.6,toc:true};
 export function readingState(value:Partial<EpubReadingState>|null|undefined,chapters:number):EpubReadingState{
  const v=value??{};
  return {chapter:Number.isInteger(v.chapter)?Math.max(0,Math.min(chapters-1,v.chapter!)):0,
  fraction:Number.isFinite(v.fraction)?Math.max(0,Math.min(1,v.fraction!)):0,
  font:normalizeSize(typeof v.font==='number'?String(v.font):null),family:normalizeFont(typeof v.family==='string'?v.family:null),
- paper:v.paper==='dark'||v.paper==='sepia'?v.paper:'light',margin:v.margin===8||v.margin===64?v.margin:24,line:v.line===1.2||v.line===2?v.line:1.6,toc:typeof v.toc==='boolean'?v.toc:true};
+ paper:v.paper==='dark'||v.paper==='sepia'||v.paper==='black'?v.paper:'light',margin:v.margin===8||v.margin===64?v.margin:24,line:v.line===1.2||v.line===2?v.line:1.6,toc:typeof v.toc==='boolean'?v.toc:true};
 }
 export {FONT_LABELS};
 export function archivePath(base:string,ref:string):string|null{

@@ -116,7 +116,7 @@ export interface PreferencesBridge {
 
   officeChoose():Promise<Result<OfficeSource|null>>;
   officeImport(sections:OfficeSection[]):Promise<Result<{canceled:boolean;name?:string}>>;
-  officeExport(id:string,job:{format:OfficeFormat;sections:OfficeSection[]}):Promise<Result<{canceled:boolean;name?:string}>>;
+  officeExport(id:string,job:{format:Exclude<OfficeFormat,'epub'>;sections:OfficeSection[]}|{format:'epub';title?:string;sections:EpubExportSection[]}):Promise<Result<{canceled:boolean;name?:string}>>;
   officeClear():Promise<Result<null>>;
   convertPdf(id:string,job:{format:'txt';text:string;pages:number}|{format:'png'|'jpeg';images:{page:number;bytes:Uint8Array}[]}|{format:'pdfa';dpi:number;images:{page:number;bytes:Uint8Array}[]}):Promise<Result<{canceled:boolean;name?:string;pages?:number}>>;
   compareExport(report:string):Promise<Result<{canceled:boolean;name?:string}>>;
@@ -195,3 +195,7 @@ export type EpubNewMark={type:EpubMarkType;color:EpubMarkColor;anchor:EpubTextAn
 export type EpubMark=EpubNewMark&{id:string};
 export type EpubMarkEdit=Pick<EpubMark,'color'|'note'|'tag'>;
 export type EpubMarkChange={type:'add';mark:EpubNewMark}|{type:'edit';id:string;edit:EpubMarkEdit}|{type:'remove';id:string};
+export type EpubTextRun={text:string;italic?:boolean;bold?:boolean};
+export type EpubBlock={kind:'h1'|'h2'|'p';runs:EpubTextRun[]};
+export type EpubExportImage={id:string;mediaType:'image/jpeg'|'image/png';bytes:Uint8Array;alt:string};
+export type EpubExportSection={title:string;lines?:string[];blocks?:EpubBlock[];images?:EpubExportImage[]};

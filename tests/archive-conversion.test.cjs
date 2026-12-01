@@ -34,7 +34,40 @@ test('F6-05C: EPUB ativo rejeitado na extração, referências externas não seg
 test('F6-05C: EPUB segue spine, não ordem do ZIP ou manifesto',async()=>{
  const p=await epubParts(makeEpub(job));p['EPUB/package.opf']=p['EPUB/package.opf'].replace('<itemref idref="c0"/><itemref idref="c1"/>','<itemref idref="c1"/><itemref idref="c0"/>');assert.deepEqual(extractEpub({parts:p}).map(s=>s.title),['Página 3','Página 1']);
 });
-test('F6-05C: seleção e limites EPUB e PDF/A',()=>{assert.deepEqual(conversionPages('range',10,1,'5, 2-3','epub'),[2,3,5]);assert.throws(()=>conversionPages('all',26,1,'','pdfa'));assert.equal(conversionPages('all',25,1,'','pdfa').length,25);});
+test('F6-05C: seleção e limites EPUB e PDF/A',()=>{assert.deepEqual(conversionPages('range',10,1,'5, 2-3','epub'),[2,3,5]);assert.equal(conversionPages('all',500,1,'','epub').length,500);assert.throws(()=>conversionPages('all',26,1,'','pdfa'));assert.equal(conversionPages('all',25,1,'','pdfa').length,25);});
+test('MEL-03: EPUB suporta livro longo (>200 páginas e >5.000 linhas), imagens e itálico/cursiva',async()=>{
+ const {buildEpubBlocks,isItalicFont,isBoldFont}=require('../src/modules/pdf/conversion-model.ts');
+ assert.equal(isItalicFont('BrushScriptMT'),true);
+ assert.equal(isItalicFont('Garamond-Italic'),true);
+ assert.equal(isItalicFont('RegularFont','',[12,0,2.5,12,0,0]),true);
+ assert.equal(isBoldFont('SegoeUI-Bold'),true);
+ const blocks=buildEpubBlocks([
+  {str:'Carta nº 1',transform:[18,0,3,18,72,720],height:18,width:90,fontName:'f1'},
+  {str:'Prezado Caos,',transform:[12,0,0,12,72,690],height:12,width:80,fontName:'f2'},
+  {str:'Pelo menos é ',transform:[12,0,0,12,96,660],height:12,width:70,fontName:'f2'},
+  {str:'assim que dizem.',transform:[12,0,0,12,166,660],height:12,width:90,fontName:'f3'}
+ ],{},{f1:'Garamond-Italic',f2:'Garamond-Regular',f3:'Garamond-BoldItalic'});
+ assert.equal(blocks[0].kind,'h2');
+ assert.equal(blocks[0].runs[0].italic,true);
+ assert.equal(blocks.some(b=>b.runs.some(r=>r.bold&&r.italic)),true);
+ const png=raw('imagem_teste_b.png');
+ const longSections=Array.from({length:260},(_,i)=>({
+  title:'Página '+(i+1),
+  blocks:i===0?blocks:Array.from({length:25},(_,k)=>({kind:'p',runs:[{text:'Linha '+(k+1)+' da página '+(i+1)+' do livro completo.'}]})),
+  ...(i===0?{images:[{id:'capa_p1',mediaType:'image/jpeg',bytes:image,alt:'Ilustração 1'},{id:'fig_p1',mediaType:'image/png',bytes:png,alt:'Ilustração 2'}]}:{})
+ }));
+ const epub=makeEpub({format:'epub',title:'Livro Completo',sections:longSections});
+ await validateArchive(epub);
+ const parts=await epubParts(epub);
+ assert.match(parts['EPUB/package.opf'],/Livro Completo/);
+ assert.match(parts['EPUB/package.opf'],/href="images\/capa_p1\.jpg"/);
+ assert.match(parts['EPUB/package.opf'],/href="images\/fig_p1\.png"/);
+ assert.match(parts['EPUB/chapter1.xhtml'],/<em>Carta nº 1<\/em>/);
+ assert.match(parts['EPUB/chapter1.xhtml'],/<strong><em>assim que dizem\.<\/em><\/strong>/);
+ assert.match(parts['EPUB/chapter1.xhtml'],/<img src="images\/capa_p1\.jpg"/);
+ assert.ok(parts['EPUB/chapter260.xhtml']);
+ assert.throws(()=>makeEpub({format:'epub',sections:[{title:'X',lines:['ok'],images:[{id:'bad',mediaType:'image/jpeg',bytes:Buffer.from('not-a-jpeg-123456'),alt:'x'}]}]}));
+});
 test('F6-05C: candidato PDF/A-2b, ICC real, XMP, xref e página por imagem',()=>{
  const r=makePdfa(pdfa,validateJob),b=r.bytes,s=b.toString('latin1');assert.equal(r.pages,2);assert.match(s,/^%PDF-1\.7/);assert.match(s,/<pdfaid:part>2<\/pdfaid:part>/);assert.match(s,/<pdfaid:conformance>B<\/pdfaid:conformance>/);assert.match(s,/\/OutputIntents/);assert.match(s,/\/ICCBased/);assert.match(s,/\/Count 2/);assert.equal((s.match(/\/Subtype \/Image /g)||[]).length,2);assert.doesNotMatch(s,/\/Encrypt|\/JavaScript|\/Annots/);
  const x=Number(/startxref\n(\d+)/.exec(s)[1]);assert.equal(s.slice(x,x+4),'xref');

@@ -23,3 +23,8 @@ test('estado EPUB persiste em arquivo SQLite após fechar e reabrir',async()=>{
  const os=require('node:os');const dir=await fs.mkdtemp(path.join(os.tmpdir(),'mr-epub-'));const dbPath=path.join(dir,'test.sqlite'),hash='e'.repeat(64);
  try{let db=openStore(dbPath);const state={...model.EPUB_DEFAULT,chapter:2,fraction:.25,font:22,family:'times',paper:'dark'};db.setEpubState(hash,state);db.setEpubDirectory('C:/meus livros');db.close();db=openStore(dbPath);assert.deepEqual(db.getEpubState(hash),state);assert.equal(db.getEpubDirectory(),'C:/meus livros');db.close();}finally{await fs.rm(dir,{recursive:true,force:true});}
 });
+test('MEL-02: Papel Escuro (Preto) aceito no modelo e persistido no SQLite',()=>{
+ assert.equal(model.readingState({paper:'black'},3).paper,'black');
+ const db=openStore(':memory:');
+ try{const hash='f'.repeat(64),state={...model.EPUB_DEFAULT,paper:'black'};db.setEpubState(hash,state);assert.equal(db.getEpubState(hash).paper,'black');}finally{db.close();}
+});

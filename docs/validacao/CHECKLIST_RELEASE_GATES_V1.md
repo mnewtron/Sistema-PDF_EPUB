@@ -59,9 +59,9 @@ Espaço reservado para registrar as novas melhorias planejadas antes ou em paral
 
 | ID | Melhoria / Funcionalidade | Área | Prioridade | Gate / Etapa Relacionada | Status |
 | :--- | :--- | :--- | :---: | :--- | :---: |
-| `MEL-01` | *(A definir com o responsável)* | — | — | — | Pendente |
-| `MEL-02` | *(A definir com o responsável)* | — | — | — | Pendente |
-| `MEL-03` | *(A definir com o responsável)* | — | — | — | Pendente |
+| `MEL-01` | Disposição tipográfica discreta e amigável no leitor EPUB (fonte leve, recuo de parágrafo, margens equilibradas e hierarquia visual inspirada no Aquile Reader) | EPUB / UI | Alta | F10-02B / F10-06 | Implementado (validar no app) |
+| `MEL-02` | Adicionar opção **Papel Escuro (Preto)** (`#000000` com texto cinza suave `#b8bcc2`) no leitor EPUB com persistência no SQLite | EPUB / UI | Alta | F10-02B / F10-06 | Implementado (validar no app) |
+| `MEL-03` | Reformular conversor **PDF → EPUB**: remover limite de 200 páginas (suporte a livros inteiros até 4.000 páginas / > 5.000 linhas), extrair e embutir imagens do PDF, reconstruir parágrafos/títulos e preservar itálico/cursiva (`<em>`) e negrito (`<strong>`) | PDF → EPUB | Crítica | F10-02E / F10-06 | Implementado (validar no app) |
 
 ### Como adicionar novas melhorias
 Ao incluir um item na tabela acima, recomenda-se especificar:

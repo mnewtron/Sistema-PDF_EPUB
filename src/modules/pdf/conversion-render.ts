@@ -1,6 +1,7 @@
-import {AnnotationMode} from 'pdfjs-dist';
-import type {PDFDocumentProxy} from 'pdfjs-dist';
-import {canConvert,imageDimensions,textFromItems,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat} from './conversion-model';
+import {AnnotationMode,OPS} from 'pdfjs-dist';
+import type {PDFDocumentProxy,PDFPageProxy} from 'pdfjs-dist';
+import type {EpubExportImage,EpubExportSection} from '../../shared/contracts';
+import {buildEpubBlocks,canConvert,imageDimensions,textFromItems,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat} from './conversion-model';
 export async function prepareConversion(doc:PDFDocumentProxy,pages:number[],format:Extract<ConvertFormat,'txt'|'png'|'jpeg'>,dpi:number,signal:AbortSignal,progress:(done:number)=>void){
  if(!canConvert(await doc.getPermissions()))throw Error('PDF protegido: conversão indisponível.');
  signal.throwIfAborted();
@@ -55,5 +56,133 @@ export async function prepareOfficeSections(doc:PDFDocumentProxy,pages:number[],
   sections.push({title,lines:rows});progress(sections.length);
  }
  signal.throwIfAborted();if(!withText)throw Error('Nenhuma página contém texto extraível. PDF digitalizado precisa de OCR.');
+ return sections;
+}
+
+type PdfImageObj={width?:number;height?:number;data?:Uint8Array|Uint8ClampedArray;kind?:number;bitmap?:ImageBitmap};
+
+async function encodePdfImage(raw:PdfImageObj):Promise<{mediaType:'image/jpeg'|'image/png';bytes:Uint8Array}|null>{
+ if(!raw||typeof raw!=='object')return null;
+ const w=Number(raw.width??raw.bitmap?.width??0),h=Number(raw.height??raw.bitmap?.height??0);
+ if(!Number.isFinite(w)||!Number.isFinite(h)||w<16||h<16||w>4096||h>4096||w*h>12_000_000)return null;
+ const maxDim=1600;
+ const scale=Math.min(1,maxDim/Math.max(w,h));
+ const cw=Math.max(1,Math.round(w*scale)),ch=Math.max(1,Math.round(h*scale));
+ const canvas=document.createElement('canvas');canvas.width=cw;canvas.height=ch;
+ const ctx=canvas.getContext('2d');if(!ctx)return null;
+ try{
+  if(raw.bitmap){
+   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,cw,ch);
+   ctx.drawImage(raw.bitmap,0,0,cw,ch);
+  }else if(raw.data&&raw.data.length){
+   const src=document.createElement('canvas');src.width=w;src.height=h;
+   const sctx=src.getContext('2d');if(!sctx)return null;
+   const imgData=sctx.createImageData(w,h),dst=imgData.data,srcBytes=raw.data,pixels=w*h;
+   if(srcBytes.length>=pixels*4){
+    dst.set(srcBytes.subarray(0,pixels*4));
+   }else if(srcBytes.length>=pixels*3){
+    for(let i=0,j=0;i<pixels;i++,j+=3){const o=i*4;dst[o]=srcBytes[j];dst[o+1]=srcBytes[j+1];dst[o+2]=srcBytes[j+2];dst[o+3]=255;}
+   }else if(srcBytes.length>=pixels){
+    for(let i=0;i<pixels;i++){const o=i*4,v=srcBytes[i];dst[o]=v;dst[o+1]=v;dst[o+2]=v;dst[o+3]=255;}
+   }else{
+    return null;
+   }
+   sctx.putImageData(imgData,0,0);
+   ctx.fillStyle='#ffffff';ctx.fillRect(0,0,cw,ch);
+   ctx.drawImage(src,0,0,cw,ch);
+   src.width=0;src.height=0;
+  }else{
+   return null;
+  }
+  const mediaType:'image/jpeg'|'image/png'=w*h<=160_000?'image/png':'image/jpeg';
+  const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(b=>resolve(b),mediaType,0.85));
+  if(!blob||blob.size<64||blob.size>4*1024*1024)return null;
+  return {mediaType,bytes:new Uint8Array(await blob.arrayBuffer())};
+ }finally{
+  canvas.width=0;canvas.height=0;
+ }
+}
+
+async function resolvePageObject(store:{has:(k:string)=>boolean;get:(k:string,cb?:(v:unknown)=>void)=>unknown},name:string):Promise<unknown>{
+ if(!store||typeof store.get!=='function')return null;
+ try{
+  if(typeof store.has==='function'&&store.has(name))return store.get(name);
+ }catch{}
+ return await new Promise<unknown>(resolve=>{
+  const timer=setTimeout(()=>resolve(null),400);
+  try{store.get(name,val=>{clearTimeout(timer);resolve(val);});}
+  catch{clearTimeout(timer);resolve(null);}
+ });
+}
+
+async function extractPageImages(page:PDFPageProxy,opList:{fnArray:number[];argsArray:unknown[]},pageNumber:number,budget:{count:number;bytes:number},signal:AbortSignal):Promise<EpubExportImage[]>{
+ const out:EpubExportImage[]=[];
+ const seen=new Set<string>();
+ const MAX_IMAGES=1000,MAX_IMG_BYTES=44*1024*1024;
+ for(let i=0;i<opList.fnArray.length;i++){
+  if(budget.count>=MAX_IMAGES||budget.bytes>=MAX_IMG_BYTES)break;
+  signal.throwIfAborted();
+  const fn=opList.fnArray[i],args=opList.argsArray[i] as unknown[]|undefined;
+  let raw:PdfImageObj|null=null;
+  if((fn===OPS.paintImageXObject||fn===OPS.paintImageXObjectRepeat)&&typeof args?.[0]==='string'){
+   const key=args[0];if(seen.has(key))continue;seen.add(key);
+   const store=key.startsWith('g_')?(page.commonObjs as unknown as {has:(k:string)=>boolean;get:(k:string,cb?:(v:unknown)=>void)=>unknown}):(page.objs as unknown as {has:(k:string)=>boolean;get:(k:string,cb?:(v:unknown)=>void)=>unknown});
+   raw=(await resolvePageObject(store,key)) as PdfImageObj|null;
+  }else if(fn===OPS.paintInlineImageXObject&&args?.[0]&&typeof args[0]==='object'){
+   raw=args[0] as PdfImageObj;
+  }else{
+   continue;
+  }
+  const encoded=raw?await encodePdfImage(raw):null;
+  if(!encoded||budget.bytes+encoded.bytes.length>MAX_IMG_BYTES)continue;
+  budget.count++;budget.bytes+=encoded.bytes.length;
+  out.push({id:'img_p'+pageNumber+'_'+budget.count,mediaType:encoded.mediaType,bytes:encoded.bytes,alt:'Imagem da página '+pageNumber});
+ }
+ return out;
+}
+
+export async function prepareEpubSections(doc:PDFDocumentProxy,pages:number[],signal:AbortSignal,progress:(done:number)=>void):Promise<EpubExportSection[]>{
+ if(!canConvert(await doc.getPermissions()))throw Error('PDF protegido: conversão indisponível.');
+ const MAX_EPUB_TEXT=32*1024*1024;
+ const sections:EpubExportSection[]=[];
+ const imageBudget={count:0,bytes:0};
+ let textBytes=0,withContent=0;
+ const enc=new TextEncoder();
+ for(const n of pages){
+  signal.throwIfAborted();
+  const page=await doc.getPage(n);
+  try{
+   signal.throwIfAborted();
+   let opList:{fnArray:number[];argsArray:unknown[]}|null=null;
+   try{opList=await page.getOperatorList();}catch{opList=null;}
+   signal.throwIfAborted();
+   const content=await page.getTextContent();
+   signal.throwIfAborted();
+   const resolvedFonts:Record<string,string>={};
+   for(const fn of Object.keys(content.styles??{})){
+    try{
+     const obj=page.commonObjs.has(fn)?(page.commonObjs.get(fn) as {name?:string}|null):null;
+     if(obj?.name)resolvedFonts[fn]=String(obj.name);
+    }catch{}
+   }
+   const blocks=buildEpubBlocks(content.items,content.styles as Record<string,{fontFamily?:string}>,resolvedFonts);
+   const images=opList?await extractPageImages(page,opList,n,imageBudget,signal):[];
+   if(blocks.length||images.length)withContent++;
+   const pageText=blocks.map(b=>b.runs.map(r=>r.text).join('')).join('\n');
+   textBytes+=enc.encode(pageText).length;
+   if(textBytes>MAX_EPUB_TEXT)throw Error('Conteúdo excede o limite de 32 MiB de texto para EPUB.');
+   const title='Página '+n;
+   if(!blocks.length&&!images.length){
+    sections.push({title,blocks:[{kind:'p',runs:[{text:'[Sem texto ou imagem extraível nesta página; OCR necessário.]',italic:true}]}]});
+   }else{
+    sections.push({title,blocks,...(images.length?{images}:{})});
+   }
+   progress(sections.length);
+  }finally{
+   try{page.cleanup();}catch{}
+  }
+ }
+ signal.throwIfAborted();
+ if(!withContent)throw Error('Nenhuma página contém texto ou imagem extraível. PDF digitalizado precisa de OCR.');
  return sections;
 }

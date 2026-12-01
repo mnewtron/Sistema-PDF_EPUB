@@ -34,7 +34,7 @@ export async function loadEpub(bytes:Uint8Array,name:string,signal?:AbortSignal)
   await bounded(Promise.all([book.open(array,'binary'),book.opened,book.ready]));
   const sections:Section[]=[];book.spine.each((s:Section)=>{if(s.linear!==false)sections.push(s);});
   if(hasFixedLayout(book.packaging.metadata.layout,sections.map(s=>s.properties??[])))throw Error('EPUB de layout fixo não suportado nesta etapa.');
-  if(!sections.length||sections.length>1000)throw Error('Sumário ou seções do EPUB inválidos.');
+  if(!sections.length||sections.length>4000)throw Error('Sumário ou seções do EPUB inválidos.');
   const chapters:EpubChapter[]=[];
   for(const section of sections){
    check();await yieldTask();check();

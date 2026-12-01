@@ -1,7 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
 import {canConvert,conversionPages,maxPages,isImageFormat,type ConvertFormat,type ConvertScope} from './conversion-model';
-import {prepareConversion,prepareOfficeSections} from './conversion-render';
+import {prepareConversion,prepareEpubSections,prepareOfficeSections} from './conversion-render';
 export function ConvertDialog({doc,id,title,current,close,notice}:{doc:PDFDocumentProxy;id:string;title:string;current:number;close:()=>void;notice:(s:string)=>void}){
  const ref=useRef<HTMLDialogElement>(null),operation=useRef<AbortController|null>(null),busyRef=useRef(false);
  const [format,setFormat]=useState<ConvertFormat>('txt'),[scope,setScope]=useState<ConvertScope>(doc.numPages<=200?'all':'current'),[range,setRange]=useState(String(current)),[dpi,setDpi]=useState(150);
@@ -22,7 +22,14 @@ export function ConvertDialog({doc,id,title,current,close,notice}:{doc:PDFDocume
   busyRef.current=true;const ctrl=new AbortController();operation.current=ctrl;
   setPhase('preparing');setMessage('Preparando exportação…');
   try{
-   if(format==='docx'||format==='xlsx'||format==='pptx'||format==='epub'){
+   if(format==='epub'){
+    const sections=await prepareEpubSections(doc,pages,ctrl.signal,n=>setMessage('Páginas preparadas (texto e imagens): '+n+'/'+pages.length));
+    ctrl.signal.throwIfAborted();setPhase('saving');setMessage('Escolha o destino fora do projeto…');
+    const r=await window.marcialReader.officeExport(id,{format:'epub',title,sections});if(!r.ok)throw Error(r.error);
+    if(r.value.canceled){setMessage('Salvamento cancelado.');return;}
+    setMessage('Salvo: '+r.value.name+' · livro EPUB com formatação e imagens; original preservado.');notice('Conversão concluída: '+r.value.name);return;
+   }
+   if(format==='docx'||format==='xlsx'||format==='pptx'){
     const sections=await prepareOfficeSections(doc,pages,ctrl.signal,n=>setMessage('Páginas preparadas: '+n+'/'+pages.length));
     ctrl.signal.throwIfAborted();setPhase('saving');setMessage('Escolha o destino fora do projeto…');
     const r=await window.marcialReader.officeExport(id,{format,sections});if(!r.ok)throw Error(r.error);
@@ -42,9 +49,9 @@ export function ConvertDialog({doc,id,title,current,close,notice}:{doc:PDFDocume
  return <dialog ref={ref} className="print-dialog convert-dialog" data-testid="convert-dialog" aria-labelledby="convert-title" onCancel={e=>{e.preventDefault();dismiss();}}>
   <div className="print-head"><div><h2 id="convert-title">Converter PDF</h2><small>{title} · {doc.numPages} página(s)</small></div><button className="button" data-testid="convert-close" disabled={phase==='saving'} onClick={dismiss} aria-label="Fechar conversão">×</button></div>
   <div className="print-settings convert-settings">
-   <fieldset disabled={busy||allowed!==true}><legend>Formato de saída</legend><label>Converter para <select data-testid="convert-format" value={format} onChange={e=>{setFormat(e.target.value as ConvertFormat);setMessage('');}}><option value="txt">Texto (.txt)</option><option value="png">Imagem PNG (.png)</option><option value="jpeg">Imagem JPEG (.jpg)</option><option value="docx">Word (.docx) · texto</option><option value="xlsx">Excel (.xlsx) · linhas</option><option value="pptx">PowerPoint (.pptx) · slides</option><option value="epub">EPUB (.epub) · texto refluível</option><option value="pdfa">PDF/A-2b (.pdf) · candidato visual</option></select></label>
+   <fieldset disabled={busy||allowed!==true}><legend>Formato de saída</legend><label>Converter para <select data-testid="convert-format" value={format} onChange={e=>{const next=e.target.value as ConvertFormat;setFormat(next);if(doc.numPages<=maxPages(next))setScope('all');setMessage('');}}><option value="txt">Texto (.txt)</option><option value="png">Imagem PNG (.png)</option><option value="jpeg">Imagem JPEG (.jpg)</option><option value="docx">Word (.docx) · texto</option><option value="xlsx">Excel (.xlsx) · linhas</option><option value="pptx">PowerPoint (.pptx) · slides</option><option value="epub">EPUB (.epub) · livro completo</option><option value="pdfa">PDF/A-2b (.pdf) · candidato visual</option></select></label>
    {(isImageFormat(format)||format==='pdfa')&&<label>Resolução <select data-testid="convert-dpi" value={dpi} onChange={e=>setDpi(Number(e.target.value))}><option value={96}>96 DPI · leve</option><option value={150}>150 DPI · equilibrada</option><option value={300}>300 DPI · alta</option></select></label>}
-   <small>{format==='pdfa'?'Cópia visual rasterizada; perde texto pesquisável, links, formulários e metadados originais. Exige validação independente PDF/A-2b (veraPDF) antes de arquivamento.':format==='epub'?'Livro EPUB 3 refluível, um capítulo por página selecionada; sumário e texto, sem layout original, imagens ou OCR. Até 512 KiB / 4.000 linhas.':format==='txt'?'Texto UTF-8 na ordem fornecida pelo PDF; não executa OCR. Páginas sem texto são identificadas.':isImageFormat(format)?'Uma imagem por página, com fundo branco e orientação do arquivo, sem marcas locais ou papel escuro. Não extrai imagens incorporadas individualmente.':'Reconstrução textual editável. Word: parágrafos; Excel: página, linha e texto; PowerPoint: slides de texto. Não replica layout, imagens, tabelas originais ou estilos; não faz OCR. Até 512 KiB / 4.000 linhas.'}</small></fieldset>
+   <small>{format==='pdfa'?'Cópia visual rasterizada; perde texto pesquisável, links, formulários e metadados originais. Exige validação independente PDF/A-2b (veraPDF) antes de arquivamento.':format==='epub'?'Livro EPUB 3 refluível com parágrafos, títulos, itálico/cursiva, negrito e imagens incorporadas. Suporta livros inteiros (até 4.000 páginas e 32 MiB de texto).':format==='txt'?'Texto UTF-8 na ordem fornecida pelo PDF; não executa OCR. Páginas sem texto são identificadas.':isImageFormat(format)?'Uma imagem por página, com fundo branco e orientação do arquivo, sem marcas locais ou papel escuro. Não extrai imagens incorporadas individualmente.':'Reconstrução textual editável. Word: parágrafos; Excel: página, linha e texto; PowerPoint: slides de texto. Não replica layout, imagens, tabelas originais ou estilos; não faz OCR. Até 512 KiB / 4.000 linhas.'}</small></fieldset>
    <fieldset disabled={busy||allowed!==true}><legend>Páginas</legend>
    <label><input type="radio" name="convert-scope" data-testid="convert-all" checked={scope==='all'} onChange={()=>setScope('all')}/> Todas</label>
    <label><input type="radio" name="convert-scope" data-testid="convert-current" checked={scope==='current'} onChange={()=>setScope('current')}/> Atual ({current})</label>
