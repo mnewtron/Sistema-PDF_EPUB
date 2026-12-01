@@ -11,13 +11,16 @@ const location=r=>r.format==='epub'?'seção '+r.page:'página '+r.page;
 const normalize=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
 const fail=error=>({ok:false,error});
 function checkedFilter(v){
- if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).length!==5||!['documentId','color','type','tag','query'].every(k=>Object.hasOwn(v,k)&&typeof v[k]==='string'))throw Error('Filtro inválido.');
+ if(!v||typeof v!=='object'||Array.isArray(v)||Object.keys(v).some(k=>!['documentId','color','type','tag','query','sourceFormat','commented','order'].includes(k))||!['documentId','color','type','tag','query'].every(k=>Object.hasOwn(v,k)&&typeof v[k]==='string'))throw Error('Filtro inválido.');
  if(v.documentId&&!/^[a-f0-9-]{36}$/.test(v.documentId)||v.color&&!Object.hasOwn(COLORS,v.color)||v.type&&!Object.hasOwn(KINDS,v.type)||v.tag.length>120||v.query.length>300)throw Error('Filtro inválido.');
+ if(Object.hasOwn(v,'sourceFormat')&&!['','pdf','epub'].includes(v.sourceFormat)||Object.hasOwn(v,'commented')&&typeof v.commented!=='boolean'||Object.hasOwn(v,'order')&&!['source','page-asc','page-desc'].includes(v.order))throw Error('Filtro inválido.');
  return v;
 }
 function filterRows(rows,v){
  const f=checkedFilter(v),q=normalize(f.query.trim());
- return rows.filter(r=>(!f.documentId||r.documentId===f.documentId)&&(!f.color||r.color===f.color)&&(!f.type||r.type===f.type)&&(!f.tag||normalize(r.tag)===normalize(f.tag))&&(!q||normalize([r.title,r.quote,r.note,r.tag,KINDS[r.type],COLORS[r.color]].join(' ')).includes(q)));
+ const selected=rows.filter(r=>(!f.sourceFormat||(r.format==='epub'?'epub':'pdf')===f.sourceFormat)&&(!f.commented||!!r.note.trim())&&(!f.documentId||r.documentId===f.documentId)&&(!f.color||r.color===f.color)&&(!f.type||r.type===f.type)&&(!f.tag||normalize(r.tag)===normalize(f.tag))&&(!q||normalize([r.title,r.quote,r.note,r.tag,KINDS[r.type],COLORS[r.color]].join(' ')).includes(q)));
+ if(f.order==='page-asc'||f.order==='page-desc')selected.sort((a,b)=>(f.order==='page-asc'?1:-1)*(a.page-b.page)||a.title.localeCompare(b.title,'pt-BR')||a.documentId.localeCompare(b.documentId)||a.id.localeCompare(b.id));
+ return selected;
 }
 function lines(rows){
  return ['MarcialReader — Caderno de Estudos','Marcações exportadas: '+rows.length,'',...rows.flatMap((r,i)=>[
@@ -50,7 +53,7 @@ function docx(rows){
  ]);
 }
 function printHtml(rows){return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><title>Caderno de Estudos</title><style>@page{size:A4;margin:18mm}body{font:11pt Arial,sans-serif;color:#17243b;line-height:1.45}h1{font-size:20pt;color:#1256a0;margin:0}h2{font-size:12pt;break-after:avoid;margin:18px 0 4px}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:5px 0}.meta{color:#475569;font-size:10pt}hr{border:0;border-top:1px solid #ccd8e5}</style><h1>MarcialReader — Caderno de Estudos</h1><p class="meta">Marcações exportadas: '+rows.length+'</p><hr>'+rows.map((r,i)=>'<h2>'+xml((i+1)+'. '+r.title+' — '+location(r))+'</h2><p class="meta">'+xml(KINDS[r.type]+' · '+COLORS[r.color]+(r.tag?' · Etiqueta: '+r.tag:''))+'</p>'+(r.quote?'<p><b>Trecho:</b> '+xml(r.quote)+'</p>':'')+(r.note?'<p><b>Comentário:</b> '+xml(r.note)+'</p>':'')).join('');}
-async function writeNew(filename,bytes,ext){
+async function writeNew(filename,bytes,ext,beforePublish){
  if(typeof filename!=='string'||!path.isAbsolute(filename)||path.extname(filename).toLowerCase()!=='.'+ext)throw Error('Extensão inválida.');
  // Stage in the same directory, sync, then publish by exclusive hard link.
  // No overwrite or visible partial final file; fail closed if filesystem lacks hard links.
@@ -58,6 +61,7 @@ async function writeNew(filename,bytes,ext){
  const h=await fs.open(temporary,'wx',0o600);
  try{
   try{await h.writeFile(bytes);await h.sync();}finally{await h.close();}
+  if(beforePublish)beforePublish();
   await fs.link(temporary,filename);
  }finally{await fs.unlink(temporary).catch(()=>{});}
 }

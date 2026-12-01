@@ -154,7 +154,10 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 .epub-flow img{max-width:100%;max-height:42vh;object-fit:contain;display:block;margin:.4em auto;break-inside:avoid}
 .epub-flow figure{margin:.3em 0}
 .epub-flow pre{white-space:pre-wrap;overflow-wrap:anywhere}
-.epub-flow table{border-collapse:collapse;max-width:100%;font-size:inherit}
+.epub-flow table{border-collapse:collapse;width:100%;max-width:100%;table-layout:fixed;font-size:inherit}
+.epub-flow caption{text-align:start;font-weight:600;padding:.25em 0}
+.epub-flow [dir=rtl]{text-align:start}
+.epub-flow :is(th,td){overflow-wrap:anywhere}
 .epub-flow td,.epub-flow th{border:1px solid currentColor;padding:.15em}
 .epub-footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 9px;background:var(--card);border-top:1px solid var(--border);font-size:12px;flex:none}
 .epub-footer .button{min-height:29px;padding:4px 7px}
@@ -696,3 +699,13 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 .tabstrip{padding:3px 8px 0;gap:4px}
 .tabstrip .tab,.tabstrip .icon-btn,.tabstrip .close-tab{min-height:28px;padding-block:3px}
 .tabstrip .layout-controls{gap:2px;padding-bottom:2px}
+
+/* F10-02C: compact filters; follow the existing theme and focus styles. */
+.f1002c-filters{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 12px;margin:8px 0}
+.f1002c-filters label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:.875rem}
+.f1002c-filters label:first-child{flex:1 1 220px}
+.f1002c-filters input,.f1002c-filters select{max-width:100%;min-width:0}
+.f1002c-filters span[role=status]{align-self:center}
+.notebook-filters .notebook-comment-filter{display:flex;flex-direction:row;align-items:center;gap:6px}
+.notebook-comment-filter input{width:auto;min-width:0}
+.notebook-filters .notebook-comment-filter input{width:auto;min-width:0;flex:none}

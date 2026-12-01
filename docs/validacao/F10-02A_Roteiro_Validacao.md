@@ -1,0 +1,4 @@
+# Roteiro F10-02A
+Crie uma pasta de teste fora do projeto, em disco local NTFS. Copie um PDF não protegido de teste para lá. Abra no MarcialReader; anote e salve uma cópia usando Arquivo > Salvar PDF como; confira a anotação e texto no leitor independente. Organize páginas e salve outra cópia. Verifique ordem, páginas, reabertura, originais e acentuação. Compare Get-FileHash do original antes/depois. 
+Tente salvar com nome existente (inclusive original); deve recusar. Tente salvar nome novo dentro da pasta de projeto; deve recusar sem criar arquivo. Cancele cada seletor e confirme que não criou cópia. Teste PDF protegido apenas com amostra já homologada; os bloqueios vigentes devem continuar. Confirme leitura EPUB, biblioteca e menus. Os testes automatizados cobrem destino redirecionado e erros simulados; não precisa encher o disco.
+Feche normalmente. Nenhum commit. F10-02A não representa a homologação integral de F10-02.

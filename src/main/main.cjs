@@ -1840,12 +1840,17 @@ async function runSmoke(){
   await require('./quality-menu.cjs').runMenuChecks({win,run,check,expect,click});
   await require('./quality-accessibility.cjs').runAccessibilityChecks({win,run,check,expect,click,advOpen,advClose,fixtureA,epub3});
   await require('./quality-robustness.cjs').runRobustnessChecks({app,win,run,check,expect,click,dialog,pdfService,advClose,startupReadyMs});
+  await require('./quality-reading-f1002b.cjs').runReadingChecks({run,check,expect,click,dialog,advOpen,advClose,chooseLayout,pdfService});
+  await require('./quality-catalog-f1002c.cjs').runCatalogChecks({run,check,expect,click,selectValue,orgInput,advOpen,advClose,store,dialog,tempProfile});
+  await require('./quality-workflow-f1002def.cjs').runWorkflowChecks({run,check,expect,click,present,selectValue,orgInput,advOpen,advClose,dialog,tempProfile,fixtureA});
+  await require('./quality-performance-f1003.cjs').runPerformanceChecks({app,run,check,expect,click,advOpen,advClose,pdfService});
+  await require('./quality-evidence-f1004.cjs').runEvidenceChecks({run,check,expect,click,present,advClose,dialog});
   await check('motores_carregados_sob_demanda',async()=>{
     for(const name of ['pdf-module-','epub-module-','pdf.worker'])assert.ok([...requestedAssets].some(n=>n.startsWith('assets/'+name)),name);
   });
   dialog.showOpenDialog=originalDialog;
   const approved=checks.every(c=>c.status==='PASS');
-  console.log(JSON.stringify({version:'F9-04 R2',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
+  console.log(JSON.stringify({version:'F10-04',sqlite:store.version(),electron:process.versions.electron,chromium:process.versions.chrome,checks,approved},null,2));
   store.close();store=null;app.exit(approved?0:1);
 }
 if(!testMode&&!app.requestSingleInstanceLock({pdf:externalEnabled?parseExternal(process.argv):[]})){app.quit();}else app.whenReady().then(start).catch(e=>{console.error('Falha na fundação:',e.message);app.exit(1);});

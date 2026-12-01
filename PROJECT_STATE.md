@@ -1,6 +1,6 @@
 # MarcialReader — Estado do projeto
 
-Atualização: 28/11/2026 | Revisão 1.23 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 concluídas | Fase 6 — 6/6 concluídas | Fase 7 — 6/6 concluídas | Fase 8 — 6/6 concluídas | Fase 9 — 6/6 homologadas; 14º commit a confirmar | Baseline Git 2d0bab5014624f7cdda487d0fd060e87090c648a
+Atualização: 28/11/2026 | Revisão 1.32 | Fase 0 — 8/8 tarefas concluídas | Fase 1 — 6/6 concluídas | Fase 2 — 6/6 concluídas | Fase 3 — 6/6 concluídas | Fase 4 — 6/6 concluídas | Fase 5 — 6/6 concluídas | Fase 6 — 6/6 concluídas | Fase 7 — 6/6 concluídas | Fase 8 — 6/6 concluídas | Fase 9 — 6/6 concluídas; 14º checkpoint confirmado | Fase 10 — 4/6; F10-04 homologada; F10-05 em validação | Baseline Git 74d9868dea25388adc2d52200862153cc8f01142
 
 ## Diretrizes confirmadas
 - Windows inicialmente; uso pessoal e possível comercialização.
@@ -113,8 +113,16 @@ SRS_001_Sistema_PDF_EPUB_v1.0.docx (SRS-001 v1.0, baseline para revisão): 64 re
 - [x] F9-05 — Requisitos opcionais, licenças e gates de release (homologada).
 - [x] F9-06 — Homologada; 983 verificações, 3/5 metas; riscos aceitos para desenvolvimento; 14º commit a confirmar.
 
+## Backlog da Fase 10 — maturidade e versão 1.0
+- [x] F10-01 — Revisão e plano rastreável dos requisitos (avanço autorizado; integridade e 12 testes verificados na aplicação F10-02A).
+- [x] F10-02 — Ampliação funcional em incrementos controlados; homologada integralmente pelo responsável.
+- [x] F10-03 — Desempenho, robustez, memória e integridade (homologada funcionalmente; métricas Windows não informadas).
+- [x] F10-04 — Inteligência artificial, segurança e privacidade (homologada após R1).
+- [ ] F10-05 — Licenças e instalador gráfico Windows x64 (em validação).
+- [ ] F10-06 — Homologação final e 15º checkpoint após autorização.
+
 ## Próxima ação prática
-Revisar staging seletivo, criar o 14º commit e confirmar com preparar_f906.py --confirmar. Ciclo original encerrado no escopo de desenvolvimento; distribuição pública bloqueada. Nenhum commit administrativo adicional.
+Validar F10-05: gerar candidato gráfico privado, conferir hashes e testar instalação individual/global, associação PDF, isolamento e preservação. Sem commit; distribuição pública bloqueada.
 
 ## Limitações atuais
 Não há acesso direto ao Windows ou Git do responsável; registros baseados nos relatórios e validações enviadas. PoCs permanecem isoladas e não constituem MVP. Fundação F1-04 aprovada no Windows integra leitura PDF/EPUB em shell comum; MVP e gates não concluídos. PDFium restrito às fixtures até confinamento, limites SO e teste de corpus; escrita transacional ainda pendente. Auditoria de licenças e SBOM de distribuição incompletos; npm audit não cobre todo componente nativo. F5-06 Windows 11: 4/5 metas, 373,21 MiB vazio vs 250; retenção +76,35 MiB working set/+68,51 MiB private após repouso, 534,91 MiB depois da carga F5. Inventário runtime 2.298/2.298; edição nativa e EPUB arbitrários bloqueados. Riscos residuais aceitos apenas no desenvolvimento, metas e gates mantidos. Não homologação final. SQLite local validado no Windows em F1-03; persistência, anotações, Caderno de Estudos, exportação e impressão de cópias implementados; backup/restauração isolada validada; recuperação produtiva e matriz de falhas pendentes; biblioteca local por referência validada; cartões e metadados validados; favoritos e coleções aprovados; marcações EPUB locais e integração Caderno validadas. Identidade visual aprovada; marca jurídica, ícone final e fonte original seguem pendentes; acessibilidade funcional F2-05B validada, não certificação WCAG. Preservar SRS original, escopo MVP e histórico, sem versionar capturas com dados pessoais. Ver SAD v1.1 e registro de riscos.
@@ -791,3 +799,48 @@ Atualizar este arquivo a cada entrega validada, registrar decisões em ADRs e ma
 - 3/5 metas indicativas; memória vazia 478,04/250 MiB e um PDF 517,65/500 MiB acima. Matriz 26/41/5; licenças, segurança, requisitos parciais e gates de publicação mantidos.
 - ZIP R2 histórico não recuperado; novo candidato de laboratório, 2.768 arquivos, hash próprio, não instalado; evidências originais preservadas em arquivo ZIP no Git. Aplicativo versão 0.9.0, revisão binária 1.20; sem mudanças funcionais nesta consolidação.
 - Fases 0–9 homologadas no escopo de desenvolvimento. Distribuição pública bloqueada. 14º commit a confirmar; revisão 1.23 não contém o próprio hash futuro.
+
+## Revisão 1.24 — Fase 10 iniciada
+- 30/11/2026 (Manaus): 14º checkpoint confirmado: 74d9868dea25388adc2d52200862153cc8f01142. Fases 0–9 concluídas no escopo de desenvolvimento.
+- F10-01 autorizada: 26/41/5 preservados; 22 lacunas M/RNF e 24 S/C, todas com ação e etapa. Nenhum requisito promovido. Gates G1–G6 bloqueados até evidências.
+- Aplicativo permanece v0.9.0, revisão binária 1.20. Revisão documental 1.24; nenhum commit criado. Objetivo final: instalador gráfico x64 para versão 1.0 após homologação.
+
+## Revisão 1.25 — F10-02A em validação
+- 30/11/2026 (Manaus): responsável autorizou avanço. A integridade F10-01 e 12 testes são pré-condições; não se presume que a regressão Windows anterior foi executada.
+- Cópias anotadas e organizadas com destino local novo fora do projeto, confirmação de lease antes da publicação e mensagens específicas. 9 novos testes (585 unitários); versão 0.9.0 e dependências inalteradas.
+- F10-02 ainda incompleta; matriz anterior preservada. Nenhum commit, distribuição bloqueada.
+
+## Revisão 1.26 — F10-02A homologada; F10-02B em validação
+- 30/11/2026 (Manaus): 34 critérios F10-02A aprovados, 585 unitários, 12 Python F10-01 e 245 integrados; responsável autorizou F10-02B.
+- Corpus PDF 1.7/2.0 e EPUB 2/3; semântica de idioma, direção e tabelas; diagnóstico explícito de layout fixo. 8 novos unitários e 7 novos integrados (593/252 esperados).
+- Layout fixo real, TTS e conformidade plena não comprovados; versão 0.9.0, dependências fixadas e bancos preservados. Matriz anterior inalterada, sem commit; distribuição bloqueada.
+
+## Revisão 1.27 — F10-02B homologada; F10-02C em validação
+- 30/11/2026 (Manaus): responsável confirmou 593 unitários, 12 Python F10-01, 252 integrados e critérios manuais F10-02B; autorizou F10-02C.
+- Biblioteca: formato, posição registrada, busca por termos e ordenação; histórico: busca e formato; Caderno: fonte, comentários, ordenação e exportação com os mesmos filtros. 12 novos unitários e 6 novos integrados (605/258 esperados).
+- Esquema SQLite, IPC autorizados existentes, arquivos originais, dependências e versão 0.9.0 preservados. Sem commit; distribuição pública bloqueada.
+
+## Revisão 1.28 — F10-02C homologada; F10-02D/E/F em validação conjunta
+- 30/11/2026 (Manaus): responsável confirmou 605 unitários, 12 Python F10-01, 258 integrados e critérios F10-02C; solicitou entrega conjunta D/E/F.
+- D: proteção de rascunhos no editor de texto PDF e EPUB; reordenação de capítulos e conferência de sumário. E: rotação por posições, prévia de conversão, idioma em lote OCR. F: intercâmbio JSON de dados fictícios e terceiro pipeline.
+- 15 novos testes unitários e 3 novos Python do pipeline; 7 novos integrados esperados (620/265). Limites sintéticos e dependências preservados; não comprova requisitos universais, sem migração SQLite ou commit. Versão 0.9.0; distribuição pública bloqueada.
+
+## Revisão 1.29 — F10-02 homologada; F10-03 em validação
+- 30/11/2026 (Manaus): responsável confirmou toda F10-02 e autorizou F10-03; não foram informadas contagens específicas D/E/F.
+- Cache lexical PDF volátil e limitado, 11 novos unitários e 4 novos controles integrados; medição fria/repetida, RAM e integridade. Metas Windows pendentes.
+- Versão 0.9.0; dependências, SQLite, permissões e baseline preservados; nenhum commit e publicação bloqueada.
+
+## Revisão 1.30 — F10-03 homologada; F10-04 em validação
+- 30/11/2026 (Manaus): responsável confirmou 631 unitários, 269 integrados e todos os critérios funcionais F10-03; métricas quantitativas Windows não informadas. Avanço autorizado.
+- Consulta extrativa local em documentos autorizados, citações literais e consentimento por consulta; modelos nativos continuam restritos ao laboratório. 13 novos unitários e 5 integrados previstos (644/274).
+- Versão 0.9.0; sem novos IPC, dependências, runtime, SQLite ou commit. Distribuição pública bloqueada; metas quantitativas e geração em documentos reais permanecem sem comprovação.
+
+## Revisão 1.31 — F10-04 R1 em reteste
+- Windows: 273/274; único FAIL f1002e_conversao_previa_posicoes. R1 sincroniza teste com permissões, confirma intervalo, erro, bloqueio e recuperação. Código funcional inalterado.
+- Métricas F10-03: 139/24 ms, p95 29 ms, RAM 637,78/649,25 MiB acima das metas indicativas; delta 16,94 MiB, recursos zerados.
+- F10-04 permanece em validação até 274 PASS. Sem commit; versão 0.9.0 e distribuição bloqueada.
+
+## Revisão 1.32 — F10-05 em validação
+- F10-04 R1 homologada pelo responsável: 644 unitários, 274 integrados; approved true.
+- Candidato privado 1.0.0 RC1, núcleo 0.9.0. Instalador gráfico por Inno Setup, perfil separado e associação opcional. Compilação e testes Windows pendentes.
+- Licenças, assinatura e redistribuição ainda pendentes; distribuição pública bloqueada. Metas RAM indicativas acima do limite, registradas. Sem commit.

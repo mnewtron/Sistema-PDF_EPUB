@@ -48,7 +48,7 @@ export type SignatureJob={mode:'visual'|'digital';confirmed:boolean};
 export type SignatureValidationJob={sample:'visual'|'self'|'tampered'|'expired'|'issued'|'revoked';save:boolean};
 export type SignatureValidationReport={sample:SignatureValidationJob['sample'];reference:string;sourceSha256:string;integrity:string;coverage:string;certificate:string;issuer:string;fingerprint:string;validFrom:string;validUntil:string;validity:string;trust:string;revocation:string;timestamp:string;pades:string;icp:string;overall:string};
 export type PipelineSample='estudo'|'consulta'|'active'|'xfa'|'portfolio';
-export type PipelineJob={samples:PipelineSample[];pipeline:'rotate-compress'|'compress-text'};
+export type PipelineJob={samples:PipelineSample[];pipeline:'rotate-compress'|'compress-text'|'rotate-compress-text'};
 export type PipelineRow={sample:PipelineSample;diagnosis:'normal'|'active'|'xfa'|'portfolio';status:'pending'|'running'|'done'|'blocked'|'canceled'|'error';outputs:{name:string;sha256:string;bytes:number}[];expected:string[]};
 export type PipelineState={pipeline:PipelineJob['pipeline'];status:'running'|'done'|'error'|'canceled';rows:PipelineRow[];report:string|null;originalsPreserved:boolean|null};
 export type FormLabJob={sample:'normal'|'active'|'xfa';mode:'inspect'|'fill'|'print';name:string;quantity:string;price:string;checked:boolean;radio:'A'|'B';choice:'Estudo'|'Consulta'|'Arquivo';extra:boolean;extraText:string};
@@ -183,7 +183,7 @@ export type NewMark=Pick<StudyAnnotation,'type'|'color'|'anchor'|'quote'>&Partia
 export type StudyEdit=Pick<StudyAnnotation,'note'|'tag'|'color'>&Partial<Pick<StudyAnnotation,'quote'|'anchor'>>;
 export type StoredMark=NewMark&{id:string;page:number;note:string;tag:string};
 
-export type NotebookFilter={documentId:string;color:string;type:string;tag:string;query:string};
+export type NotebookFilter={documentId:string;color:string;type:string;tag:string;query:string;sourceFormat?:''|'pdf'|'epub';commented?:boolean;order?:'source'|'page-asc'|'page-desc'};
 export type NotebookFormat='txt'|'md'|'docx'|'pdf';
 export type NotebookRow=Omit<StoredMark,'anchor'>&{documentId:string;title:string;lease:string|null;format?:'epub'};
 export type NotebookData={rows:NotebookRow[];documents:{id:string;title:string;lease:string|null}[];tags:string[];total:number};

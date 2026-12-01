@@ -213,7 +213,7 @@ function App(){
           pending.delete(file.id);
         }catch(e){
           if(signal.aborted)break;
-          const msg=e instanceof Error&&['Abertura do PDF cancelada.','Limite de tentativas de senha atingido.','Tempo limite ao abrir PDF.','Senha inválida.'].includes(e.message)?e.message:'Documento inválido, protegido ou não suportado.';
+          const msg=e instanceof Error&&['Abertura do PDF cancelada.','Limite de tentativas de senha atingido.','Tempo limite ao abrir PDF.','Senha inválida.','EPUB de layout fixo não suportado nesta etapa.','XHTML inválido.','EPUB excede o limite de complexidade.','EPUB excede o limite de texto.','Tempo de leitura do EPUB excedido.','Tempo limite do EPUB.'].includes(e.message)?e.message:'Documento inválido, protegido ou não suportado.';
           errors.push(file.name+': '+msg);release(file.id);pending.delete(file.id);
         }
       }
@@ -426,7 +426,7 @@ function App(){
       </header>
       <nav data-focus-zone="categorias" aria-label="Categorias da barra de ferramentas" className="ribbon-tabs">
         {ribbons.map(r=><button key={r} aria-pressed={ribbon===r} aria-controls="command-ribbon" onClick={()=>setRibbon(r)}>{r}</button>)}
-        <span className="ribbon-spacer"/><span className="dev-label">v0.9.0 · F9-04 R2</span>
+        <span className="ribbon-spacer"/><span className="dev-label">v0.9.0 · F10-05</span>
       </nav>
       <div id="command-ribbon" className="ribbon" data-focus-zone="ferramentas" role="group" aria-label={'Ferramentas: '+ribbon}>
         {ribbon==='Arquivo'&&<><section className="command-group" data-accent="blue" aria-label="Abrir e navegar"><h2>Abrir e navegar</h2><div className="tool-group"><Tool icon="folder" label="Abrir PDF / EPUB" id="open-pdf" disabled={openDisabled} action={()=>void openDocuments()} hint="Ctrl + O"/><Tool icon="plus" label="Nova área" id="new-area" action={createArea} disabled={openDisabled}/><Tool icon="home" label="Início" action={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,0));}}/></div></section><section className="command-group" data-accent="cyan" aria-label="Criar e converter"><h2>Criar e converter</h2><div className="tool-group"><Tool icon="pdf" label="Criar PDF" id="create-pdf" action={showCreatePdf}/><Tool icon="pdf" label="PDF de imagens" id="create-image-pdf" action={showImagePdf}/><Tool icon="pdf" label="Converter PDF" id="convert-pdf" disabled={!active?.pdf||savingPdf} action={openConvert}/><Tool icon="pdf" label="Office / HTML / EPUB para PDF" id="office-open" action={showOffice}/></div></section><section className="command-group" data-accent="orange" aria-label="Organizar e salvar"><h2>Organizar e salvar</h2><div className="tool-group"><Tool icon="layout" label="Organizar páginas" id="organize-pdf" disabled={!active?.pdf||savingPdf} action={openOrganizer}/><Tool icon="sliders" label="Recortar / Compactar" id="process-pdf" disabled={!active?.pdf||savingPdf} action={openProcessing}/><Tool icon="print" label="Imprimir" id="print-pdf" disabled={!active?.pdf} action={openPrint} hint="Imprimir PDF (Ctrl + P)"/><Tool icon="pdf" label="Salvar PDF como" id="save-pdf-copy" disabled={!active?.pdf||savingPdf} action={()=>void savePdfCopy()} hint="Salvar nova cópia anotada (experimental, Ctrl+S / Ctrl+Shift+S)"/><Tool icon="book" label="Exportar marcações" id="export-marks" action={()=>showNotebook(true)}/></div></section></>}

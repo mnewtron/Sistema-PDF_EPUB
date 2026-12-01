@@ -1,0 +1,8 @@
+# F10-05 — Licenças e instalador gráfico Windows x64
+Candidato privado 1.0.0 RC1; núcleo 0.9.0, revisão 1.32. F10-04 R1 homologada conforme relato 644/274. Sem commit até consolidação.
+## Empacotamento
+Inno Setup 6.3+ (compilador instalado localmente), build validado, Electron Windows x64 e ícone original. O assistente permite escolher instalação individual ou para todos; global requer autorização UAC. Nenhum uso de npm/Python externo para iniciar o leitor. Não há download durante instalação; runtime privado editor incluído a partir do inventário aprovado. OCR externo, segurança externa e IA externa não incluídos; sua disponibilidade depende do ambiente local e da configuração do usuário.
+## Segurança
+Perfil AppData MarcialReader-F10-Candidato separado do laboratório e do desenvolvimento; não importa ou remove bancos existentes. Instalação em diretório padrão fixo, recusa destino não vazio ou redirecionado. Antes de reinstalar, desinstalar o candidato; dados permanecem. Associação PDF oferecida pelo Windows sem alteração do padrão; nomes distintos por escopo. Verificação de hashes de cada arquivo contra manifesto externo e do instalador. Não é assinatura digital nem proteção contra comprometimento do computador. Testes Windows, inclusive UAC, diretório, desinstalação e reinstalação, são mandatórios.
+## Licenças e distribuição
+Inventário preliminar com lock, componentes incluídos/excluídos e licenças existentes. Não demonstra liberação de redistribuição. Pacote privado; PUBLIC_RELEASE BLOCKED. Não confundir associação registrada com alteração do leitor padrão. Assinatura Authenticode e parecer de licença permanecem pendentes; métricas RAM anteriores acima das metas. F10-06 somente após validação pelo responsável.

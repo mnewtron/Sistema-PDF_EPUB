@@ -3,6 +3,7 @@ const fs=require('node:fs/promises'),{basename,dirname,extname,isAbsolute}=requi
 const {validateArchive,limits}=require('./epub-archive.cjs');
 const {authorized}=require('./preferences-ipc.cjs');
 const {writeNew}=require('./notebook.cjs');
+const {validatePdfCopyTarget,pdfCopyError}=require('./pdf-copy-target.cjs');
 const MIB=1024*1024,MAX_FILE=100*MIB,MAX_TOTAL=150*MIB,MAX_SELECTION=64;
 const checkOpen=check=>{if(check&&!check())throw Error('Abertura cancelada.');};
 async function readFile(path,limit,max,check){
@@ -141,12 +142,13 @@ function createPdfService(dialog,getWindow,preferences){
    const lease=leases.get(args[0]),bytes=Buffer.from(args[1].buffer,args[1].byteOffset,args[1].byteLength);
    if(lease?.format!=='pdf'||lease.size>30*MIB||bytes.length<=lease.size||bytes.length>40*MIB||createHash('sha256').update(bytes.subarray(0,lease.size)).digest('hex')!==lease.fingerprint)return fail('Cópia inválida: original não preservado ou limite excedido.');
    if(saving)return fail('Uma gravação já está em andamento.');saving=true;
+   const guard=dest=>{if(!authorized(e,getWindow())||leases.get(args[0])!==lease)throw Error('Gravação cancelada.');validatePdfCopyTarget(dest);};
    try{
     const result=await dialog.showSaveDialog(getWindow(),{title:'Salvar como — PDF com anotações',defaultPath:lease.title.replace(/\.pdf$/i,'')+'_anotado.pdf',filters:[{name:'PDF',extensions:['pdf']}]});
     if(result.canceled)return {ok:true,value:{canceled:true}};
     if(!authorized(e,getWindow())||leases.get(args[0])!==lease)return fail('Gravação cancelada.');
-    await writeNew(result.filePath,bytes,'pdf');return {ok:true,value:{canceled:false,name:basename(result.filePath)}};
-   }catch(err){return fail(err.code==='EEXIST'?'O arquivo já existe. Escolha um nome novo; o original não será sobrescrito.':'Não foi possível salvar a cópia PDF.');}
+    guard(result.filePath);await writeNew(result.filePath,bytes,'pdf',()=>guard(result.filePath));return {ok:true,value:{canceled:false,name:basename(result.filePath)}};
+   }catch(err){return fail(pdfCopyError(err));}
    finally{saving=false;}
   },
   async saveOrganizedCopy(e,...args){
@@ -154,16 +156,15 @@ function createPdfService(dialog,getWindow,preferences){
    const lease=leases.get(args[0]),bytes=Buffer.from(args[1].buffer,args[1].byteOffset,args[1].byteLength);
    if(lease?.format!=='pdf'||bytes.length<16||bytes.length>MAX_FILE||!bytes.subarray(0,8).toString('ascii').startsWith('%PDF-')||!bytes.subarray(-1024).includes(Buffer.from('%%EOF')))return fail('Cópia organizada inválida ou limite excedido.');
    if(saving)return fail('Uma gravação já está em andamento.');saving=true;
+   const guard=dest=>{if(!authorized(e,getWindow())||leases.get(args[0])!==lease)throw Error('Gravação cancelada.');validatePdfCopyTarget(dest);};
    try{
     const result=await dialog.showSaveDialog(getWindow(),{title:'Salvar como — PDF organizado',defaultPath:lease.title.replace(/\.pdf$/i,'')+'_organizado.pdf',filters:[{name:'PDF',extensions:['pdf']}]});
     if(result.canceled)return {ok:true,value:{canceled:true}};
     if(!authorized(e,getWindow())||leases.get(args[0])!==lease)return fail('Gravação cancelada.');
-    const dest=result.filePath;
-    if(typeof dest!=='string'||!isAbsolute(dest)||dest.startsWith('\\\\')||dest.startsWith('//')||extname(dest).toLowerCase()!=='.pdf')return fail('Escolha um PDF em disco local.');
-    for(let p=dirname(dest);;p=dirname(p)){const st=await fs.lstat(p);if(st.isSymbolicLink()||!st.isDirectory())return fail('Pasta de destino inválida.');if(dirname(p)===p)break;}
+    const dest=result.filePath;guard(dest);
     // The output is opaque bytes from isolated PDF.js; never parse it in main.
-    await writeNew(dest,bytes,'pdf');return {ok:true,value:{canceled:false,name:basename(dest)}};
-   }catch(err){return fail(err.code==='EEXIST'?'O arquivo já existe. Nenhum original será sobrescrito.':'Não foi possível salvar o PDF organizado.');}
+    await writeNew(dest,bytes,'pdf',()=>guard(dest));return {ok:true,value:{canceled:false,name:basename(dest)}};
+   }catch(err){return fail(pdfCopyError(err));}
    finally{saving=false;}
   },
   hasPdf:id=>leases.get(id)?.format==='pdf',

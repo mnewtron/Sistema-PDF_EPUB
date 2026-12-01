@@ -1,10 +1,10 @@
 import ePub from 'epubjs';
 import type {Book,NavItem} from 'epubjs';
 import type Section from 'epubjs/types/section';
-import {archivePath,SAFE_TAGS,DROP_TAGS,imageType} from './epub-model';
+import {archivePath,SAFE_TAGS,DROP_TAGS,imageType,readingSemantics,hasFixedLayout,type ReadingSemantics} from './epub-model';
 import {localMetadata,epubCover} from '../../renderer/library-metadata';
 import type {LibraryMetadata} from '../../shared/contracts';
-type SafeNode=string|{tag:string;children:SafeNode[];anchor?:string;src?:string;alt?:string};
+type SafeNode=string|{tag:string;children:SafeNode[];anchor?:string;src?:string;alt?:string;semantics?:ReadingSemantics};
 export type EpubChapter={path:string;nodes:SafeNode[];length:number};
 export type EpubToc={label:string;chapter:number;fragment?:string;depth:number};
 export type EpubBook={title:string;metadata:LibraryMetadata;chapters:EpubChapter[];toc:EpubToc[];images:Map<string,string>;dispose:()=>void};
@@ -32,8 +32,8 @@ export async function loadEpub(bytes:Uint8Array,name:string,signal?:AbortSignal)
  try{
   // Parse EPUB 2/3 package and navigation with the same pinned engine used by the PoC.
   await bounded(Promise.all([book.open(array,'binary'),book.opened,book.ready]));
-  if(book.packaging.metadata.layout==='pre-paginated')throw Error('EPUB de layout fixo não suportado nesta etapa.');
   const sections:Section[]=[];book.spine.each((s:Section)=>{if(s.linear!==false)sections.push(s);});
+  if(hasFixedLayout(book.packaging.metadata.layout,sections.map(s=>s.properties??[])))throw Error('EPUB de layout fixo não suportado nesta etapa.');
   if(!sections.length||sections.length>1000)throw Error('Sumário ou seções do EPUB inválidos.');
   const chapters:EpubChapter[]=[];
   for(const section of sections){
@@ -51,6 +51,7 @@ export async function loadEpub(bytes:Uint8Array,name:string,signal?:AbortSignal)
     if(node.nodeType!==1)return [];
     const el=node as Element,tag=el.localName.toLowerCase();if(DROP_TAGS.has(tag)||el.namespaceURI!=='http://www.w3.org/1999/xhtml')return [];
     const anchor=(el.getAttribute('id')??'').slice(0,300)||undefined;
+    const semantics=readingSemantics(tag,name=>el.getAttribute(name));
     if(tag==='img'){
      const src=archivePath(path,el.getAttribute('src')??'');const alt=(el.getAttribute('alt')??'Imagem').slice(0,500);
      if(!src)return [alt];
@@ -58,13 +59,16 @@ export async function loadEpub(bytes:Uint8Array,name:string,signal?:AbortSignal)
       try{const blob=await bounded(book.archive.getBlob(src));if(blob&&blob.size<=20*1024*1024&&blob.size<=imgBudget){
        const kind=imageType(new Uint8Array(await blob.slice(0,16).arrayBuffer()));if(kind){const raster=new Blob([blob],{type:kind});imgBudget-=blob.size;images.set(src,URL.createObjectURL(raster));}}}catch{check();}
      }
-     const url=images.get(src);return url?[{tag:'img',children:[],src:url,alt,anchor}]:[alt];
+     const url=images.get(src);return url?[{tag:'img',children:[],src:url,alt,anchor,semantics}]:[alt];
     }
     const children:SafeNode[]=[];for(const child of Array.from(el.childNodes))children.push(...await convert(child,depth+1));
-    return SAFE_TAGS.has(tag)?[{tag:tag==='a'?'span':tag,children,anchor}]:children;
+    return SAFE_TAGS.has(tag)?[{tag:tag==='a'?'span':tag,children,anchor,semantics}]:children;
    }
    const nodes:SafeNode[]=[];for(const n of Array.from(body.childNodes))nodes.push(...await convert(n,0));
-   chapters.push({path,nodes,length:Math.max(length,1)});
+   // Preserve inherited body/root language and direction in an inner wrapper.
+   // The reader's outer column flow remains LTR for existing page navigation.
+   const inherited=readingSemantics('div',n=>body.getAttribute(n)??doc.documentElement.getAttribute(n));
+   chapters.push({path,nodes:Object.keys(inherited).length?[{tag:'div',children:nodes,semantics:inherited}]:nodes,length:Math.max(length,1)});
   }
   const toc:EpubToc[]=[];let visited=0;
   const navigation=await bounded(book.loaded.navigation);
@@ -103,6 +107,12 @@ export function mountChapter(host:HTMLElement,nodes:SafeNode[]){
   if(typeof n==='string')return document.createTextNode(n);
   const el=document.createElement(n.tag);
   if(n.anchor)el.dataset.epubAnchor=n.anchor;
+  const a=n.semantics;
+  if(a?.dir)el.setAttribute('dir',a.dir);
+  if(a?.lang)el.setAttribute('lang',a.lang);
+  if(a?.colSpan)el.setAttribute('colspan',String(a.colSpan));
+  if(a?.rowSpan)el.setAttribute('rowspan',String(a.rowSpan));
+  if(a?.scope)el.setAttribute('scope',a.scope);
   if(n.tag==='img'&&n.src){const img=el as HTMLImageElement;img.src=n.src;img.alt=n.alt??'';img.draggable=false;}
   else for(const child of n.children)el.appendChild(node(child));
   return el;

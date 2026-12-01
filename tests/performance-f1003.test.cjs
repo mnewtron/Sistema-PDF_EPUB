@@ -1,0 +1,15 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {SearchTextCache,readSearchPage,releaseSearchCache,searchCacheSnapshot,SEARCH_CACHE_PAGES,SEARCH_CACHE_CHARS}=require('../src/modules/pdf/search-cache.ts');
+const v=(text,truncated=false)=>({text,truncated});
+test('F10-03 reutilização preserva acentuação e truncamento',async()=>{const d={};let reads=0;const read=()=>readSearchPage(d,1,true,()=>true,async()=>{reads++;return v('oxigênio',true)});assert.deepEqual(await read(),{value:v('oxigênio',true),hit:false});assert.deepEqual(await read(),{value:v('oxigênio',true),hit:true});assert.equal(reads,1);});
+test('F10-03 páginas e documentos isolados',async()=>{const a={},b={};const read=(d,p,t)=>readSearchPage(d,p,true,()=>true,async()=>v(t));await read(a,1,'a');assert.equal((await read(a,2,'b')).hit,false);assert.equal((await read(b,1,'c')).value.text,'c');assert.equal((await read(a,1,'x')).value.text,'a');});
+test('F10-03 LRU conserva página recém usada',()=>{const c=new SearchTextCache(2,100,100);c.put(1,v('a'));c.put(2,v('b'));c.get(1);c.put(3,v('c'));assert.equal(c.get(2),undefined);assert.equal(c.get(1).text,'a');});
+test('F10-03 orçamento de caracteres e substituição',()=>{const c=new SearchTextCache(5,6,6);c.put(1,v('abc'));c.put(2,v('def'));c.put(1,v('abcd'));assert.deepEqual(c.snapshot(),{pages:1,chars:4});});
+test('F10-03 páginas grandes não permanecem em cache',()=>{const c=new SearchTextCache(5,20,4);c.put(1,v('12345'));assert.deepEqual(c.snapshot(),{pages:0,chars:0});});
+test('F10-03 limites em mil páginas e sobrecarga',()=>{const c=new SearchTextCache();for(let p=1;p<=2500;p++)c.put(p,v('a'.repeat(1200)));assert.ok(c.snapshot().pages<=SEARCH_CACHE_PAGES);assert.ok(c.snapshot().chars<=SEARCH_CACHE_CHARS);assert.equal(c.get(1),undefined);assert.ok(c.get(2500));});
+test('F10-03 não cria cache de documento inelegível',async()=>{const d={};for(let i=0;i<2;i++)assert.equal((await readSearchPage(d,1,false,()=>true,async()=>v('privado'))).hit,false);assert.deepEqual(searchCacheSnapshot(d),{pages:0,chars:0});});
+test('F10-03 cancelamento anterior evita extração',async()=>{assert.equal(await readSearchPage({},1,true,()=>false,async()=>assert.fail()),null);});
+test('F10-03 cancelamento durante extração descarta resultado',async()=>{const d={};let live=true;assert.equal(await readSearchPage(d,1,true,()=>live,async()=>{live=false;return v('texto')}),null);assert.equal(searchCacheSnapshot(d).pages,0);});
+test('F10-03 fechar documento limpa e impede reinserção tardia',async()=>{const d={};await readSearchPage(d,1,true,()=>true,async()=>v('texto'));const late=readSearchPage(d,2,true,()=>true,async()=>{releaseSearchCache(d);return v('tarde')});assert.equal(await late,null);assert.deepEqual(searchCacheSnapshot(d),{pages:0,chars:0});assert.equal(await readSearchPage(d,1,true,()=>true,async()=>assert.fail()),null);});
+test('F10-03 extração com erro não é cacheada',async()=>{const d={};await assert.rejects(readSearchPage(d,1,true,()=>true,async()=>{throw Error('falha')}),/falha/);assert.equal(searchCacheSnapshot(d).pages,0);});

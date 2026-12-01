@@ -28,7 +28,7 @@ def diagnose(r):
     require(form is None and set(root)=={"/Type","/Pages"} and 1<=len(r.pages)<=2 and all(not p.annotations for p in r.pages))
     return "normal"
 def process(j):
-    require(type(j) is dict and set(j)=={"sample","pipeline"} and type(j["sample"]) is str and j["sample"] in CORPUS and j["pipeline"] in ("rotate-compress","compress-text"))
+    require(type(j) is dict and set(j)=={"sample","pipeline"} and type(j["sample"]) is str and j["sample"] in CORPUS and j["pipeline"] in ("rotate-compress","compress-text","rotate-compress-text"))
     require(all(version(k)==v for k,v in PINS.items()))
     sample=j["sample"];b=source(sample);r=PdfReader(io.BytesIO(b),strict=True);d=diagnose(r)
     require(d==("normal" if sample in ("estudo","consulta") else sample))
@@ -37,16 +37,16 @@ def process(j):
     text=[p.extract_text() for p in r.pages]
     for p in r.pages:
         page=w.add_page(p)
-        if j["pipeline"]=="rotate-compress":page.rotate(90)
+        if j["pipeline"] in ("rotate-compress","rotate-compress-text"):page.rotate(90)
         page.compress_content_streams()
     out=io.BytesIO();w.write(out);pdf=out.getvalue()
     rr=PdfReader(io.BytesIO(pdf),strict=True)
     require(diagnose(rr)=="normal" and len(rr.pages)==len(r.pages) and 0<len(pdf)<131072)
     for i,p in enumerate(rr.pages):
-        require(p.extract_text()==text[i] and list(p.mediabox)==list(r.pages[i].mediabox) and p.rotation==(90 if j["pipeline"]=="rotate-compress" else 0) and p.get_contents().get_data()==r.pages[i].get_contents().get_data())
+        require(p.extract_text()==text[i] and list(p.mediabox)==list(r.pages[i].mediabox) and p.rotation==(90 if j["pipeline"] in ("rotate-compress","rotate-compress-text") else 0) and p.get_contents().get_data()==r.pages[i].get_contents().get_data())
     require(source(sample)==b)
     result={"diagnosis":d,"pdf":base64.b64encode(pdf).decode("ascii")}
-    if j["pipeline"]=="compress-text":result["text"]="\n\n".join(f"Página {i+1}\n{t}" for i,t in enumerate(text))+"\n"
+    if j["pipeline"] in ("compress-text","rotate-compress-text"):result["text"]="\n\n".join(f"Página {i+1}\n{t}" for i,t in enumerate(text))+"\n"
     return result
 if __name__=="__main__":
     try:

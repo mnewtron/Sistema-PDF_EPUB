@@ -4,6 +4,7 @@ import {AnnotationMode} from 'pdfjs-dist';
 import {initialPlan,movePage,turnPage,orientPage,pageOrientation,changedPlan,ORGANIZER_MAX_PAGES,type PagePlan} from './organizer-model';
 import {advancedChanged,duplicatePage,removePage,parsePositions,insertPages,splitPlan,sourceOf,type AdvancedPage} from './advanced-organizer';
 import {checkOrganizable,organizePdf} from './pdf-organizer';
+import {rotatePositions} from '../../renderer/workflow-f1002def';
 const BATCH=20;
 export function OrganizerDialog({id,title,doc,others,close,notice}:{id:string;title:string;doc:PDFDocumentProxy;others:{title:string;doc:PDFDocumentProxy}[];close:()=>void;notice:(s:string)=>void}){
  const dialog=useRef<HTMLDialogElement>(null),host=useRef<HTMLDivElement>(null),drag=useRef<number|null>(null),busyRef=useRef(false);
@@ -12,6 +13,8 @@ export function OrganizerDialog({id,title,doc,others,close,notice}:{id:string;ti
  const [start,setStart]=useState(0),[selected,setSelected]=useState(0),[destination,setDestination]=useState('1');
  const sources=[{title,doc},...others];
  const [source,setSource]=useState(others.length?1:0),[insertRange,setInsertRange]=useState(others.length?"1-"+others[0].doc.numPages:""),[extractRange,setExtractRange]=useState("1"),[splitAt,setSplitAt]=useState("1");
+ const [rotationRange,setRotationRange]=useState('1');
+ function rotateRange(direction:-1|1){if(busy||!checked)return;try{setPlan(rotatePositions(plan,rotationRange,direction));setMessage('Rotação aplicada às posições selecionadas; salve uma nova cópia.');}catch(e){setMessage(e instanceof Error?e.message:'Intervalo inválido.');}}
  const rows=plan.slice(start,start+BATCH),selectedPage=plan[selected],changed=advancedChanged(plan,doc.numPages);
  const [geometry,setGeometry]=useState<{page:number;source:number;width:number;height:number}|null>(null);
  const dimensions=geometry&&selectedPage&&geometry.page===selectedPage.page&&geometry.source===sourceOf(selectedPage)?geometry:null;
@@ -85,6 +88,11 @@ export function OrganizerDialog({id,title,doc,others,close,notice}:{id:string;ti
    <label>Posição <input data-testid="organizer-destination" type="number" min={1} max={plan.length} value={destination} disabled={busy} onChange={e=>setDestination(e.target.value)}/></label>
    <button className="button" data-testid="organizer-move" disabled={busy||!Number.isInteger(Number(destination))||Number(destination)<1||Number(destination)>plan.length} onClick={()=>move(selected,Number(destination)-1)}>Mover</button>
    <button className="button" data-testid="organizer-reset" disabled={busy||!changed} onClick={()=>{setPlan(initialPlan(doc.numPages));setStart(0);select(0);}}>Restaurar original</button>
+  </div>
+  <div className="organizer-controls" role="group" aria-label="Rotação por intervalo">
+   <label>Posições para girar <input data-testid="organizer-rotate-range" maxLength={4000} value={rotationRange} disabled={busy} onChange={e=>setRotationRange(e.target.value)}/></label>
+   <button className="button" data-testid="organizer-rotate-range-left" disabled={busy} onClick={()=>rotateRange(-1)}>Girar intervalo −90°</button>
+   <button className="button" data-testid="organizer-rotate-range-right" disabled={busy} onClick={()=>rotateRange(1)}>Girar intervalo +90°</button>
   </div>
   <div className="organizer-advanced" role="group" aria-label="Manipulação avançada de páginas">
    <div className="organizer-controls">

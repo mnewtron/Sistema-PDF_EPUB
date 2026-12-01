@@ -1,6 +1,8 @@
 // F8-05: memory-only, bounded lexical index. No IPC, disk, storage, or network.
 export const INDEX_LIMITS=Object.freeze({documents:5,sections:40,sectionChars:6000,documentChars:60000,chunkChars:1000,results:20,timeMs:20000});
 export type IndexSource={id:string;title:string;format:'pdf'|'epub';sections:number;eligible:boolean;live:()=>boolean;read:(section:number,signal:AbortSignal)=>Promise<{text:string;truncated:boolean}>};
+export type EvidenceAnswer={method:'extractive';status:'supported'|'insufficient';quotes:IndexHit[];partial:boolean;documents:number};
+export const EVIDENCE_LIMIT=3;
 export type IndexHit={id:string;title:string;reference:string;text:string;matchedTerms:number};
 type Chunk={reference:string;text:string;terms:Set<string>};
 type Entry={source:IndexSource;chunks:Chunk[];sections:number;chars:number;partial:boolean};
@@ -18,6 +20,7 @@ export class LocalDocumentIndex{
  async add(source:IndexSource,consent:boolean){
   if(consent!==true||!source.eligible||!source.live()||!Number.isInteger(source.sections)||source.sections<1)throw Error('Documento não autorizado, protegido ou fechado.');
   if(this.pending)throw Error('Indexação em andamento.');
+  this.list();
   if(this.entries.has(source.id))throw Error('Remova o índice anterior antes de indexar novamente.');
   if(this.list().length>=INDEX_LIMITS.documents)throw Error('Limite de documentos.');
   const controller=new AbortController();this.pending=controller;
@@ -50,6 +53,19 @@ export class LocalDocumentIndex{
    check();if(!chunks.length)throw Error('Nenhum texto extraível no limite selecionado.');
    const entry={source,chunks,chars,sections,partial};this.entries.set(source.id,entry);return info(entry);
   }finally{clearTimeout(timer);if(this.pending===controller)this.pending=null;}
+ }
+ // Only verbatim citations from the authorized in-memory index. No model,
+ // instructions, generated statements, commands or execution of document text.
+ answer(query:string,scope:string[],consent:boolean):EvidenceAnswer{
+  if(consent!==true)throw Error('Autorize a consulta fundamentada.');
+  const hits=this.search(query,scope),q=terms(query);
+  const quotes:IndexHit[]=[],seen=new Set<string>();
+  for(const h of hits){
+   if(h.matchedTerms!==q.length)continue;
+   const key=JSON.stringify([h.id,h.reference,h.text]);if(seen.has(key))continue;
+   seen.add(key);quotes.push(h);if(quotes.length===EVIDENCE_LIMIT)break;
+  }
+  return {method:'extractive',status:quotes.length?'supported':'insufficient',quotes,partial:scope.some(id=>this.entries.get(id)!.partial),documents:scope.length};
  }
  search(query:string,scope:string[]):IndexHit[]{
   this.list();

@@ -11,19 +11,19 @@ const corpus=Object.freeze({
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 const exact=(o,keys)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 function validateJob(j){
- if(!exact(j,['samples','pipeline'])||!['rotate-compress','compress-text'].includes(j.pipeline)||!Array.isArray(j.samples)||!j.samples.length||j.samples.length>5||j.samples.some(s=>typeof s!=='string'||!Object.hasOwn(corpus,s))||new Set(j.samples).size!==j.samples.length)throw Error('Seleção ou pipeline inválido.');
+ if(!exact(j,['samples','pipeline'])||!['rotate-compress','compress-text','rotate-compress-text'].includes(j.pipeline)||!Array.isArray(j.samples)||!j.samples.length||j.samples.length>5||j.samples.some(s=>typeof s!=='string'||!Object.hasOwn(corpus,s))||new Set(j.samples).size!==j.samples.length)throw Error('Seleção ou pipeline inválido.');
  return {samples:[...j.samples],pipeline:j.pipeline};
 }
 function verify(root,s){const [name,sha]=corpus[s],file=path.join(root,'resources','fixtures',name),st=fs.lstatSync(file);if(!st.isFile()||st.size>=131072||hash(fs.readFileSync(file))!==sha)throw Error('Amostra alterada.');return sha;}
-function plan(j){j=validateJob(j);return j.samples.map(sample=>({sample,diagnosis:corpus[sample][2],status:'pending',outputs:[],expected:corpus[sample][2]==='normal'?['MR_'+sample+'.pdf',...(j.pipeline==='compress-text'?['MR_'+sample+'.txt']:[])]:[]}));}
+function plan(j){j=validateJob(j);return j.samples.map(sample=>({sample,diagnosis:corpus[sample][2],status:'pending',outputs:[],expected:corpus[sample][2]==='normal'?['MR_'+sample+'.pdf',...(j.pipeline!=='rotate-compress'?['MR_'+sample+'.txt']:[])]:[]}));}
 function decode(data,j){
  const diagnosis=corpus[j.sample][2];if(data?.diagnosis!==diagnosis)throw Error('Diagnóstico divergente.');
  if(diagnosis!=='normal'){if(!exact(data,['diagnosis']))throw Error('Saída inesperada.');return {diagnosis};}
- if(!exact(data,j.pipeline==='compress-text'?['diagnosis','pdf','text']:['diagnosis','pdf'])||typeof data.pdf!=='string')throw Error('Saída inválida.');
+ if(!exact(data,j.pipeline!=='rotate-compress'?['diagnosis','pdf','text']:['diagnosis','pdf'])||typeof data.pdf!=='string')throw Error('Saída inválida.');
  const pdf=Buffer.from(data.pdf,'base64');
  if(pdf.toString('base64')!==data.pdf||pdf.length>=131072||!/^%PDF-1\.[3-7]/.test(pdf.subarray(0,8).toString()))throw Error('PDF inválido.');
- if(j.pipeline==='compress-text'&&(typeof data.text!=='string'||!data.text.length||Buffer.byteLength(data.text)>8192))throw Error('Texto inválido.');
- return {diagnosis,pdf,...(j.pipeline==='compress-text'?{text:Buffer.from(data.text,'utf8')}:{})};
+ if(j.pipeline!=='rotate-compress'&&(typeof data.text!=='string'||!data.text.length||Buffer.byteLength(data.text)>8192))throw Error('Texto inválido.');
+ return {diagnosis,pdf,...(j.pipeline!=='rotate-compress'?{text:Buffer.from(data.text,'utf8')}:{})};
 }
 function execute(exe,j,signal){
  return new Promise((resolve,reject)=>{

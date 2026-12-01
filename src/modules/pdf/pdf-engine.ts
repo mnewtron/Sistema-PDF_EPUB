@@ -1,12 +1,13 @@
 /// <reference types="vite/client" />
 import {getDocument,GlobalWorkerOptions,PDFWorker} from 'pdfjs-dist';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
+import {releaseSearchCache} from './search-cache';
 import {registerPdfAccess,passwordValid,MAX_PASSWORD_ATTEMPTS,type PasswordRequest} from './access-policy';
 import worker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 GlobalWorkerOptions.workerSrc=new URL(worker,location.href).href;
 const assets=new URL('./pdf-assets/',location.href).href;
 const disposers=new WeakMap<PDFDocumentProxy,()=>void>();
-export function disposePdf(doc:PDFDocumentProxy){disposers.get(doc)?.();disposers.delete(doc);}
+export function disposePdf(doc:PDFDocumentProxy){releaseSearchCache(doc);disposers.get(doc)?.();disposers.delete(doc);}
 export async function loadPdf(bytes:Uint8Array,organizer=false,requestPassword?:PasswordRequest,signal?:AbortSignal):Promise<PDFDocumentProxy>{
  if(signal?.aborted)throw Error('Abertura do PDF cancelada.');
  const port=new Worker(organizer?new URL("./assets/mr-organizer.worker.mjs",location.href):GlobalWorkerOptions.workerSrc,{type:"module"});

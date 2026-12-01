@@ -21,7 +21,7 @@ export function virtualPosition(lengths:number[],chapter:number,fraction:number,
  const offset=lengths.slice(0,chapter).reduce((a,b)=>a+Math.max(1,b),0)+Math.max(1,lengths[chapter]??1)*Math.max(0,Math.min(1,fraction));
  return {page:atEnd?total:Math.min(total,Math.floor(offset/1024)+1),total};
 }
-export const SAFE_TAGS=new Set(['p','div','section','article','aside','header','footer','main','h1','h2','h3','h4','h5','h6','span','b','strong','i','em','u','s','small','sub','sup','blockquote','q','ul','ol','li','dl','dt','dd','br','hr','pre','code','figure','figcaption','table','thead','tbody','tr','td','th','caption','ruby','rt','rp','a']);
+export const SAFE_TAGS=new Set(['p','div','section','article','aside','header','footer','main','h1','h2','h3','h4','h5','h6','span','bdi','bdo','b','strong','i','em','u','s','small','sub','sup','blockquote','q','ul','ol','li','dl','dt','dd','br','hr','pre','code','figure','figcaption','table','thead','tbody','tfoot','tr','td','th','caption','ruby','rt','rp','a']);
 export const DROP_TAGS=new Set(['script','style','link','meta','base','iframe','frame','object','embed','form','input','button','select','textarea','audio','video','source','svg','math','canvas','template','noscript']);
 export function imageType(bytes:Uint8Array):string|null{
  if(bytes.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))return 'image/png';
@@ -29,4 +29,28 @@ export function imageType(bytes:Uint8Array):string|null{
  if(bytes.length>=6&&String.fromCharCode(...bytes.slice(0,6)).match(/^GIF8[79]a$/))return 'image/gif';
  if(bytes.length>=12&&String.fromCharCode(...bytes.slice(0,4))==='RIFF'&&String.fromCharCode(...bytes.slice(8,12))==='WEBP')return 'image/webp';
  return null;
+}
+
+
+// Only semantic values from the source. Never copy arbitrary attributes or CSS.
+export type ReadingSemantics={dir?:'ltr'|'rtl'|'auto';lang?:string;colSpan?:number;rowSpan?:number;scope?:'row'|'col'|'rowgroup'|'colgroup'};
+export function readingSemantics(tag:string,read:(name:string)=>string|null):ReadingSemantics{
+ const result:ReadingSemantics={};
+ const dir=read('dir')?.toLowerCase();
+ if(dir==='ltr'||dir==='rtl'||dir==='auto')result.dir=dir;
+ const lang=read('lang')??read('xml:lang');
+ if(lang&&lang.length<=63&&/^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$/.test(lang))result.lang=lang;
+ if(tag==='td'||tag==='th'){
+  for(const [attr,key] of [['colspan','colSpan'],['rowspan','rowSpan']] as const){
+   const raw=read(attr);
+   if(raw&&/^[1-9][0-9]?$/.test(raw)&&Number(raw)<=32)result[key]=Number(raw);
+  }
+  const sc=read('scope')?.toLowerCase();
+  if(tag==='th'&&(sc==='row'||sc==='col'||sc==='rowgroup'||sc==='colgroup'))result.scope=sc;
+ }
+ return result;
+}
+
+export function hasFixedLayout(layout:unknown,properties:readonly string[][]){
+ return (typeof layout==='string'&&layout.trim()==='pre-paginated')||properties.some(list=>list.includes('rendition:layout-pre-paginated'));
 }

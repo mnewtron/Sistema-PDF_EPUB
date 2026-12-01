@@ -1,5 +1,7 @@
 import React,{useEffect,useRef,useState} from 'react';
 import type {LibraryItem,LibraryMetadata,LibraryOrganization,LibraryOrganizationChange} from '../shared/contracts';
+import {DEFAULT_LIBRARY_FILTER,selectLibrary} from './catalog-filters';
+import type {LibraryFilter} from './catalog-filters';
 const PAGE_SIZE=12;
 const EMPTY_ORG:LibraryOrganization={collections:[],favorites:[],memberships:{}};
 
@@ -8,19 +10,20 @@ export function LibraryDialog({close,active,title,canOpen,open,getMetadata}:{clo
  const [items,setItems]=useState<LibraryItem[]>([]),[message,setMessage]=useState(''),[busy,setBusy]=useState(true);
  const [details,setDetails]=useState<Record<string,LibraryMetadata>>({}),[page,setPage]=useState(0),[detailError,setDetailError]=useState(false);
  const [org,setOrg]=useState<LibraryOrganization>(EMPTY_ORG),[filter,setFilter]=useState('all'),[name,setName]=useState(''),[rename,setRename]=useState(''),[deleteConfirm,setDeleteConfirm]=useState(false);
- const [query,setQuery]=useState(''),[catalog,setCatalog]=useState<Record<string,import('../shared/contracts').CatalogEntry>>({});
- const normalize=(v:string)=>v.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+ const [selection,setSelection]=useState<LibraryFilter>(DEFAULT_LIBRARY_FILTER),[catalog,setCatalog]=useState<Record<string,import('../shared/contracts').CatalogEntry>>({});
+ const [catalogReady,setCatalogReady]=useState(false);
  const [orgReady,setOrgReady]=useState(false);
  const working=useRef(false),mounted=useRef(false);
  const collection=org.collections.find(c=>c.id===filter);
  const organized=filter==='favorites'?items.filter(item=>org.favorites.includes(item.id)):collection?items.filter(item=>(org.memberships[item.id]??[]).includes(collection.id)):items;
- const filtered=organized.filter(item=>normalize(item.title+' '+item.format+' '+(catalog[item.id]?.terms??'')).includes(normalize(query.trim())));
+ const filtered=selectLibrary(organized,catalog,catalogReady?selection:{...selection,position:'all',order:selection.order==='recent'?'original':selection.order});
+ function patchSelection(p:Partial<LibraryFilter>){setSelection(s=>({...s,...p}));setPage(0);}
  const pages=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE)),current=Math.min(page,pages-1),shown=filtered.slice(current*PAGE_SIZE,(current+1)*PAGE_SIZE);
  const selectionKey=shown.map(x=>x.id).join(',');
  async function refresh(){
    const [r,o,c]=await Promise.all([window.marcialReader.listLibrary(),window.marcialReader.libraryOrganization(),window.marcialReader.catalog()]);
    if(!r.ok)throw Error(r.error);
-   if(mounted.current){if(c.ok)setCatalog(Object.fromEntries(c.value.map(x=>[x.id,x])));else setMessage(c.error);setItems(r.value);setOrgReady(o.ok);if(o.ok)setOrg(o.value);else setMessage(o.error);}
+   if(mounted.current){setCatalogReady(c.ok);if(c.ok)setCatalog(Object.fromEntries(c.value.map(x=>[x.id,x])));else {setCatalog({});setMessage(c.error);}setItems(r.value);setOrgReady(o.ok);if(o.ok)setOrg(o.value);else setMessage(o.error);}
  }
  useEffect(()=>{
    mounted.current=true;
@@ -74,10 +77,17 @@ export function LibraryDialog({close,active,title,canOpen,open,getMetadata}:{clo
      {collection&&<div className="library-organize-row"><form onSubmit={e=>{e.preventDefault();void organize({type:'rename',id:collection.id,name:rename},'Coleção renomeada.');}}><label htmlFor="library-rename">Renomear</label><input id="library-rename" data-testid="library-rename" maxLength={80} value={rename} onChange={e=>setRename(e.target.value)} disabled={busy}/><button className="button" data-testid="library-rename-submit" disabled={busy||!rename.trim()}>Salvar nome</button></form><button className="button" data-testid="library-delete-collection" onClick={()=>setDeleteConfirm(true)} disabled={busy}>Excluir coleção</button></div>}
      {collection&&deleteConfirm&&<div className="library-delete-confirm" role="group" aria-label="Confirmar exclusão da coleção"><span>Excluir “{collection.name}”? Os documentos, favoritos e marcações serão preservados.</span><button className="button" data-testid="library-confirm-delete" disabled={busy} onClick={()=>void organize({type:'delete',id:collection.id},'Coleção excluída. Documentos preservados.')}>Confirmar exclusão</button><button className="button" disabled={busy} onClick={()=>setDeleteConfirm(false)}>Cancelar</button></div>}
    </section>
-   <label className="history-search">Pesquisar biblioteca <input data-testid="library-query" value={query} maxLength={300} placeholder="Título, autor, assunto, arquivo…" onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
+   <div className="f1002c-filters" role="group" aria-label="Pesquisar e filtrar biblioteca">
+     <label>Pesquisar biblioteca <input data-testid="library-query" value={selection.query} maxLength={300} placeholder="Título, autor, assunto, arquivo…" onChange={e=>patchSelection({query:e.target.value})}/></label>
+     <label>Formato <select data-testid="library-format-filter" value={selection.format} onChange={e=>patchSelection({format:e.target.value as LibraryFilter['format']})}><option value="all">Todos</option><option value="pdf">PDF</option><option value="epub">EPUB</option></select></label>
+     <label>Posição registrada <select data-testid="library-position-filter" disabled={!catalogReady} value={catalogReady?selection.position:'all'} onChange={e=>patchSelection({position:e.target.value as LibraryFilter['position']})}><option value="all">Todas</option><option value="recorded">Com posição</option><option value="unrecorded">Sem posição</option></select></label>
+     <label>Ordenar por <select data-testid="library-sort" value={!catalogReady&&selection.order==='recent'?'original':selection.order} onChange={e=>patchSelection({order:e.target.value as LibraryFilter['order']})}><option value="original">Ordem original</option><option value="name-asc">Nome do arquivo A–Z</option><option value="name-desc">Nome do arquivo Z–A</option><option value="added">Cadastro recente</option><option value="recent" disabled={!catalogReady}>Última leitura</option></select></label>
+     <button className="button" data-testid="library-clear-filters" onClick={()=>{setSelection(DEFAULT_LIBRARY_FILTER);setPage(0);selectFilter('all');}}>Limpar filtros</button>
+   </div>
+   {!catalogReady&&!busy&&<p role="status">Catálogo indisponível: filtros de posição e última leitura desativados.</p>}
    <div className="library-heading"><h3 data-testid="library-count">{filtered.length} {filtered.length===1?'documento':'documentos'}</h3>{pages>1&&<div className="library-pagination"><button className="button" data-testid="library-prev" disabled={current===0||busy} onClick={()=>setPage(current-1)}>Anterior</button><span data-testid="library-page">{current+1}/{pages}</span><button className="button" data-testid="library-next" disabled={current>=pages-1||busy} onClick={()=>setPage(current+1)}>Próxima</button></div>}</div>
    {!canOpen&&<p>Feche uma aba ou aguarde a abertura em andamento para abrir outro documento.</p>}
-   {filtered.length===0&&!busy&&<p data-testid="library-empty">{query.trim()?'Nenhum documento encontrado.':filter==='all'?'Sua biblioteca está vazia.':filter==='favorites'?'Nenhum favorito.':'Nenhum documento nesta coleção.'}</p>}
+   {filtered.length===0&&!busy&&<p data-testid="library-empty">{(selection.query.trim()||selection.format!=='all'||selection.position!=='all')?'Nenhum documento encontrado.':filter==='all'?'Sua biblioteca está vazia.':filter==='favorites'?'Nenhum favorito.':'Nenhum documento nesta coleção.'}</p>}
    <ul className="library-list" aria-label="Documentos cadastrados">{shown.map(item=>{
      const meta=details[item.id],label=meta?.title||item.title,favorite=org.favorites.includes(item.id),memberships=org.memberships[item.id]??[];
      return <li key={item.id} data-testid="library-item">

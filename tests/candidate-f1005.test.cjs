@@ -1,0 +1,10 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
+const {installationProfile,PRODUCT,CANDIDATE}=require('../src/main/installation-profile.cjs');
+const root='/a/resources/app',user='/u';
+const io=(m,locked=false)=>({existsSync:p=>p.endsWith('installation.json')||(locked&&p.endsWith('.'+CANDIDATE+'.lock')),readFileSync:()=>JSON.stringify(m)});
+const marker={product:CANDIDATE,format:1,revision:'1.32'};
+test('F10-05 perfil candidato isolado',()=>assert.equal(installationProfile(root,user,true,io(marker)),path.join(user,CANDIDATE)));
+test('F10-05 perfil F9 preservado',()=>assert.equal(installationProfile(root,user,true,io({product:PRODUCT,format:1,revision:'1.20'})),path.join(user,PRODUCT)));
+test('F10-05 marcador divergente bloqueado',()=>assert.throws(()=>installationProfile(root,user,true,io({...marker,revision:'1.20'})),/inválido/));
+test('F10-05 manutenção e marcador fora de pacote bloqueados',()=>{assert.throws(()=>installationProfile(root,user,true,io(marker,true)),/manutenção/);assert.throws(()=>installationProfile(root,user,false,io(marker)),/fora do pacote/);});

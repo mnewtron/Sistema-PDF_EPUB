@@ -15,12 +15,16 @@ function TextLabDialog({close,switchMode}:{close:()=>void;switchMode:()=>void}){
  const ref=useRef<HTMLDialogElement>(null),alive=useRef(true),busyRef=useRef(false),seq=useRef(0);
  const [view,setView]=useState<EditorLabView|null>(null),[original,setOriginal]=useState<EditorTextObject[]>([]),[plan,setPlan]=useState<EditorTextEdit[]>([]),[draft,setDraft]=useState<EditorTextEdit|null>(null),[page,setPage]=useState(0),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[msg,setMsg]=useState('');
  useEffect(()=>{alive.current=true;const d=ref.current!;d.showModal();return()=>{alive.current=false;void window.marcialReader.editorLabCancel();if(d.open)d.close();};},[]);
+ const [confirmClose,setConfirmClose]=useState(false),[savedPlan,setSavedPlan]=useState<EditorTextEdit[]>([]);
  const [history,setHistory]=useState(()=>startHistory<EditorTextEdit[]>([]));
  const selected=view?.objects?.find(o=>o.id===draft?.id);
  const dirty=!!(draft&&selected&&!equal(draft,editOf(selected)));
+ const unsaved=dirty||!!view?.edited&&JSON.stringify(plan)!==JSON.stringify(savedPlan);
+ function dismiss(){if(busyRef.current)return;if(unsaved)setConfirmClose(true);else close();}
  const valid=!!(draft&&draft.text.trim()&&draft.text.length<=80&&FONTS.includes(draft.font)&&Number.isFinite(draft.size)&&draft.size>=6&&draft.size<=48&&Number.isFinite(draft.dx)&&Math.abs(draft.dx)<=200&&Number.isFinite(draft.dy)&&Math.abs(draft.dy)<=200);
  function selectObject(id:number){
   if(busyRef.current)return;
+  if(dirty){if(draft?.id!==id)setMsg('Aplique ou descarte os ajustes antes de selecionar outro objeto.');return;}
   const o=view?.objects?.find(x=>x.id===id);if(o){setDraft(editOf(o));setMsg('Objeto '+id+' selecionado. Ajuste as propriedades e aplique.');}
  }
  async function run(job:EditorLabJob,changes:EditorTextEdit[],selectId:number|null,resetOriginal=false,nextHistory?:History<EditorTextEdit[]>){
@@ -31,7 +35,7 @@ function TextLabDialog({close,switchMode}:{close:()=>void;switchMode:()=>void}){
    if(!r.ok){setMsg(r.error+' Última prévia válida preservada.');return;}
    if(!r.value.objects){setMsg('Resposta sem objetos de texto.');return;}
    setView(r.value);setPage(0);setPlan(changes);
-   if(resetOriginal)setOriginal(r.value.objects);
+   if(resetOriginal){setOriginal(r.value.objects);setSavedPlan([]);}
    setHistory(resetOriginal?startHistory(changes):nextHistory??record(history,changes));
    const o=r.value.objects.find(x=>x.id===selectId);
    setDraft(o?editOf(o):null);
@@ -48,6 +52,7 @@ function TextLabDialog({close,switchMode}:{close:()=>void;switchMode:()=>void}){
   void run(changes.length?{version:1,operation:'format',edits:changes}:{version:1,operation:'inspect'},changes,draft.id);
  }
  function step(direction:'undo'|'redo'){
+  if(dirty){setMsg('Aplique ou descarte os ajustes não aplicados.');return;}
   const h=direction==='undo'?undo(history):redo(history);
   if(h===history)return;
   const changes=h.current;
@@ -60,22 +65,23 @@ function TextLabDialog({close,switchMode}:{close:()=>void;switchMode:()=>void}){
  async function save(){
   if(busyRef.current||!view?.edited||dirty)return;
   busyRef.current=true;setSaving(true);
-  try{const r=await window.marcialReader.editorLabSave();if(!alive.current)return;setMsg(r.ok?(r.value.canceled?'Salvamento cancelado; edição continua preparada.':'Cópia editada salva: '+r.value.name):r.error);}
+  try{const r=await window.marcialReader.editorLabSave();if(!alive.current)return;if(r.ok&&!r.value.canceled)setSavedPlan(plan);setMsg(r.ok?(r.value.canceled?'Salvamento cancelado; edição continua preparada.':'Cópia editada salva: '+r.value.name):r.error);}
   catch{if(alive.current)setMsg('Não foi possível salvar a cópia.');}
   finally{busyRef.current=false;if(alive.current)setSaving(false);}
  }
  const disabled=busy||saving;
- return <dialog ref={ref} className="library-dialog editor-lab-dialog editor-lab-visual" data-testid="editor-lab-dialog" aria-labelledby="editor-lab-title" onCancel={e=>{e.preventDefault();if(!saving)close();}}>
- <header><div><h2 id="editor-lab-title">Editor real de PDF · laboratório</h2><p>F5-03 · Seleção visual e formatação · Offline</p></div><button className="button" onClick={close} disabled={saving} data-testid="editor-lab-close">Fechar</button></header>
+ return <dialog ref={ref} className="library-dialog editor-lab-dialog editor-lab-visual" data-testid="editor-lab-dialog" aria-labelledby="editor-lab-title" onCancel={e=>{e.preventDefault();dismiss();}}>
+ <header><div><h2 id="editor-lab-title">Editor real de PDF · laboratório</h2><p>F5-03 · Seleção visual e formatação · Offline</p></div><button className="button" onClick={dismiss} disabled={disabled} data-testid="editor-lab-close">Fechar</button></header>
+ {confirmClose&&<div role="group" aria-label="Alterações pendentes" data-testid="editor-lab-pending"><p>Há alterações não salvas. Descartar e fechar?</p><button className="button" data-testid="editor-lab-keep" onClick={()=>setConfirmClose(false)}>Continuar edição</button> <button className="button" data-testid="editor-lab-discard-close" disabled={disabled} onClick={close}>Descartar e fechar</button></div>}
  <p className="editor-lab-warning">Apenas o PDF sintético fornecido com o programa. Não utiliza o PDF da aba atual. Quatro objetos da página 1 são editáveis; página 2 e objetos gráficos permanecem protegidos.</p>
  <div className="editor-lab-controls">
- <button className="button" data-testid="editor-lab-mode-image" disabled={disabled||!!view?.edited} onClick={switchMode} title="Restaure antes de trocar de laboratório">Laboratório de imagens</button>
+ <button className="button" data-testid="editor-lab-mode-image" disabled={disabled||!!view?.edited||dirty} onClick={switchMode} title="Restaure antes de trocar de laboratório">Laboratório de imagens</button>
  <button className="button" data-testid="editor-lab-preview" disabled={disabled} onClick={()=>void run({version:1,operation:'inspect'},[],null,true)}>Abrir demonstração / restaurar</button>
  <button className="button" data-testid="editor-lab-save" disabled={disabled||!view?.edited||dirty} onClick={()=>void save()}>Salvar cópia como</button>
  {busy&&<button className="button" data-testid="editor-lab-cancel" onClick={()=>void cancel()}>Cancelar operação</button>}
- <button className="button" data-testid="editor-lab-undo" disabled={disabled||!history.past.length} onClick={()=>step('undo')}>Desfazer</button>
- <button className="button" data-testid="editor-lab-redo" disabled={disabled||!history.future.length} onClick={()=>step('redo')}>Refazer</button>
- <span>{plan.length} objeto(s) alterado(s)</span>
+ <button className="button" data-testid="editor-lab-undo" disabled={disabled||dirty||!history.past.length} onClick={()=>step('undo')}>Desfazer</button>
+ <button className="button" data-testid="editor-lab-redo" disabled={disabled||dirty||!history.future.length} onClick={()=>step('redo')}>Refazer</button>
+ <span>{plan.length} objeto(s) alterado(s)</span><span role="status" data-testid="editor-lab-draft-state">{unsaved?'Alterações pendentes':'Sem alterações pendentes'}</span>
  </div>
  <p role="status" data-testid="editor-lab-status">{busy?'Processando…':saving?'Salvando…':msg}</p>
  {view&&<div className="editor-lab-layout">

@@ -51,6 +51,7 @@ export function ConvertDialog({doc,id,title,current,close,notice}:{doc:PDFDocume
    <label><input type="radio" name="convert-scope" data-testid="convert-custom" checked={scope==='range'} onChange={()=>setScope('range')}/> Intervalo</label>
    <input aria-label="Intervalo para conversão" data-testid="convert-range" value={range} maxLength={500} disabled={scope!=='range'} onChange={e=>setRange(e.target.value)} placeholder="Ex.: 1, 3-5"/>
    <small>Até {maxPages(format)} páginas por lote. Imagens grandes também têm limites de memória; lotes menores permitem concluir documentos longos.</small>
+   {!error&&pages.length>0&&<p data-testid="convert-page-summary">Páginas de saída ({pages.length}): {pages.slice(0,20).join(", ")}{pages.length>20?", …":""}</p>}
    {error&&<span role="alert" data-testid="convert-range-error">{error}</span>}</fieldset>
    {allowed===false&&<p role="alert" data-testid="convert-blocked">PDF protegido ou permissões não verificáveis: conversão bloqueada.</p>}
    {allowed===null&&<p role="status">Verificando permissões…</p>}
