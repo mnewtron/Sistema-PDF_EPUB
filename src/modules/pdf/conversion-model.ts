@@ -1,4 +1,4 @@
-import type {EpubBlock,EpubTextRun} from '../../shared/contracts';
+import type {EpubBlock,EpubExportImage,EpubExportSection,EpubTextRun} from '../../shared/contracts';
 export type ConvertFormat='txt'|'png'|'jpeg'|'docx'|'xlsx'|'pptx'|'epub'|'pdfa';
 export const isImageFormat=(f:ConvertFormat)=>f==='png'||f==='jpeg';
 export type ConvertScope='all'|'current'|'range';
@@ -41,7 +41,9 @@ export function imageDimensions(width:number,height:number,dpi:number){
 export function canConvert(permissions:ReadonlySet<number>|null){return permissions===null;}
 
 const CONTROL_CHARS=/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\uffff]/gu;
-const ITALIC_RE=/italic|oblique|slant|cursiv|script|handwrit|calligraph|(?:^|[-_,\s])it(?:alic|al|(?=$|[-_,\s0-9]))|(?:^|[-_,])i(?:$|[-_,0-9])/i;
+const LIGATURES:Record<string,string>={'\ufb00':'ff','\ufb01':'fi','\ufb02':'fl','\ufb03':'ffi','\ufb04':'ffl','\ufb05':'ft','\ufb06':'st'};
+const normalizeText=(s:string)=>s.replace(CONTROL_CHARS,'').replace(/[\ufb00-\ufb06]/g,m=>LIGATURES[m]??m);
+const ITALIC_RE=/italic|oblique|slant|cursiv|script|handwrit|calligraph|segoe\s*print|bradley|lucida\s*hand|comic|caveat|dancing|pacifico|satisfy|kalam|amatic|indie\s*flower|patrick\s*hand|allura|alex\s*brush|sacramento|great\s*vibes|kaushan|shadows|apple\s*chancery|monotype\s*corsiva|gabriola|mistral|freestyle|kristen|papyrus|(?:^|[-_,\s])it(?:alic|al|(?=$|[-_,\s0-9]))|(?:^|[-_,])i(?:$|[-_,0-9])/i;
 const BOLD_RE=/bold|black|heavy|semibold|demibold|extrabold|(?:^|[-_,])bd(?:$|[-_,0-9])|(?:^|[-_,])b(?:$|[-_,0-9])/i;
 
 export function isItalicFont(fontName:string,fontFamily='',transform?:readonly number[]):boolean{
@@ -81,7 +83,7 @@ export function buildEpubBlocks(
   if(!raw||typeof raw!=='object')continue;
   const item=raw as RawPdfItem;
   if(typeof item.str!=='string')continue;
-  const clean=item.str.replace(CONTROL_CHARS,'');
+  const clean=normalizeText(item.str);
   if(!clean)continue;
   const tr=Array.isArray(item.transform)&&item.transform.length>=6?item.transform.map(Number):undefined;
   const h=typeof item.height==='number'&&item.height>0?item.height:tr?Math.hypot(tr[2],tr[3])||Math.hypot(tr[0],tr[1])||12:12;
@@ -96,17 +98,26 @@ export function buildEpubBlocks(
  if(!pieces.length)return [];
 
  // Group text pieces into visual lines by baseline Y tolerance.
+ // Compare against the larger font height so superscripts (e.g. "º") stay on the same line.
  const lines:VisualLine[]=[];
  for(const p of pieces){
-  const tol=Math.max(2,p.h*0.35);
-  let target=lines.find(l=>Math.abs(l.y-p.y)<=tol);
+  let target=lines.find(l=>Math.abs(l.y-p.y)<=Math.max(2.5,Math.max(l.height,p.h)*0.6));
   if(!target){target={y:p.y,xStart:p.x,xEnd:p.x+p.w,height:p.h,pieces:[],text:''};lines.push(target);}
   target.pieces.push(p);
   if(p.x<target.xStart)target.xStart=p.x;
   if(p.x+p.w>target.xEnd)target.xEnd=p.x+p.w;
-  if(p.h>target.height)target.height=p.h;
+  if(p.h>target.height){target.height=p.h;target.y=p.y;}
  }
  lines.sort((a,b)=>b.y-a.y);
+
+ const needsSpace=(prev:LinePiece,cur:LinePiece,prevTxt:string)=>{
+  if(/\s$/.test(prevTxt)||/^\s/.test(cur.text))return false;
+  if(/^[.,;:!?)\]}ºª°%]$/.test(cur.text))return false;
+  const gap=cur.x-(prev.x+prev.w);
+  const singleChar=prev.text.trim().length===1&&cur.text.trim().length===1;
+  const refH=Math.max(prev.h,cur.h);
+  return gap>refH*(singleChar?0.48:0.24);
+ };
 
  const sizes:number[]=[];
  const lefts:number[]=[];
@@ -115,10 +126,7 @@ export function buildEpubBlocks(
   let txt='';
   for(let i=0;i<line.pieces.length;i++){
    const cur=line.pieces[i],prev=line.pieces[i-1];
-   if(prev){
-    const gap=cur.x-(prev.x+prev.w);
-    if(gap>cur.h*0.18&&!/\s$/.test(txt)&&!/^\s/.test(cur.text))txt+=' ';
-   }
+   if(prev&&needsSpace(prev,cur,txt))txt+=' ';
    txt+=cur.text;
   }
   line.text=txt.trim();
@@ -138,9 +146,8 @@ export function buildEpubBlocks(
   for(let i=0;i<line.pieces.length;i++){
    const cur=line.pieces[i],prev=line.pieces[i-1];
    if(prev){
-    const gap=cur.x-(prev.x+prev.w);
     const prevTxt=runs[runs.length-1]?.text??'';
-    if(gap>cur.h*0.18&&!/\s$/.test(prevTxt)&&!/^\s/.test(cur.text))runs.push({text:' ',italic:cur.italic,bold:cur.bold});
+    if(needsSpace(prev,cur,prevTxt))runs.push({text:' ',italic:cur.italic,bold:cur.bold});
    }
    runs.push({text:cur.text,italic:cur.italic,bold:cur.bold});
   }
@@ -192,4 +199,79 @@ export function buildEpubBlocks(
  }
  flush();
  return blocks;
+}
+
+const CHAPTER_HEAD_RE=/^(?:cap[ií]tulo|chapter|pr[oó]logo|ep[ií]logo|pref[aá]cio|introdu[çc][aã]o|parte\s+[ivxlcdm\d]+|livro\s+[ivxlcdm\d]+|posf[aá]cio|agradecimentos|sobre\s+o\s+autor|sum[aá]rio|ap[êe]ndice|nota\s+d[ao]\s+autor)/i;
+const PAGE_NUM_RE=/^(?:[-–—]\s*)?(?:p[aá]g(?:ina)?\.?\s*)?\d{1,5}(?:\s*[-–—])?$/i;
+
+export type ExtractedPdfPage={page:number;blocks:EpubBlock[];images:EpubExportImage[]};
+
+function blockText(b:EpubBlock):string{return b.runs.map(r=>r.text).join('').trim();}
+
+function stripPageNumbers(blocks:EpubBlock[]):EpubBlock[]{
+ const out=[...blocks];
+ while(out.length>1&&out[0].kind==='p'&&PAGE_NUM_RE.test(blockText(out[0])))out.shift();
+ while(out.length>1&&out[out.length-1].kind==='p'&&PAGE_NUM_RE.test(blockText(out[out.length-1])))out.pop();
+ return out;
+}
+
+function appendPageBlocks(target:EpubBlock[],incoming:EpubBlock[]){
+ const cleaned=stripPageNumbers(incoming);
+ if(!cleaned.length)return;
+ const prev=target[target.length-1],first=cleaned[0];
+ if(prev&&prev.kind==='p'&&first.kind==='p'){
+  const prevTxt=blockText(prev),firstTxt=blockText(first);
+  const continues=prevTxt.length>0&&!/[.!?:…»"”)]$/.test(prevTxt)&&/^[a-zà-öø-ÿ,(;]/u.test(firstTxt);
+  if(continues){
+   const lastRun=prev.runs[prev.runs.length-1];
+   if(lastRun&&/-\s*$/.test(lastRun.text)&&/^[a-zà-öø-ÿ]/u.test(firstTxt)){
+    lastRun.text=lastRun.text.replace(/-\s*$/,'');
+   }else if(lastRun&&!/\s$/.test(lastRun.text)){
+    prev.runs.push({text:' '});
+   }
+   prev.runs=mergeRuns([...prev.runs,...first.runs]);
+   target.push(...cleaned.slice(1));
+   return;
+  }
+ }
+ target.push(...cleaned);
+}
+
+export function groupPagesIntoChapters(
+ pages:ExtractedPdfPage[],
+ outlineByPage:ReadonlyMap<number,string>,
+ fallbackTitle='Documento'
+):EpubExportSection[]{
+ if(!pages.length)return [];
+ const chapters:{title:string;blocks:EpubBlock[];images:EpubExportImage[];pageCount:number}[]=[];
+ const hasOutline=outlineByPage.size>0;
+
+ for(const p of pages){
+  const cleaned=stripPageNumbers(p.blocks);
+  const first=cleaned[0];
+  const firstTxt=first?blockText(first):'';
+  const outlineTitle=outlineByPage.get(p.page);
+  const heuristicTitle=!hasOutline&&first&&(
+   (first.kind==='h1'&&firstTxt.length>=2&&firstTxt.length<=90)||
+   (firstTxt.length>=3&&firstTxt.length<=80&&CHAPTER_HEAD_RE.test(firstTxt))
+  )?firstTxt:undefined;
+  const chapterTitle=(outlineTitle||heuristicTitle)?.slice(0,180);
+  const cur=chapters[chapters.length-1];
+  const needsSplit=Boolean(chapterTitle)||!cur||(!hasOutline&&cur.pageCount>=80);
+
+  if(needsSplit){
+   const title=chapterTitle||(chapters.length===0?fallbackTitle.replace(/\.pdf$/i,'').slice(0,180)||'Início':'Parte '+(chapters.length+1));
+   chapters.push({title,blocks:[...cleaned],images:[...p.images],pageCount:1});
+  }else{
+   appendPageBlocks(cur.blocks,cleaned);
+   cur.images.push(...p.images);
+   cur.pageCount++;
+  }
+ }
+
+ return chapters.filter(c=>c.blocks.length||c.images.length).map(c=>({
+  title:c.title,
+  blocks:c.blocks.length?c.blocks:[{kind:'p',runs:[{text:'[Sem texto extraível neste trecho.]',italic:true}]}],
+  ...(c.images.length?{images:c.images}:{})
+ }));
 }

@@ -193,7 +193,8 @@ function App(){
       const book=await pdfToVirtualEpubBook(doc,area.title,ctrl.signal,(done,total)=>setNotice('Preparando visualização como EPUB ('+done+'/'+total+')…'));
       if(ctrl.signal.aborted){book.dispose();return;}
       const baseStyle=readSavedEpubStyle();
-      const state=readingState({...baseStyle,chapter:Math.max(0,Math.min(book.chapters.length-1,p.page-1)),fraction:0},book.chapters.length);
+      const approxChapter=book.chapters.length<=1?0:Math.min(book.chapters.length-1,Math.floor(((p.page-1)/Math.max(1,doc.numPages))*book.chapters.length));
+      const state=readingState({...baseStyle,chapter:approxChapter,fraction:0},book.chapters.length);
       setPdfEpubView(prev=>{prev?.book.dispose();return {key:p.key,title:area.title,book,state};});
       setNotice('');
     }catch(e){

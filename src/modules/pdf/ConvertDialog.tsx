@@ -23,7 +23,7 @@ export function ConvertDialog({doc,id,title,current,close,notice}:{doc:PDFDocume
   setPhase('preparing');setMessage('Preparando exportação…');
   try{
    if(format==='epub'){
-    const sections=await prepareEpubSections(doc,pages,ctrl.signal,n=>setMessage('Páginas preparadas (texto e imagens): '+n+'/'+pages.length));
+    const sections=await prepareEpubSections(doc,pages,ctrl.signal,n=>setMessage('Páginas preparadas (capítulos, texto e imagens): '+n+'/'+pages.length),title);
     ctrl.signal.throwIfAborted();setPhase('saving');setMessage('Escolha o destino fora do projeto…');
     const r=await window.marcialReader.officeExport(id,{format:'epub',title,sections});if(!r.ok)throw Error(r.error);
     if(r.value.canceled){setMessage('Salvamento cancelado.');return;}

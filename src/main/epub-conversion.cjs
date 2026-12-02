@@ -125,7 +125,8 @@ function makeEpub(job){
  sections.forEach((s,i)=>{
   const blocksHtml=s.blocks.map(b=>'<'+b.kind+'>'+b.runs.map(renderRun).join('')+'</'+b.kind+'>').join('');
   const imgsHtml=s.images.map(img=>'<figure class="pdf-image"><img src="images/'+img.id+'.'+img.ext+'" alt="'+escape(img.alt)+'"/></figure>').join('');
-  entries.push(['EPUB/'+names[i],page(s.title,'<h1>'+escape(s.title)+'</h1>'+blocksHtml+imgsHtml)]);
+  const hasTopHeading=s.blocks[0]&&(s.blocks[0].kind==='h1'||s.blocks[0].kind==='h2');
+  entries.push(['EPUB/'+names[i],page(s.title,(hasTopHeading?'':'<h1>'+escape(s.title)+'</h1>')+blocksHtml+imgsHtml)]);
  });
  for(const img of allImages)entries.push(['EPUB/images/'+img.id+'.'+img.ext,img.bytes]);
  return zip(entries);

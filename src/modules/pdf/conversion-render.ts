@@ -2,7 +2,8 @@ import {AnnotationMode,OPS} from 'pdfjs-dist';
 import type {PDFDocumentProxy,PDFPageProxy} from 'pdfjs-dist';
 import type {EpubExportImage,EpubExportSection} from '../../shared/contracts';
 import type {EpubBook,EpubChapter,EpubToc} from '../epub/epub-engine';
-import {buildEpubBlocks,canConvert,imageDimensions,textFromItems,MAX_EPUB_PAGES,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat} from './conversion-model';
+import {outline} from './pdf-engine';
+import {buildEpubBlocks,canConvert,groupPagesIntoChapters,imageDimensions,textFromItems,MAX_EPUB_PAGES,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat,type ExtractedPdfPage} from './conversion-model';
 export async function prepareConversion(doc:PDFDocumentProxy,pages:number[],format:Extract<ConvertFormat,'txt'|'png'|'jpeg'>,dpi:number,signal:AbortSignal,progress:(done:number)=>void){
  if(!canConvert(await doc.getPermissions()))throw Error('PDF protegido: conversão indisponível.');
  signal.throwIfAborted();
@@ -142,13 +143,20 @@ async function extractPageImages(page:PDFPageProxy,opList:{fnArray:number[];args
  return out;
 }
 
-export async function prepareEpubSections(doc:PDFDocumentProxy,pages:number[],signal:AbortSignal,progress:(done:number)=>void):Promise<EpubExportSection[]>{
+export async function prepareEpubSections(doc:PDFDocumentProxy,pages:number[],signal:AbortSignal,progress:(done:number)=>void,docTitle='Documento'):Promise<EpubExportSection[]>{
  if(!canConvert(await doc.getPermissions()))throw Error('PDF protegido: conversão indisponível.');
  const MAX_EPUB_TEXT=32*1024*1024;
- const sections:EpubExportSection[]=[];
+ const extracted:ExtractedPdfPage[]=[];
  const imageBudget={count:0,bytes:0};
  let textBytes=0,withContent=0;
  const enc=new TextEncoder();
+ const outlineByPage=new Map<number,string>();
+ try{
+  const entries=await outline(doc);
+  for(const e of entries){
+   if(e.page>=1&&e.page<=doc.numPages&&!outlineByPage.has(e.page)&&e.title.trim())outlineByPage.set(e.page,e.title.trim());
+  }
+ }catch{}
  for(const n of pages){
   signal.throwIfAborted();
   const page=await doc.getPage(n);
@@ -162,8 +170,15 @@ export async function prepareEpubSections(doc:PDFDocumentProxy,pages:number[],si
    const resolvedFonts:Record<string,string>={};
    for(const fn of Object.keys(content.styles??{})){
     try{
-     const obj=page.commonObjs.has(fn)?(page.commonObjs.get(fn) as {name?:string}|null):null;
-     if(obj?.name)resolvedFonts[fn]=String(obj.name);
+     const obj=page.commonObjs.has(fn)?(page.commonObjs.get(fn) as {name?:string;italic?:boolean;isItalic?:boolean;bold?:boolean;black?:boolean;flags?:number}|null):null;
+     if(obj){
+      const flags=typeof obj.flags==='number'?obj.flags:0;
+      const tags:string[]=[];
+      if(obj.name)tags.push(String(obj.name));
+      if(obj.italic||obj.isItalic||(flags&64)||(flags&8))tags.push('Italic');
+      if(obj.bold||obj.black||(flags&262144))tags.push('Bold');
+      if(tags.length)resolvedFonts[fn]=tags.join('-');
+     }
     }catch{}
    }
    const blocks=buildEpubBlocks(content.items,content.styles as Record<string,{fontFamily?:string}>,resolvedFonts);
@@ -172,35 +187,32 @@ export async function prepareEpubSections(doc:PDFDocumentProxy,pages:number[],si
    const pageText=blocks.map(b=>b.runs.map(r=>r.text).join('')).join('\n');
    textBytes+=enc.encode(pageText).length;
    if(textBytes>MAX_EPUB_TEXT)throw Error('Conteúdo excede o limite de 32 MiB de texto para EPUB.');
-   const title='Página '+n;
-   if(!blocks.length&&!images.length){
-    sections.push({title,blocks:[{kind:'p',runs:[{text:'[Sem texto ou imagem extraível nesta página; OCR necessário.]',italic:true}]}]});
-   }else{
-    sections.push({title,blocks,...(images.length?{images}:{})});
-   }
-   progress(sections.length);
+   extracted.push({page:n,blocks,images});
+   progress(extracted.length);
   }finally{
    try{page.cleanup();}catch{}
   }
  }
  signal.throwIfAborted();
  if(!withContent)throw Error('Nenhuma página contém texto ou imagem extraível. PDF digitalizado precisa de OCR.');
- return sections;
+ return groupPagesIntoChapters(extracted,outlineByPage,docTitle);
 }
 
 export async function pdfToVirtualEpubBook(doc:PDFDocumentProxy,title:string,signal:AbortSignal,progress:(done:number,total:number)=>void):Promise<EpubBook>{
  const total=Math.min(doc.numPages,MAX_EPUB_PAGES);
  const pages=Array.from({length:total},(_,i)=>i+1);
- const sections=await prepareEpubSections(doc,pages,signal,done=>progress(done,total));
+ const sections=await prepareEpubSections(doc,pages,signal,done=>progress(done,total),title);
  const images=new Map<string,string>();
  const chapters:EpubChapter[]=[];
  const toc:EpubToc[]=[];
  type NodeItem=EpubChapter['nodes'][number];
  for(let i=0;i<sections.length;i++){
   const s=sections[i];
-  const nodes:NodeItem[]=[{tag:'h1',children:[s.title]}];
-  let len=s.title.length;
-  for(const b of s.blocks??[]){
+  const blocks=s.blocks??[];
+  const firstHeading=blocks[0]&&(blocks[0].kind==='h1'||blocks[0].kind==='h2');
+  const nodes:NodeItem[]=firstHeading?[]:[{tag:'h1',children:[s.title]}];
+  let len=firstHeading?0:s.title.length;
+  for(const b of blocks){
    const children:NodeItem[]=b.runs.map(r=>{
     len+=r.text.length;
     if(r.bold&&r.italic)return {tag:'strong',children:[{tag:'em',children:[r.text]}]};
@@ -217,7 +229,7 @@ export async function pdfToVirtualEpubBook(doc:PDFDocumentProxy,title:string,sig
    images.set(img.id,url);
    nodes.push({tag:'figure',children:[{tag:'img',children:[],src:url,alt:img.alt}]});
   }
-  chapters.push({path:'/pdf/page-'+(i+1)+'.xhtml',nodes,length:Math.max(len,1)});
+  chapters.push({path:'/pdf/chapter-'+(i+1)+'.xhtml',nodes,length:Math.max(len,1)});
   toc.push({label:s.title,chapter:i,depth:0});
  }
  let disposed=false;

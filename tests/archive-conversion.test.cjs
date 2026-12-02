@@ -76,6 +76,29 @@ test('MEL-03: EPUB suporta livro longo (>200 páginas e >5.000 linhas), imagens 
  assert.ok(parts['EPUB/chapter260.xhtml']);
  assert.throws(()=>makeEpub({format:'epub',sections:[{title:'X',lines:['ok'],images:[{id:'bad',mediaType:'image/jpeg',bytes:Buffer.from('not-a-jpeg-123456'),alt:'x'}]}]}));
 });
+test('MEL-11: sobrescrito na mesma linha, título espaçado e agrupamento em capítulos reais',()=>{
+ const {buildEpubBlocks,groupPagesIntoChapters}=require('../src/modules/pdf/conversion-model.ts');
+ const blocks=buildEpubBlocks([
+  {str:'C',transform:[18,0,0,18,70,750],height:18,width:10,fontName:'f1'},
+  {str:'A',transform:[18,0,0,18,84,750],height:18,width:10,fontName:'f1'},
+  {str:'P',transform:[18,0,0,18,98,750],height:18,width:10,fontName:'f1'},
+  {str:'Carta n',transform:[12,0,0,12,70,710],height:12,width:42,fontName:'f2'},
+  {str:'º',transform:[7,0,0,7,112,714],height:7,width:5,fontName:'f2'},
+  {str:' 1',transform:[12,0,0,12,118,710],height:12,width:12,fontName:'f2'}
+ ],{},{f1:'Regular',f2:'SegoePrint'});
+ assert.equal(blocks[0].runs.map(r=>r.text).join(''),'CAP');
+ assert.equal(blocks[1].runs.map(r=>r.text).join(''),'Carta nº 1');
+ assert.equal(blocks[1].runs[0].italic,true);
+ const grouped=groupPagesIntoChapters([
+  {page:1,blocks:[{kind:'h1',runs:[{text:'Capítulo 1'}]},{kind:'p',runs:[{text:'Início de um parágrafo que continua'}]},{kind:'p',runs:[{text:'1'}]}],images:[]},
+  {page:2,blocks:[{kind:'p',runs:[{text:'na página seguinte sem quebrar.'}]},{kind:'p',runs:[{text:'2'}]}],images:[]},
+  {page:3,blocks:[{kind:'h1',runs:[{text:'Capítulo 2'}]},{kind:'p',runs:[{text:'Segundo capítulo.'}]}],images:[]}
+ ],new Map([[1,'Capítulo 1'],[3,'Capítulo 2']]),'Livro');
+ assert.equal(grouped.length,2);
+ assert.equal(grouped[0].title,'Capítulo 1');
+ assert.equal(grouped[0].blocks[1].runs.map(r=>r.text).join(''),'Início de um parágrafo que continua na página seguinte sem quebrar.');
+ assert.equal(grouped[1].title,'Capítulo 2');
+});
 test('F6-05C: candidato PDF/A-2b, ICC real, XMP, xref e página por imagem',()=>{
  const r=makePdfa(pdfa,validateJob),b=r.bytes,s=b.toString('latin1');assert.equal(r.pages,2);assert.match(s,/^%PDF-1\.7/);assert.match(s,/<pdfaid:part>2<\/pdfaid:part>/);assert.match(s,/<pdfaid:conformance>B<\/pdfaid:conformance>/);assert.match(s,/\/OutputIntents/);assert.match(s,/\/ICCBased/);assert.match(s,/\/Count 2/);assert.equal((s.match(/\/Subtype \/Image /g)||[]).length,2);assert.doesNotMatch(s,/\/Encrypt|\/JavaScript|\/Annots/);
  const x=Number(/startxref\n(\d+)/.exec(s)[1]);assert.equal(s.slice(x,x+4),'xref');
