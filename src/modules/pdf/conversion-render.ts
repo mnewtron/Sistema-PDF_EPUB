@@ -3,7 +3,7 @@ import type {PDFDocumentProxy,PDFPageProxy} from 'pdfjs-dist';
 import type {EpubExportImage,EpubExportSection} from '../../shared/contracts';
 import type {EpubBook,EpubChapter,EpubToc} from '../epub/epub-engine';
 import {outline} from './pdf-engine';
-import {buildEpubBlocks,canConvert,groupPagesIntoChapters,imageDimensions,textFromItems,MAX_EPUB_PAGES,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat,type ExtractedPdfPage} from './conversion-model';
+import {blocksFromOcrText,buildEpubBlocks,canConvert,groupPagesIntoChapters,imageDimensions,isCorruptedText,textFromItems,MAX_EPUB_PAGES,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat,type ExtractedPdfPage} from './conversion-model';
 export async function prepareConversion(doc:PDFDocumentProxy,pages:number[],format:Extract<ConvertFormat,'txt'|'png'|'jpeg'>,dpi:number,signal:AbortSignal,progress:(done:number)=>void){
  if(!canConvert(await doc.getPermissions()))throw Error('PDF protegido: conversão indisponível.');
  signal.throwIfAborted();
@@ -181,7 +181,30 @@ export async function prepareEpubSections(doc:PDFDocumentProxy,pages:number[],si
      }
     }catch{}
    }
-   const blocks=buildEpubBlocks(content.items,content.styles as Record<string,{fontFamily?:string}>,resolvedFonts);
+   let blocks=buildEpubBlocks(content.items,content.styles as Record<string,{fontFamily?:string}>,resolvedFonts);
+   if(isCorruptedText(blocks)&&typeof window!=='undefined'&&typeof window.marcialReader?.ocrPage==='function'){
+    try{
+     const vp=page.getViewport({scale:220/72});
+     const cw=Math.min(2600,Math.max(1,Math.ceil(vp.width))),ch=Math.min(3600,Math.max(1,Math.ceil(vp.height)));
+     const scale=Math.min(cw/vp.width,ch/vp.height)*(220/72);
+     const renderVp=page.getViewport({scale});
+     const canvas=document.createElement('canvas');
+     canvas.width=Math.max(1,Math.ceil(renderVp.width));canvas.height=Math.max(1,Math.ceil(renderVp.height));
+     try{
+      const task=page.render({canvas,viewport:renderVp,intent:'display',annotationMode:AnnotationMode.DISABLE,background:'#ffffff'});
+      await task.promise;signal.throwIfAborted();
+      const blob=await new Promise<Blob|null>(res=>canvas.toBlob(b=>res(b),'image/png'));
+      if(blob&&blob.size<=8*1024*1024){
+       const res=await window.marcialReader.ocrPage(new Uint8Array(await blob.arrayBuffer()));
+       if(res.ok&&res.value.trim().length>10){
+        const hasItalic=blocks.some(b=>b.runs.some(r=>r.italic));
+        const recovered=blocksFromOcrText(res.value,hasItalic);
+        if(recovered.length)blocks=recovered;
+       }
+      }
+     }finally{canvas.width=0;canvas.height=0;}
+    }catch{}
+   }
    const images=opList?await extractPageImages(page,opList,n,imageBudget,signal):[];
    if(blocks.length||images.length)withContent++;
    const pageText=blocks.map(b=>b.runs.map(r=>r.text).join('')).join('\n');

@@ -113,6 +113,7 @@ export interface PreferencesBridge {
   ocrPreview(fixture:OcrFixture):Promise<Result<{label:string;preview:string}>>;
   ocrRun(job:{version:1;fixture:OcrFixture;language:OcrLanguage}):Promise<Result<OcrResult>>;
   ocrCancel():Promise<Result<null>>;
+  ocrPage(png:Uint8Array):Promise<Result<string>>;
 
   officeChoose():Promise<Result<OfficeSource|null>>;
   officeImport(sections:OfficeSection[]):Promise<Result<{canceled:boolean;name?:string}>>;

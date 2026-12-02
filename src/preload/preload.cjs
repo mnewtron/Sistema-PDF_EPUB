@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('marcialReader',Object.freeze({
   ocrPreview:fixture=>ipcRenderer.invoke('mr:ocr:preview',fixture),
   ocrRun:job=>ipcRenderer.invoke('mr:ocr:run',job),
   ocrCancel:()=>ipcRenderer.invoke('mr:ocr:cancel'),
+  ocrPage:png=>ipcRenderer.invoke('mr:ocr:page',png),
   compareExport:report=>ipcRenderer.invoke('mr:compare:export',report),
   convertPdf:(id,job)=>ipcRenderer.invoke('mr:pdf:convert',id,job),
   officeChoose:()=>ipcRenderer.invoke('mr:office:choose'),

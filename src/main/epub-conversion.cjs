@@ -13,7 +13,7 @@ const EPUB_CSS=[
  'body{font-family:"Segoe UI Light","Segoe UI",Georgia,serif;line-height:1.6;margin:1.2em;font-weight:300;}',
  'h1,h2{font-weight:400;line-height:1.28;margin:1em 0 .6em;page-break-after:avoid;}',
  'h1{font-size:1.35em;}h2{font-size:1.18em;font-style:italic;}',
- 'p{margin:0 0 .85em;text-indent:1.5em;}',
+ 'p{margin:0 0 .85em;text-indent:1.5em;text-align:justify;hyphens:auto;}',
  'h1+p,h2+p,figure+p{text-indent:0;}',
  'em,i{font-style:italic;}strong,b{font-weight:600;}',
  'figure.pdf-image{margin:.9em 0;text-align:center;page-break-inside:avoid;}',

@@ -275,3 +275,47 @@ export function groupPagesIntoChapters(
   ...(c.images.length?{images:c.images}:{})
  }));
 }
+
+const VALID_SINGLE_LETTER=/^[aeoàéóAEOÀÉÓ\d]$/;
+const HAS_VOWEL=/[aeiouáàâãéêíóôõúüAEIOUÁÀÂÃÉÊÍÓÔÕÚÜ\d]/;
+
+// Detects PDF pages whose embedded cursive/subset font has a broken ToUnicode CMap
+// (producing fragmented 1-2 char consonant stubs like "E ão, C lt q r ma c a a rv re").
+export function isCorruptedText(blocks:readonly EpubBlock[]):boolean{
+ const raw=blocks.map(b=>b.runs.map(r=>r.text).join('')).join(' ').trim();
+ if(!raw)return false;
+ const tokens=raw.split(/\s+/).map(t=>t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'')).filter(Boolean);
+ if(tokens.length<10)return false;
+ let suspicious=0,totalLen=0;
+ for(const t of tokens){
+  totalLen+=t.length;
+  if(t.length===1&&!VALID_SINGLE_LETTER.test(t))suspicious++;
+  else if(t.length===2&&!HAS_VOWEL.test(t))suspicious++;
+ }
+ const ratio=suspicious/tokens.length;
+ const avgLen=totalLen/tokens.length;
+ return ratio>=0.18||(avgLen<2.75&&tokens.length>=14);
+}
+
+export function blocksFromOcrText(text:string,italicBody=false):EpubBlock[]{
+ const cleaned=normalizeText(text).replace(/\r\n?/g,'\n').trim();
+ if(!cleaned)return [];
+ const rawParagraphs=cleaned.split(/\n{2,}/).map(p=>p.trim()).filter(Boolean);
+ const blocks:EpubBlock[]=[];
+ for(const para of rawParagraphs){
+  const lines=para.split('\n').map(l=>l.trim()).filter(Boolean);
+  if(!lines.length)continue;
+  let joined='';
+  for(const line of lines){
+   if(!joined){joined=line;continue;}
+   if(/-\s*$/.test(joined)&&/^[a-zà-öø-ÿ]/u.test(line))joined=joined.replace(/-\s*$/,'')+line;
+   else joined+=' '+line;
+  }
+  const isChapterHead=lines.length===1&&joined.length<=80&&(CHAPTER_HEAD_RE.test(joined)||/^[A-ZÁÀÂÃÉÊÍÓÔÕÚÇ\s\d]{3,40}$/.test(joined));
+  blocks.push({
+   kind:isChapterHead?'h2':'p',
+   runs:[{text:joined,...(italicBody&&!isChapterHead?{italic:true}:{})}]
+  });
+ }
+ return blocks;
+}

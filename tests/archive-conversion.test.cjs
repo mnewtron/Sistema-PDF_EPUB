@@ -98,6 +98,13 @@ test('MEL-11: sobrescrito na mesma linha, título espaçado e agrupamento em cap
  assert.equal(grouped[0].title,'Capítulo 1');
  assert.equal(grouped[0].blocks[1].runs.map(r=>r.text).join(''),'Início de um parágrafo que continua na página seguinte sem quebrar.');
  assert.equal(grouped[1].title,'Capítulo 2');
+ const {isCorruptedText,blocksFromOcrText}=require('../src/modules/pdf/conversion-model.ts');
+ assert.equal(isCorruptedText([{kind:'p',runs:[{text:'E ão, C lt q r ma c a a rv re, ? po to q e e o eu i ão c se ui os c st ui u a.'}]}]),true);
+ assert.equal(isCorruptedText([{kind:'p',runs:[{text:'Pelo menos é assim que o meu irmão disse que te chamam. Eu perguntei se algum dos amigos dele precisava de umas cartas extras.'}]}]),false);
+ const ocrBlocks=blocksFromOcrText('CAPÍTULO UM\n\nPrezado Caos,\nPelo menos é assim que me disseram.\n\nEntão, oi, eu me chamo Ella.',true);
+ assert.equal(ocrBlocks[0].kind,'h2');
+ assert.equal(ocrBlocks[1].runs[0].italic,true);
+ assert.match(ocrBlocks[2].runs[0].text,/me chamo Ella/);
 });
 test('F6-05C: candidato PDF/A-2b, ICC real, XMP, xref e página por imagem',()=>{
  const r=makePdfa(pdfa,validateJob),b=r.bytes,s=b.toString('latin1');assert.equal(r.pages,2);assert.match(s,/^%PDF-1\.7/);assert.match(s,/<pdfaid:part>2<\/pdfaid:part>/);assert.match(s,/<pdfaid:conformance>B<\/pdfaid:conformance>/);assert.match(s,/\/OutputIntents/);assert.match(s,/\/ICCBased/);assert.match(s,/\/Count 2/);assert.equal((s.match(/\/Subtype \/Image /g)||[]).length,2);assert.doesNotMatch(s,/\/Encrypt|\/JavaScript|\/Annots/);

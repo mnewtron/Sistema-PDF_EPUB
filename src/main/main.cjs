@@ -143,6 +143,18 @@ async function start(){
   ipcMain.handle('mr:ocr:preview',ocrLab.preview);
   ipcMain.handle('mr:ocr:run',ocrLab.run);
   ipcMain.handle('mr:ocr:cancel',ocrLab.cancel);
+  ipcMain.handle('mr:ocr:page',async(e,...a)=>{
+    if(!authorized(e,win)||a.length!==1||!(a[0] instanceof Uint8Array)||a[0].byteLength<16||a[0].byteLength>8*1024*1024)return {ok:false,error:'Imagem OCR inválida.'};
+    const buf=Buffer.from(a[0].buffer,a[0].byteOffset,a[0].byteLength);
+    if(buf[0]!==0x89||buf[1]!==0x50||buf[2]!==0x4e||buf[3]!==0x47)return {ok:false,error:'Formato PNG esperado para OCR.'};
+    try{
+      const {windowsEngine,execute}=require('./ocr-lab.cjs');
+      const runtime=windowsEngine();
+      const lang=fs.existsSync(join(runtime.data,'por.traineddata'))?'por':'eng';
+      const text=await execute(runtime,['stdin','stdout','--tessdata-dir',runtime.data,'-l',lang,'--oem','1','--psm','3','--dpi','220'],buf,undefined,25000,131072);
+      return {ok:true,value:text};
+    }catch(err){return {ok:false,error:err instanceof Error?err.message:'OCR indisponível.'};}
+  });
   epubEditor=createEpubEditor({dialog,getWindow:()=>win});
   ipcMain.handle('mr:epub-editor:prepare',epubEditor.prepare);
   ipcMain.handle('mr:epub-editor:cancel',epubEditor.cancel);
