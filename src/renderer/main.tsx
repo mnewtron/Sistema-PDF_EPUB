@@ -169,6 +169,49 @@ function App(){
   const [pdfEpubView,setPdfEpubView]=useState<{key:string;title:string;book:EpubBook;state:EpubReadingState}|null>(null);
   const [pdfEpubLoading,setPdfEpubLoading]=useState(false);
   const pdfEpubAbort=useRef<AbortController|null>(null);
+  const [bgTask,setBgTask]=useState<{kind:'convert-epub'|'read-as-epub';pdfId:string;title:string;done:number;total:number;phase:'running'|'ready'|'saving'|'error';message:string;sections?:import('../shared/contracts').EpubExportSection[]}|null>(null);
+  const bgAbort=useRef<AbortController|null>(null);
+  function cancelBgTask(){
+    bgAbort.current?.abort();bgAbort.current=null;
+    pdfEpubAbort.current?.abort();pdfEpubAbort.current=null;
+    setPdfEpubLoading(false);
+    setBgTask(null);
+  }
+  async function startBackgroundEpubConvert(pdfId:string,title:string,doc:PDFDocumentProxy,pages:number[]){
+    bgAbort.current?.abort();
+    const ctrl=new AbortController();bgAbort.current=ctrl;
+    setBgTask({kind:'convert-epub',pdfId,title,done:0,total:pages.length,phase:'running',message:'Convertendo «'+title+'» para EPUB em segundo plano…'});
+    try{
+      const {prepareEpubSections}=await import('../modules/pdf/conversion-render');
+      const sections=await prepareEpubSections(doc,pages,ctrl.signal,done=>{
+        if(!ctrl.signal.aborted)setBgTask(prev=>prev&&prev.kind==='convert-epub'?{...prev,done}:prev);
+      },title);
+      if(ctrl.signal.aborted)return;
+      setBgTask({kind:'convert-epub',pdfId,title,done:pages.length,total:pages.length,phase:'ready',message:'EPUB de «'+title+'» pronto ('+sections.length+' capítulo(s)). Clique em Salvar EPUB.',sections});
+    }catch(e){
+      if(ctrl.signal.aborted)return;
+      setBgTask({kind:'convert-epub',pdfId,title,done:0,total:pages.length,phase:'error',message:e instanceof Error?e.message:'Falha na conversão EPUB.'});
+    }finally{
+      if(bgAbort.current===ctrl)bgAbort.current=null;
+    }
+  }
+  async function saveBackgroundEpub(){
+    if(!bgTask||bgTask.kind!=='convert-epub'||bgTask.phase!=='ready'||!bgTask.sections)return;
+    const {pdfId,title,sections}=bgTask;
+    setBgTask(prev=>prev?{...prev,phase:'saving',message:'Escolha onde salvar o arquivo EPUB…'}:null);
+    try{
+      const r=await window.marcialReader.officeExport(pdfId,{format:'epub',title,sections});
+      if(!r.ok)throw Error(r.error);
+      if(r.value.canceled){
+        setBgTask(prev=>prev?{...prev,phase:'ready',message:'Salvamento cancelado. O EPUB continua pronto para salvar.'}:null);
+        return;
+      }
+      setNotice('EPUB salvo: '+r.value.name+' · original preservado.');
+      setBgTask(null);
+    }catch(e){
+      setBgTask(prev=>prev?{...prev,phase:'error',message:e instanceof Error?e.message:'Falha ao salvar EPUB.'}:null);
+    }
+  }
   const EPUB_STYLE_KEY='mr.epub.style.v1';
   function readSavedEpubStyle():Partial<EpubReadingState>{
     try{const raw=localStorage.getItem(EPUB_STYLE_KEY);return raw?JSON.parse(raw) as Partial<EpubReadingState>:{};}catch{return {};}
@@ -186,19 +229,25 @@ function App(){
     if(pdfAccess(doc).passwordRequired||!pdfAccess(doc).verified){setNotice('PDF protegido: visualização como EPUB bloqueada.');return;}
     pdfEpubAbort.current?.abort();
     const ctrl=new AbortController();pdfEpubAbort.current=ctrl;setPdfEpubLoading(true);
-    setNotice('Preparando visualização como EPUB (0/'+doc.numPages+')…');
+    setBgTask({kind:'read-as-epub',pdfId:p.key,title:area.title,done:0,total:doc.numPages,phase:'running',message:'Preparando «'+area.title+'» no modo EPUB…'});
     try{
       if(!epubModule.current)epubModule.current=await import('../modules/epub/epub-module');
       const {pdfToVirtualEpubBook}=await import('../modules/pdf/conversion-render');
-      const book=await pdfToVirtualEpubBook(doc,area.title,ctrl.signal,(done,total)=>setNotice('Preparando visualização como EPUB ('+done+'/'+total+')…'));
+      const book=await pdfToVirtualEpubBook(doc,area.title,ctrl.signal,(done,total)=>{
+        if(!ctrl.signal.aborted)setBgTask(prev=>prev&&prev.kind==='read-as-epub'?{...prev,done,total}:prev);
+      });
       if(ctrl.signal.aborted){book.dispose();return;}
       const baseStyle=readSavedEpubStyle();
       const approxChapter=book.chapters.length<=1?0:Math.min(book.chapters.length-1,Math.floor(((p.page-1)/Math.max(1,doc.numPages))*book.chapters.length));
       const state=readingState({...baseStyle,chapter:approxChapter,fraction:0},book.chapters.length);
       setPdfEpubView(prev=>{prev?.book.dispose();return {key:p.key,title:area.title,book,state};});
+      setBgTask(prev=>prev&&prev.kind==='read-as-epub'?null:prev);
       setNotice('');
     }catch(e){
-      if(!ctrl.signal.aborted)setNotice(e instanceof Error?e.message:'Não foi possível abrir este PDF como EPUB.');
+      if(!ctrl.signal.aborted){
+        const msg=e instanceof Error?e.message:'Não foi possível abrir este PDF como EPUB.';
+        setBgTask({kind:'read-as-epub',pdfId:p.key,title:area.title,done:0,total:doc.numPages,phase:'error',message:msg});
+      }
     }finally{
       if(pdfEpubAbort.current===ctrl)pdfEpubAbort.current=null;
       setPdfEpubLoading(false);
@@ -581,7 +630,7 @@ function App(){
     {aboutOpen&&<AboutDialog close={closeAbout}/>}
     {processingTarget&&ProcessingDialog&&<ProcessingDialog key={processingTarget.id} {...processingTarget} close={closeProcessing} notice={setNotice}/>}
     {organizerTarget&&OrganizerDialog&&<OrganizerDialog key={organizerTarget.id} id={organizerTarget.id} title={organizerTarget.title} doc={organizerTarget.doc} others={organizerTarget.others} close={closeOrganizer} notice={setNotice}/>}
-    {convertTarget&&ConvertDialog&&<ConvertDialog key={convertTarget.id} id={convertTarget.id} title={convertTarget.title} current={convertTarget.page} doc={convertTarget.doc} close={closeConvert} notice={setNotice}/>}
+    {convertTarget&&ConvertDialog&&<ConvertDialog key={convertTarget.id} id={convertTarget.id} title={convertTarget.title} current={convertTarget.page} doc={convertTarget.doc} close={closeConvert} notice={setNotice} onStartBackgroundEpub={pages=>void startBackgroundEpubConvert(convertTarget.id,convertTarget.title,convertTarget.doc,pages)}/>}
     {printTarget&&PrintDialog&&<PrintDialog key={printTarget.id} id={printTarget.id} title={printTarget.title} current={printTarget.page} doc={printTarget.doc} close={closePrint} notice={setNotice}/>}
     {dragging&&<div className="drop-overlay" data-testid="drop-overlay"><div><Icon name="folder"/><strong>Solte PDFs e EPUBs aqui</strong><span>Até cinco abas · arquivos originais preservados</span></div></div>}
     <dialog ref={confirmCloseRef} className="confirm-close-dialog" data-testid="confirm-close-pdf" aria-labelledby="confirm-close-title" onCancel={e=>{e.preventDefault();setConfirmClose(null);}}>
@@ -595,6 +644,18 @@ function App(){
         </div>
       </>}
     </dialog>
+    {bgTask&&<div className="bg-progress-bar" data-testid="bg-progress-bar" role="status" aria-live="polite">
+      <div className="bg-progress-info">
+        <span>{bgTask.message}</span>
+        {bgTask.phase==='running'&&bgTask.total>0&&<strong>{Math.min(100,Math.round(bgTask.done/bgTask.total*100))}% ({bgTask.done}/{bgTask.total})</strong>}
+      </div>
+      {(bgTask.phase==='running'||bgTask.phase==='saving')&&<div className="bg-progress-track"><div className="bg-progress-fill" style={{width:(bgTask.phase==='saving'?100:bgTask.total>0?Math.min(100,Math.round(bgTask.done/bgTask.total*100)):0)+'%'}}/></div>}
+      <div className="bg-progress-actions">
+        {bgTask.phase==='running'&&<button type="button" className="button" onClick={cancelBgTask}>Cancelar</button>}
+        {bgTask.phase==='ready'&&<><button type="button" className="primary" onClick={()=>void saveBackgroundEpub()}>Salvar EPUB</button><button type="button" className="button" onClick={()=>setBgTask(null)}>Descartar</button></>}
+        {bgTask.phase==='error'&&<button type="button" className="button" onClick={()=>setBgTask(null)}>Fechar</button>}
+      </div>
+    </div>}
     {!fullscreen&&<footer className="statusbar"><span><Icon name="offline"/> {storageError?'Preferências não salvas':dbReady?'SQLite local · Offline':'Offline por padrão'}</span><span>{workspace.areas.length}/{MAX_AREAS} abas</span><span className="status-shortcuts">F1 Ajuda · F6 Regiões · F7/F8 Painéis · F11 Tela cheia · Ctrl+W Fechar aba</span><span>MarcialReader v0.9.0</span></footer>}
   </div>;
 }

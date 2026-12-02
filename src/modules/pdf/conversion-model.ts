@@ -281,24 +281,13 @@ const HAS_VOWEL=/[aeiouáàâãéêíóôõúüAEIOUÁÀÂÃÉÊÍÓÔÕÚÜ\d]/
 const UNMAPPED_GLYPH_RE=/[\u0000\uFFFD\uE000-\uF8FF]/;
 
 // Checks raw PDF.js text items BEFORE stripping control chars.
-// Catches PDFs whose embedded cursive/subset font has unmapped glyphs (NULL, FFFD, PUA,
-// or zero-text glyphs with positive visual width).
+// Catches PDFs whose embedded cursive/subset font has unmapped glyphs (NULL, FFFD, PUA).
 export function hasUnmappedGlyphs(items:readonly unknown[]):boolean{
- let emptyWidthCount=0,unmappedCount=0;
  for(const raw of items){
   if(!raw||typeof raw!=='object')continue;
   const item=raw as RawPdfItem;
-  if(typeof item.str!=='string')continue;
-  if(UNMAPPED_GLYPH_RE.test(item.str)){
-   unmappedCount++;
-   if(unmappedCount>=1)return true;
-  }
-  const w=typeof item.width==='number'?item.width:0;
-  const h=typeof item.height==='number'?item.height:0;
-  if(item.str===''&&w>2&&h>4){
-   emptyWidthCount++;
-   if(emptyWidthCount>=2)return true;
-  }
+  if(typeof item.str!=='string'||!item.str)continue;
+  if(UNMAPPED_GLYPH_RE.test(item.str))return true;
  }
  return false;
 }

@@ -100,7 +100,7 @@ test('MEL-11: sobrescrito na mesma linha, título espaçado e agrupamento em cap
  assert.equal(grouped[1].title,'Capítulo 2');
  const {hasUnmappedGlyphs,isCorruptedText,blocksFromOcrText}=require('../src/modules/pdf/conversion-model.ts');
  assert.equal(hasUnmappedGlyphs([{str:'Prezad\u0000 Cao\u0000,',width:80,height:12}]),true);
- assert.equal(hasUnmappedGlyphs([{str:'',width:6,height:12},{str:'',width:6,height:12}]),true);
+ assert.equal(hasUnmappedGlyphs([{str:'Texto com \uFFFD quebrado',width:80,height:12}]),true);
  assert.equal(hasUnmappedGlyphs([{str:'Texto normal em português.',width:120,height:12}]),false);
  assert.equal(isCorruptedText([{kind:'p',runs:[{text:'E ão, C lt q r ma c a a rv re, ? po to q e e o eu i ão c se ui os c st ui u a.'}]}]),true);
  assert.equal(isCorruptedText([{kind:'p',runs:[{text:'Pelo menos é assim que o meu irmão disse que te chamam. Eu perguntei se algum dos amigos dele precisava de umas cartas extras.'}]}]),false);

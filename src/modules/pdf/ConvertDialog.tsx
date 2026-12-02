@@ -2,10 +2,10 @@ import React,{useEffect,useRef,useState} from 'react';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
 import {canConvert,conversionPages,maxPages,isImageFormat,type ConvertFormat,type ConvertScope} from './conversion-model';
 import {prepareConversion,prepareEpubSections,prepareOfficeSections} from './conversion-render';
-export function ConvertDialog({doc,id,title,current,close,notice}:{doc:PDFDocumentProxy;id:string;title:string;current:number;close:()=>void;notice:(s:string)=>void}){
+export function ConvertDialog({doc,id,title,current,close,notice,onStartBackgroundEpub}:{doc:PDFDocumentProxy;id:string;title:string;current:number;close:()=>void;notice:(s:string)=>void;onStartBackgroundEpub?:(pages:number[])=>void}){
  const ref=useRef<HTMLDialogElement>(null),operation=useRef<AbortController|null>(null),busyRef=useRef(false);
  const [format,setFormat]=useState<ConvertFormat>('txt'),[scope,setScope]=useState<ConvertScope>(doc.numPages<=200?'all':'current'),[range,setRange]=useState(String(current)),[dpi,setDpi]=useState(150);
- const [allowed,setAllowed]=useState<boolean|null>(null),[phase,setPhase]=useState<'idle'|'preparing'|'saving'>('idle'),[message,setMessage]=useState('');
+ const [allowed,setAllowed]=useState<boolean|null>(null),[phase,setPhase]=useState<'idle'|'preparing'|'saving'>('idle'),[message,setMessage]=useState(''),[doneCount,setDoneCount]=useState(0);
  let pages:number[]=[],error='';try{pages=conversionPages(scope,doc.numPages,current,range,format);}catch(e){error=(e as Error).message;}
  const busy=phase!=='idle';
  function dismiss(){if(phase==='saving')return;if(phase==='preparing'){operation.current?.abort();return;}close();}
@@ -19,24 +19,29 @@ export function ConvertDialog({doc,id,title,current,close,notice}:{doc:PDFDocume
  },[doc]);
  async function submit(){
   if(busyRef.current||!allowed||!pages.length||error)return;
+  if(format==='epub'&&onStartBackgroundEpub){
+   onStartBackgroundEpub(pages);
+   close();
+   return;
+  }
   busyRef.current=true;const ctrl=new AbortController();operation.current=ctrl;
-  setPhase('preparing');setMessage('Preparando exportação…');
+  setDoneCount(0);setPhase('preparing');setMessage('Preparando exportação…');
   try{
    if(format==='epub'){
-    const sections=await prepareEpubSections(doc,pages,ctrl.signal,n=>setMessage('Páginas preparadas (capítulos, texto e imagens): '+n+'/'+pages.length),title);
+    const sections=await prepareEpubSections(doc,pages,ctrl.signal,n=>{setDoneCount(n);setMessage('Páginas preparadas (capítulos, texto e imagens): '+n+'/'+pages.length);},title);
     ctrl.signal.throwIfAborted();setPhase('saving');setMessage('Escolha o destino fora do projeto…');
     const r=await window.marcialReader.officeExport(id,{format:'epub',title,sections});if(!r.ok)throw Error(r.error);
     if(r.value.canceled){setMessage('Salvamento cancelado.');return;}
     setMessage('Salvo: '+r.value.name+' · livro EPUB com formatação e imagens; original preservado.');notice('Conversão concluída: '+r.value.name);return;
    }
    if(format==='docx'||format==='xlsx'||format==='pptx'){
-    const sections=await prepareOfficeSections(doc,pages,ctrl.signal,n=>setMessage('Páginas preparadas: '+n+'/'+pages.length));
+    const sections=await prepareOfficeSections(doc,pages,ctrl.signal,n=>{setDoneCount(n);setMessage('Páginas preparadas: '+n+'/'+pages.length);});
     ctrl.signal.throwIfAborted();setPhase('saving');setMessage('Escolha o destino fora do projeto…');
     const r=await window.marcialReader.officeExport(id,{format,sections});if(!r.ok)throw Error(r.error);
     if(r.value.canceled){setMessage('Salvamento cancelado.');return;}
     setMessage('Salvo: '+r.value.name+' · reconstrução textual; original preservado.');notice('Conversão concluída: '+r.value.name);return;
    }
-   const result=await prepareConversion(doc,pages,format==='pdfa'?'jpeg':format,dpi,ctrl.signal,n=>setMessage('Páginas preparadas: '+n+'/'+pages.length));
+   const result=await prepareConversion(doc,pages,format==='pdfa'?'jpeg':format,dpi,ctrl.signal,n=>{setDoneCount(n);setMessage('Páginas preparadas: '+n+'/'+pages.length);});
    ctrl.signal.throwIfAborted();setPhase('saving');setMessage('Escolha o destino fora do projeto…');
    const job=format==='pdfa'?{format:'pdfa' as const,dpi,images:result.images!}:result.format==='txt'?{format:'txt' as const,text:result.text!,pages:result.pages!}:{format:result.format as 'png'|'jpeg',images:result.images!};
    const r=await window.marcialReader.convertPdf(id,job);if(!r.ok)throw Error(r.error);
@@ -64,6 +69,6 @@ export function ConvertDialog({doc,id,title,current,close,notice}:{doc:PDFDocume
    {allowed===null&&<p role="status">Verificando permissões…</p>}
    <small>TXT/Office/EPUB/PDF-A: arquivo único. PNG/JPEG: uma página gera um arquivo; várias páginas geram uma nova pasta numerada no destino escolhido.</small>
   </div>
-  <div className="print-foot"><div role="status" data-testid="convert-status">{message||'Os arquivos originais não serão modificados.'}</div><div><button className="button" data-testid="convert-cancel" disabled={phase==='saving'} onClick={dismiss}>{phase==='preparing'?'Cancelar preparação':'Fechar'}</button><button className="primary" data-testid="convert-submit" disabled={busy||allowed!==true||!!error||!pages.length} onClick={()=>void submit()}>{busy?'Aguarde…':'Exportar ('+pages.length+')'}</button></div></div>
+  <div className="print-foot"><div className="convert-foot-status"><div role="status" data-testid="convert-status">{message||'Os arquivos originais não serão modificados.'}</div>{phase==='preparing'&&pages.length>0&&<div className="bg-progress-track"><div className="bg-progress-fill" style={{width:Math.min(100,Math.round(doneCount/pages.length*100))+'%'}}/></div>}</div><div><button className="button" data-testid="convert-cancel" disabled={phase==='saving'} onClick={dismiss}>{phase==='preparing'?'Cancelar preparação':'Fechar'}</button><button className="primary" data-testid="convert-submit" disabled={busy||allowed!==true||!!error||!pages.length} onClick={()=>void submit()}>{busy?'Aguarde…':format==='epub'&&onStartBackgroundEpub?'Converter em segundo plano ('+pages.length+')':'Exportar ('+pages.length+')'}</button></div></div>
  </dialog>;
 }
