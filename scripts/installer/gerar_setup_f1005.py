@@ -15,6 +15,13 @@ def seal(target,project,windows):
         (target/name).unlink()
     write_json(app/'installation.json',{'product':CANDIDATE,'format':1,'revision':REV})
     copy_file(project/'resources/branding/marcialreader.ico',app/'resources/branding/marcialreader.ico')
+    if windows:
+        fw=Path(r'C:\Windows\Microsoft.NET\Framework64\v4.0.30319')
+        csc=fw/'csc.exe'
+        src=project/'scripts/shell-thumbnails/MarcialReaderThumbnails.cs'
+        if csc.is_file() and src.is_file():
+            r=subprocess.run([str(csc),'/nologo','/target:library','/platform:x64','/optimize+','/out:'+str(target/'MarcialReaderThumbnails.dll'),'/reference:'+str(fw/'System.Drawing.dll'),'/reference:'+str(fw/'System.IO.Compression.dll'),'/reference:'+str(fw/'System.Xml.dll'),str(src)],check=False)
+            require(r.returncode==0,'Compilacao do provider de miniaturas falhou.')
     lock=json.loads((project/'package-lock.json').read_text(encoding='utf-8'))
     packages=[]
     for name,value in sorted(lock['packages'].items()):

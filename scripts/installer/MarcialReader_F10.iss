@@ -51,6 +51,31 @@ Root: HKA; Subkey: "Software\Classes\{code:ProgId}"; ValueType: string; ValueDat
 Root: HKA; Subkey: "Software\Classes\{code:ProgId}\DefaultIcon"; ValueType: string; ValueData: """{app}\MarcialReader.exe"",0"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\{code:ProgId}\shell\open\command"; ValueType: string; ValueData: """{app}\MarcialReader.exe"" --mr-open-pdf ""%1"""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueName: "{code:ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pdf"; ValueName: "TypeOverlay"; ValueType: string; ValueData: """{app}\MarcialReader.exe"",0"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pdf"; ValueName: "Treatment"; ValueType: dword; ValueData: "2"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.epub"; ValueName: "TypeOverlay"; ValueType: string; ValueData: """{app}\MarcialReader.exe"",0"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.epub"; ValueName: "Treatment"; ValueType: dword; ValueData: "2"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\MarcialReader.ShellThumbnails.DocumentThumbnailProvider"; ValueType: string; ValueData: "MarcialReader.ShellThumbnails.DocumentThumbnailProvider"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\MarcialReader.ShellThumbnails.DocumentThumbnailProvider\CLSID"; ValueType: string; ValueData: "{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}"; ValueType: string; ValueData: "MarcialReader.ShellThumbnails.DocumentThumbnailProvider"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}"; ValueName: "DisableProcessIsolation"; ValueType: dword; ValueData: "0"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\ProgId"; ValueType: string; ValueData: "MarcialReader.ShellThumbnails.DocumentThumbnailProvider"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\Implemented Categories\{{62C8FE65-4EBB-45E7-B440-6E39B2CDBF29}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32"; ValueType: string; ValueData: "mscoree.dll"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32"; ValueName: "ThreadingModel"; ValueType: string; ValueData: "Both"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32"; ValueName: "Class"; ValueType: string; ValueData: "MarcialReader.ShellThumbnails.DocumentThumbnailProvider"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32"; ValueName: "Assembly"; ValueType: string; ValueData: "MarcialReaderThumbnails, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32"; ValueName: "RuntimeVersion"; ValueType: string; ValueData: "v4.0.30319"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32"; ValueName: "CodeBase"; ValueType: string; ValueData: "{code:ThumbCodeBase}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32\1.0.0.0"; ValueName: "Class"; ValueType: string; ValueData: "MarcialReader.ShellThumbnails.DocumentThumbnailProvider"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32\1.0.0.0"; ValueName: "Assembly"; ValueType: string; ValueData: "MarcialReaderThumbnails, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32\1.0.0.0"; ValueName: "RuntimeVersion"; ValueType: string; ValueData: "v4.0.30319"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\CLSID\{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}\InprocServer32\1.0.0.0"; ValueName: "CodeBase"; ValueType: string; ValueData: "{code:ThumbCodeBase}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.pdf\ShellEx\{{E357FCCD-A995-4576-B01F-234630154E96}"; ValueType: string; ValueData: "{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.epub\ShellEx\{{E357FCCD-A995-4576-B01F-234630154E96}"; ValueType: string; ValueData: "{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\{code:ProgId}\ShellEx\{{E357FCCD-A995-4576-B01F-234630154E96}"; ValueType: string; ValueData: "{{C7B83E91-4F2A-4D8E-9A15-6E3B2C1D8F40}"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\{code:ProgId}"; ValueName: "TypeOverlay"; ValueType: string; ValueData: """{app}\MarcialReader.exe"",0"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\{code:ProgId}"; ValueName: "Treatment"; ValueType: dword; ValueData: "2"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\MarcialReader\F10\Capabilities"; ValueName: "ApplicationName"; ValueType: string; ValueData: "{code:RegistrationName}"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\MarcialReader\F10\Capabilities"; ValueName: "ApplicationDescription"; ValueType: string; ValueData: "Leitor local PDF e EPUB - candidato privado"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\MarcialReader\F10\Capabilities"; ValueName: "ApplicationIcon"; ValueType: string; ValueData: """{app}\MarcialReader.exe"",0"; Flags: uninsdeletevalue
@@ -66,6 +91,14 @@ function RegistrationName(Param: String): String;
 begin
   if IsAdminInstallMode then Result := 'MarcialReader Candidato (todos)'
   else Result := 'MarcialReader Candidato (usuario)';
+end;
+function ThumbCodeBase(Param: String): String;
+var
+  P: String;
+begin
+  P := ExpandConstant('{app}\MarcialReaderThumbnails.dll');
+  StringChangeEx(P, '\', '/', True);
+  Result := 'file:///' + P;
 end;
 function GetFileAttributesW(lpFileName: String): LongWord;
   external 'GetFileAttributesW@kernel32.dll stdcall';

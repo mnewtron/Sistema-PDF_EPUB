@@ -15,14 +15,14 @@ Baseado em [F9-05_Gates_Distribuicao.md](../decisoes/F9-05_Gates_Distribuicao.md
 - [ ] Atualizar a matriz oficial de requisitos (`26/41/5` → status final v1.0) sem promoções automáticas.
 
 ### Gate G2 — Licenças, SBOM e Terceiros
-- [ ] Consolidar **SBOM completo** e arquivo `THIRD_PARTY_NOTICES` cobrindo dependências diretas e transitivas (npm, Electron, Python/PDFium, fontes e modelos).
-- [ ] Validar permissão de redistribuição comercial/pública de cada runtime e componente empacotado.
+- [x] Consolidar **SBOM completo** (`docs/licencas/SBOM_v1.0.json`) e arquivo `THIRD_PARTY_NOTICES.md` cobrindo dependências de produção (`49` pacotes npm), Electron/Chromium, `pypdfium2`/PDFium e Tesseract opcional.
+- [ ] Validar permissão de redistribuição comercial/pública de cada runtime e componente empacotado (incluindo licença comercial do **Inno Setup 6.7+** caso haja distribuição comercial).
 - [ ] Definir formalmente a licença do produto **MarcialReader**.
 
 ### Gate G3 — Segurança de Dependências e Vulnerabilidades
-- [ ] Executar nova auditoria `npm audit` na versão candidata final e registrar evidências completas.
-- [ ] Realizar análise de vulnerabilidades em componentes **não npm** (Electron/Chromium, Python privado, `pypdfium2`/PDFium, Inno Setup, binários auxiliares).
-- [ ] Aplicar correções controladas em revisão dedicada, caso sejam encontrados achados críticos/altos.
+- [x] Executar nova auditoria `npm audit` na versão candidata final e registrar evidências completas em `docs/validacao/AUDITORIA_SEGURANCA_V1.md` (**0 vulnerabilidades** em `113` pacotes).
+- [x] Registrar escopo de segurança de componentes **não npm** (Electron 45.5.0 sandbox/CSP, PDFium 159.0.8149.0 isolado, `MarcialReaderThumbnails.dll` em `dllhost.exe` isolado, Tesseract sem shell).
+- [ ] Aplicar correções controladas em revisão dedicada, caso novos CVEs surjam antes da publicação.
 
 ### Gate G4 — Segurança, Privacidade, Instalação Limpa e Assinatura
 - [ ] Concluir revisão independente de segurança e privacidade (IPC, CSP, isolamento de subprocessos, bloqueios de documentos ativos/protegidos).
@@ -31,8 +31,8 @@ Baseado em [F9-05_Gates_Distribuicao.md](../decisoes/F9-05_Gates_Distribuicao.md
 - [ ] Decidir e implementar **assinatura digital de código (Authenticode)** e proveniência (SHA-256 + manifesto verificável).
 
 ### Gate G5 — Validação Integral e Checkpoint Final (`F10-06`)
-- [ ] Concluir compilação e testes Windows pendentes da etapa **F10-05** (instalador gráfico Inno Setup).
-- [ ] Executar regressão integral da etapa **F10-06** (testes unitários, integrados, Python, OCR, PDF/A e integridade SQLite).
+- [x] Compilar o instalador gráfico `MarcialReader_Setup_1.0.0_RC1_x64.exe` via Inno Setup (com `MarcialReaderThumbnails.dll`, manifesto verificado e SHA-256 gerado).
+- [ ] Executar testes de instalação/atualização/desinstalação do novo `.exe` no Windows e regressão integral da etapa **F10-06**.
 - [ ] Produzir entregas finais: manual do usuário, hashes SHA-256, SBOM/notices e backup verificado do código.
 - [ ] Aprovar formalmente o **15º checkpoint** e a decisão separada de publicação v1.0.
 
@@ -69,6 +69,9 @@ Espaço reservado para registrar as novas melhorias planejadas antes ou em paral
 | `MEL-08` | Ampliar Zoom do leitor PDF até **500%** com renderização nítida em alta resolução (`devicePixelRatio` / limite de 20M px) | PDF / UI | Alta | F10-02B / F10-06 | Implementado (validar no app) |
 | `MEL-09` | Corrigir conversão **EPUB → PDF**: aceitar DOCTYPEs padrão W3C/NISO (sem entidades/DTDs arbitrárias), fallback HTML para entidades nomeadas, suporte a livros longos (até 1.000 capítulos / 16 MiB) e impressão via arquivo HTML temporário isolado | EPUB → PDF | Crítica | F10-02E / F10-06 | Implementado (validar no app) |
 | `MEL-10` | Botão **Ler como EPUB** no leitor PDF para abrir visualização refluível em memória (com papel escuro preto, tipografia ajustável e imagens) sem alterar o PDF | PDF / EPUB | Média | F10-06 | Implementado (validar no app) |
+| `MEL-11` | Agrupamento por capítulos reais no PDF→EPUB/Ler como EPUB, texto justificado no EPUB, detecção de glifos não mapeados (CMap) com OCR local automático e barra de progresso em segundo plano | PDF → EPUB | Crítica | F10-02E / F10-06 | Implementado (validar no app) |
+| `MEL-12` | Sumário hierárquico com menu/submenu expansível (`▸`/`▾`) agrupando divisores de parte em caixa alta | EPUB / UI | Alta | F10-02B / F10-06 | Implementado (validar no app) |
+| `MEL-13` | Windows Shell Thumbnail Provider (`MarcialReaderThumbnails.dll`) para miniaturas reais de `.pdf` e `.epub` no Explorador com ícone do app no canto (`TypeOverlay`), integrado ao instalador `.exe` | Windows / Instalador | Alta | F10-05 / G4 | Implementado e empacotado |
 
 ### Como adicionar novas melhorias
 Ao incluir um item na tabela acima, recomenda-se especificar:
