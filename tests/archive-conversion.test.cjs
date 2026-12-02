@@ -98,7 +98,10 @@ test('MEL-11: sobrescrito na mesma linha, título espaçado e agrupamento em cap
  assert.equal(grouped[0].title,'Capítulo 1');
  assert.equal(grouped[0].blocks[1].runs.map(r=>r.text).join(''),'Início de um parágrafo que continua na página seguinte sem quebrar.');
  assert.equal(grouped[1].title,'Capítulo 2');
- const {isCorruptedText,blocksFromOcrText}=require('../src/modules/pdf/conversion-model.ts');
+ const {hasUnmappedGlyphs,isCorruptedText,blocksFromOcrText}=require('../src/modules/pdf/conversion-model.ts');
+ assert.equal(hasUnmappedGlyphs([{str:'Prezad\u0000 Cao\u0000,',width:80,height:12}]),true);
+ assert.equal(hasUnmappedGlyphs([{str:'',width:6,height:12},{str:'',width:6,height:12}]),true);
+ assert.equal(hasUnmappedGlyphs([{str:'Texto normal em português.',width:120,height:12}]),false);
  assert.equal(isCorruptedText([{kind:'p',runs:[{text:'E ão, C lt q r ma c a a rv re, ? po to q e e o eu i ão c se ui os c st ui u a.'}]}]),true);
  assert.equal(isCorruptedText([{kind:'p',runs:[{text:'Pelo menos é assim que o meu irmão disse que te chamam. Eu perguntei se algum dos amigos dele precisava de umas cartas extras.'}]}]),false);
  const ocrBlocks=blocksFromOcrText('CAPÍTULO UM\n\nPrezado Caos,\nPelo menos é assim que me disseram.\n\nEntão, oi, eu me chamo Ella.',true);

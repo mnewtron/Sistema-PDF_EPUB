@@ -28,3 +28,20 @@ test('MEL-02: Papel Escuro (Preto) aceito no modelo e persistido no SQLite',()=>
  const db=openStore(':memory:');
  try{const hash='f'.repeat(64),state={...model.EPUB_DEFAULT,paper:'black'};db.setEpubState(hash,state);assert.equal(db.getEpubState(hash).paper,'black');}finally{db.close();}
 });
+test('MEL-12: Sumário agrupa divisores em caixa alta (menu e submenu)',()=>{
+ const tree=model.buildTocTree([
+  {label:'Capítulo quatro',chapter:3,depth:0},
+  {label:'QUATRO MESES DEPOIS',chapter:4,depth:0},
+  {label:'Capítulo cinco',chapter:5,depth:0},
+  {label:'Capítulo seis',chapter:6,depth:0},
+  {label:'SEIS MESES DEPOIS',chapter:7,depth:0},
+  {label:'Capítulo vinte',chapter:8,depth:0},
+  {label:'Epílogo',chapter:9,depth:0}
+ ]);
+ assert.equal(tree.length,4);
+ assert.equal(tree[1].entry.label,'QUATRO MESES DEPOIS');
+ assert.deepEqual(tree[1].children.map(c=>c.entry.label),['Capítulo cinco','Capítulo seis']);
+ assert.equal(tree[2].entry.label,'SEIS MESES DEPOIS');
+ assert.deepEqual(tree[2].children.map(c=>c.entry.label),['Capítulo vinte']);
+ assert.equal(tree[3].entry.label,'Epílogo');
+});

@@ -1,7 +1,7 @@
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createWheelPager,createWheelFontSizer,stepFontSize,FONT_SIZES,FONTS,FONT_LABELS,FONT_MIN,FONT_MAX,normalizeFont,normalizeSize} from './reading-controls';
 import {createPageKeys} from './page-keys';
-import {pageCount,pageIndex,virtualPosition,type EpubReadingState} from './epub-model';
+import {buildTocTree,pageCount,pageIndex,virtualPosition,type EpubReadingState,type TocTreeNode} from './epub-model';
 import {mountChapter,type EpubBook,type EpubToc} from './epub-engine';
 import type {EpubMark,EpubMarkChange,EpubMarkColor,EpubMarkType} from '../../shared/contracts';
 import {clearEpubHighlights,renderEpubHighlights,selectionAnchor,textIndex} from './epub-marks';
@@ -16,7 +16,9 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const [marks,setMarks]=useState<EpubMark[]>([]),[marksOpen,setMarksOpen]=useState(false),[color,setColor]=useState<EpubMarkColor>('yellow');
  const [tocOverride,setTocOverride]=useState(false);
+ const [collapsedToc,setCollapsedToc]=useState<Record<number,boolean>>({});
  useEffect(()=>setTocOverride(false),[panel]);
+ useEffect(()=>setCollapsedToc({}),[book]);
  const [busy,setBusy]=useState(true),[loaded,setLoaded]=useState(false),[message,setMessage]=useState('Selecione um trecho e clique na ferramenta.');
  const pendingMark=useRef<EpubMark|null>(null),working=useRef(false),alive=useRef(false);
  const selected=useRef<ReturnType<typeof selectionAnchor>>(null);
@@ -118,6 +120,29 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
   if(tocVisible){update({toc:false});setTocOverride(false);return;}
   setMarksOpen(false);update({toc:true});if(!panel)setTocOverride(true);
  }
+ const tocTree=buildTocTree(book.toc);
+ function containsChapter(node:TocTreeNode<EpubToc>,ch:number):boolean{
+  return node.entry.chapter===ch||node.children.some(c=>containsChapter(c,ch));
+ }
+ function isExpanded(node:TocTreeNode<EpubToc>):boolean{
+  if(node.index in collapsedToc)return !collapsedToc[node.index];
+  return containsChapter(node,state.chapter);
+ }
+ function toggleGroup(idx:number,currentlyExpanded:boolean){
+  setCollapsedToc(prev=>({...prev,[idx]:currentlyExpanded}));
+ }
+ function renderTocNode(node:TocTreeNode<EpubToc>,level:number):React.ReactNode{
+  const hasChildren=node.children.length>0;
+  const expanded=hasChildren&&isExpanded(node);
+  const selected=node.entry.chapter===state.chapter;
+  return <div className="epub-toc-item" key={node.index}>
+   <div className="epub-toc-row" style={{paddingLeft:Math.min(4,level)*12}}>
+    {hasChildren&&<button type="button" className="epub-toc-caret" data-testid={'epub-toc-toggle-'+node.index} aria-expanded={expanded} aria-label={(expanded?'Recolher ':'Expandir ')+node.entry.label} onClick={()=>toggleGroup(node.index,expanded)}>{expanded?'▾':'▸'}</button>}
+    <button type="button" data-testid={'epub-toc-'+node.index} aria-current={selected?'location':undefined} className={(selected?'selected':'')+(hasChildren?' epub-toc-parent':'')} onClick={()=>{if(hasChildren&&!expanded)toggleGroup(node.index,false);jump(node.entry);}}>{node.entry.label}</button>
+   </div>
+   {hasChildren&&expanded&&<div className="epub-toc-children" role="group" aria-label={node.entry.label}>{node.children.map(child=>renderTocNode(child,level+1))}</div>}
+  </div>;
+ }
  return <section className="epub-reader" data-testid="epub-reader" aria-label="Leitor EPUB">
   {toolbar&&!fullscreen&&<div className="epub-tools" data-testid="epub-tools" data-focus-zone="configurações EPUB" role="group" aria-label="Configurações de leitura EPUB">
    <div role="group" className="epub-font-group" aria-label="Ajuste de fonte"><label htmlFor="epub-font-control">Fonte</label><button type="button" className="button" data-testid="epub-font-down" aria-label="Reduzir tamanho da fonte" disabled={state.font<=FONT_MIN} onClick={()=>update({font:stepFontSize(state.font,-1)})}>−</button><select id="epub-font-control" data-testid="epub-font" aria-label="Tamanho da fonte" value={state.font} onChange={e=>update({font:normalizeSize(e.target.value)})}>{FONT_SIZES.map(n=><option value={n} key={n}>{n} pt</option>)}</select><button type="button" className="button" data-testid="epub-font-up" aria-label="Aumentar tamanho da fonte" disabled={state.font>=FONT_MAX} onClick={()=>update({font:stepFontSize(state.font,1)})}>+</button></div>
@@ -130,7 +155,7 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
   <div className="epub-body">
    {panel&&!fullscreen&&marksOpen&&<EpubMarkList marks={marks} busy={busy||!loaded} close={()=>setMarksOpen(false)} go={goMark} edit={(id,edit)=>changeMark({type:'edit',id,edit})} remove={id=>changeMark({type:'remove',id})} chapterTitle={n=>book.toc.find(t=>t.chapter===n)?.label??'Seção '+(n+1)}/>}
 
-   {tocVisible&&<aside className="epub-outline" data-testid="epub-toc" data-focus-zone="sumário EPUB" aria-label="Sumário do EPUB"><strong>Sumário</strong>{book.toc.length?book.toc.map((t,i)=><button key={i} data-testid={'epub-toc-'+i} aria-current={t.chapter===state.chapter?"location":undefined} className={t.chapter===state.chapter?'selected':''} style={{paddingLeft:8+Math.min(5,t.depth)*10}} onClick={()=>jump(t)}>{t.label}</button>):book.chapters.map((_,i)=><button key={i} onClick={()=>update({chapter:i,fraction:0})}>Seção {i+1}</button>)}</aside>}
+   {tocVisible&&<aside className="epub-outline" data-testid="epub-toc" data-focus-zone="sumário EPUB" aria-label="Sumário do EPUB"><strong>Sumário</strong>{tocTree.length?tocTree.map(n=>renderTocNode(n,0)):book.chapters.map((_,i)=><button key={i} onClick={()=>update({chapter:i,fraction:0})}>Seção {i+1}</button>)}</aside>}
    <div className="epub-paper" data-paper={state.paper} data-testid="epub-paper" style={{padding:'44px '+(state.margin+56)+'px'}}>
     <button type="button" className="epub-toc-fab" data-testid="epub-toc-hamburger" aria-label={tocVisible?'Recolher navegação de capítulos':'Expandir navegação de capítulos'} aria-pressed={tocVisible} title={tocVisible?'Recolher capítulos':'Expandir capítulos'} onClick={toggleToc}><span aria-hidden="true" className="hamburger-bars"><span/><span/><span/></span></button>
     <div className="epub-viewport" ref={host} data-testid="epub-viewport" tabIndex={0} data-focus-zone="leitura EPUB" role="region" aria-label={"Leitura EPUB, "+title+", página "+(current+1)+" de "+pages}>

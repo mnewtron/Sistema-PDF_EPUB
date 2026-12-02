@@ -3,7 +3,7 @@ import type {PDFDocumentProxy,PDFPageProxy} from 'pdfjs-dist';
 import type {EpubExportImage,EpubExportSection} from '../../shared/contracts';
 import type {EpubBook,EpubChapter,EpubToc} from '../epub/epub-engine';
 import {outline} from './pdf-engine';
-import {blocksFromOcrText,buildEpubBlocks,canConvert,groupPagesIntoChapters,imageDimensions,isCorruptedText,textFromItems,MAX_EPUB_PAGES,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat,type ExtractedPdfPage} from './conversion-model';
+import {blocksFromOcrText,buildEpubBlocks,canConvert,groupPagesIntoChapters,hasUnmappedGlyphs,imageDimensions,isCorruptedText,textFromItems,MAX_EPUB_PAGES,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat,type ExtractedPdfPage} from './conversion-model';
 export async function prepareConversion(doc:PDFDocumentProxy,pages:number[],format:Extract<ConvertFormat,'txt'|'png'|'jpeg'>,dpi:number,signal:AbortSignal,progress:(done:number)=>void){
  if(!canConvert(await doc.getPermissions()))throw Error('PDF protegido: conversão indisponível.');
  signal.throwIfAborted();
@@ -148,6 +148,7 @@ export async function prepareEpubSections(doc:PDFDocumentProxy,pages:number[],si
  const MAX_EPUB_TEXT=32*1024*1024;
  const extracted:ExtractedPdfPage[]=[];
  const imageBudget={count:0,bytes:0};
+ const brokenFonts=new Set<string>();
  let textBytes=0,withContent=0;
  const enc=new TextEncoder();
  const outlineByPage=new Map<number,string>();
@@ -182,11 +183,24 @@ export async function prepareEpubSections(doc:PDFDocumentProxy,pages:number[],si
     }catch{}
    }
    let blocks=buildEpubBlocks(content.items,content.styles as Record<string,{fontFamily?:string}>,resolvedFonts);
-   if(isCorruptedText(blocks)&&typeof window!=='undefined'&&typeof window.marcialReader?.ocrPage==='function'){
+   const pageFonts=new Set<string>();
+   for(const raw of content.items){
+    if(raw&&typeof raw==='object'&&'fontName' in raw&&typeof raw.fontName==='string')pageFonts.add(raw.fontName);
+   }
+   const brokenDetected=hasUnmappedGlyphs(content.items)||isCorruptedText(blocks);
+   if(brokenDetected){
+    // Remember any cursive/non-standard font on this page so other pages using the same broken CMap font also get OCR.
+    for(const fn of pageFonts){
+     const name=resolvedFonts[fn]||fn;
+     if(/italic|oblique|cursiv|script|print|hand/i.test(name))brokenFonts.add(fn);
+    }
+   }
+   const needsOcr=brokenDetected||[...pageFonts].some(fn=>brokenFonts.has(fn));
+   if(needsOcr&&typeof window!=='undefined'&&typeof window.marcialReader?.ocrPage==='function'){
     try{
-     const vp=page.getViewport({scale:220/72});
-     const cw=Math.min(2600,Math.max(1,Math.ceil(vp.width))),ch=Math.min(3600,Math.max(1,Math.ceil(vp.height)));
-     const scale=Math.min(cw/vp.width,ch/vp.height)*(220/72);
+     const vp=page.getViewport({scale:250/72});
+     const cw=Math.min(2800,Math.max(1,Math.ceil(vp.width))),ch=Math.min(3800,Math.max(1,Math.ceil(vp.height)));
+     const scale=Math.min(cw/vp.width,ch/vp.height)*(250/72);
      const renderVp=page.getViewport({scale});
      const canvas=document.createElement('canvas');
      canvas.width=Math.max(1,Math.ceil(renderVp.width));canvas.height=Math.max(1,Math.ceil(renderVp.height));

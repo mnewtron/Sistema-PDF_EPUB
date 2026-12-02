@@ -278,14 +278,41 @@ export function groupPagesIntoChapters(
 
 const VALID_SINGLE_LETTER=/^[aeoàéóAEOÀÉÓ\d]$/;
 const HAS_VOWEL=/[aeiouáàâãéêíóôõúüAEIOUÁÀÂÃÉÊÍÓÔÕÚÜ\d]/;
+const UNMAPPED_GLYPH_RE=/[\u0000\uFFFD\uE000-\uF8FF]/;
+
+// Checks raw PDF.js text items BEFORE stripping control chars.
+// Catches PDFs whose embedded cursive/subset font has unmapped glyphs (NULL, FFFD, PUA,
+// or zero-text glyphs with positive visual width).
+export function hasUnmappedGlyphs(items:readonly unknown[]):boolean{
+ let emptyWidthCount=0,unmappedCount=0;
+ for(const raw of items){
+  if(!raw||typeof raw!=='object')continue;
+  const item=raw as RawPdfItem;
+  if(typeof item.str!=='string')continue;
+  if(UNMAPPED_GLYPH_RE.test(item.str)){
+   unmappedCount++;
+   if(unmappedCount>=1)return true;
+  }
+  const w=typeof item.width==='number'?item.width:0;
+  const h=typeof item.height==='number'?item.height:0;
+  if(item.str===''&&w>2&&h>4){
+   emptyWidthCount++;
+   if(emptyWidthCount>=2)return true;
+  }
+ }
+ return false;
+}
 
 // Detects PDF pages whose embedded cursive/subset font has a broken ToUnicode CMap
-// (producing fragmented 1-2 char consonant stubs like "E ão, C lt q r ma c a a rv re").
+// (producing fragmented 1-2 char consonant stubs like "E ão, C lt q r ma c a a rv re"
+// or dropped word-final glyphs like "Prezad Cao ,").
 export function isCorruptedText(blocks:readonly EpubBlock[]):boolean{
  const raw=blocks.map(b=>b.runs.map(r=>r.text).join('')).join(' ').trim();
  if(!raw)return false;
+ // Space directly before comma/period/question/exclamation (e.g. "Cao ," or "f se .") is a strong CMap-drop signal.
+ const orphanPunct=(raw.match(/\s[.,;?!](?:\s|$)/g)??[]).length;
  const tokens=raw.split(/\s+/).map(t=>t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu,'')).filter(Boolean);
- if(tokens.length<10)return false;
+ if(tokens.length<6)return orphanPunct>=2;
  let suspicious=0,totalLen=0;
  for(const t of tokens){
   totalLen+=t.length;
@@ -294,7 +321,7 @@ export function isCorruptedText(blocks:readonly EpubBlock[]):boolean{
  }
  const ratio=suspicious/tokens.length;
  const avgLen=totalLen/tokens.length;
- return ratio>=0.18||(avgLen<2.75&&tokens.length>=14);
+ return ratio>=0.14||(avgLen<2.9&&tokens.length>=10)||orphanPunct>=2;
 }
 
 export function blocksFromOcrText(text:string,italicBody=false):EpubBlock[]{

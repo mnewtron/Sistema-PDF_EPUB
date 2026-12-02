@@ -54,3 +54,48 @@ export function readingSemantics(tag:string,read:(name:string)=>string|null):Rea
 export function hasFixedLayout(layout:unknown,properties:readonly string[][]){
  return (typeof layout==='string'&&layout.trim()==='pre-paginated')||properties.some(list=>list.includes('rendition:layout-pre-paginated'));
 }
+
+export type TocEntryLike={label:string;chapter:number;fragment?:string;depth:number};
+export type TocTreeNode<T extends TocEntryLike=TocEntryLike>={entry:T;index:number;children:TocTreeNode<T>[]};
+
+const SUB_CHAPTER_RE=/^(?:cap[ií]tulo|chapter|cap\.?\s*\d|carta\s+n|se[çc][aã]o\s+\d)/i;
+const END_MATTER_RE=/^(?:ep[ií]logo|posf[aá]cio|agradecimentos|sobre\s+o\s+autor|sobre\s+a\s+autora|nota\s+d[ao]|colof[aã]o|saiba\s+mais|ap[êe]ndice|refer[êe]ncias|cr[ée]ditos)/i;
+
+function isAllCapsDivider(label:string):boolean{
+ const t=label.trim();
+ if(t.length<4||t.length>80)return false;
+ if(SUB_CHAPTER_RE.test(t)||END_MATTER_RE.test(t))return false;
+ const letters=t.replace(/[^\p{L}]/gu,'');
+ return letters.length>=4&&letters===letters.toLocaleUpperCase('pt-BR')&&letters!==letters.toLocaleLowerCase('pt-BR');
+}
+
+export function buildTocTree<T extends TocEntryLike>(entries:readonly T[]):TocTreeNode<T>[]{
+ if(!entries.length)return [];
+ const hasNativeDepth=entries.some(e=>e.depth>0);
+ const effectiveDepths=entries.map(e=>e.depth);
+ if(!hasNativeDepth){
+  let activeDivider=-1;
+  for(let i=0;i<entries.length;i++){
+   const label=entries[i].label.trim();
+   const next=entries[i+1]?.label.trim()??'';
+   if(isAllCapsDivider(label)&&next&&!isAllCapsDivider(next)&&!END_MATTER_RE.test(next)){
+    activeDivider=i;
+    effectiveDepths[i]=0;
+   }else if(activeDivider>=0){
+    if(END_MATTER_RE.test(label)){activeDivider=-1;effectiveDepths[i]=0;}
+    else effectiveDepths[i]=1;
+   }
+  }
+ }
+ const roots:TocTreeNode<T>[]=[];
+ const stack:{node:TocTreeNode<T>;depth:number}[]=[];
+ for(let i=0;i<entries.length;i++){
+  const depth=effectiveDepths[i];
+  const node:TocTreeNode<T>={entry:entries[i],index:i,children:[]};
+  while(stack.length&&stack[stack.length-1].depth>=depth)stack.pop();
+  if(stack.length)stack[stack.length-1].node.children.push(node);
+  else roots.push(node);
+  stack.push({node,depth});
+ }
+ return roots;
+}
