@@ -53,8 +53,8 @@ def stage_payload(project, target, windows=True):
     app=target/'resources/app'
     app.mkdir(parents=True,exist_ok=False)
     source_pkg=json.loads((project/'package.json').read_text(encoding='utf-8'))
-    require(source_pkg['version']=='0.9.0' and source_pkg['devDependencies']['electron']=='45.5.0','Versao divergente.')
-    write_json(app/'package.json',{'name':'marcialreader','productName':'MarcialReader','version':'0.9.0','main':'src/main/main.cjs','private':True})
+    require(source_pkg['version'] in ('0.9.0','1.0.0') and source_pkg['devDependencies']['electron']=='45.5.0','Versao divergente.')
+    write_json(app/'package.json',{'name':'marcialreader','productName':'MarcialReader','version':source_pkg['version'],'license':'Apache-2.0','main':'src/main/main.cjs','private':True})
     write_json(app/'installation.json',{'product':PRODUCT,'format':1,'revision':'1.20'})
     tree(project/'dist',app/'dist')
     tree(project/'src/main',app/'src/main',lambda n: any(part.startswith(('focus-','measure-','__pycache__','quality-run-focus')) for part in n.split('/')) or n.endswith('.pyc'))

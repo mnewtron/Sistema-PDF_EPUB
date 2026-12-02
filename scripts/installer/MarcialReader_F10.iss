@@ -10,15 +10,15 @@
 #endif
 [Setup]
 AppId={{A4E8A9B2-0180-4BB1-864A-9701D449C70A}
-AppName=MarcialReader - Candidato privado
-AppVersion=1.0.0-rc.1
-AppPublisher=MarcialReader - Projeto local
+AppName=MarcialReader
+AppVersion=1.0.0
+AppPublisher=MarcialReader
 VersionInfoVersion=1.0.0.0
-VersionInfoDescription=MarcialReader 1.0.0 RC1 - candidato privado
-DefaultDirName={autopf}\MarcialReader-F10-Candidato
+VersionInfoDescription=MarcialReader 1.0.0 - Leitor e Editor Offline de PDF e EPUB
+DefaultDirName={autopf}\MarcialReader
 DisableDirPage=yes
 UsePreviousAppDir=no
-DefaultGroupName=MarcialReader Candidato
+DefaultGroupName=MarcialReader
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
@@ -26,7 +26,8 @@ ArchitecturesAllowed=x64os
 ArchitecturesInstallIn64BitMode=x64os
 MinVersion=10.0
 OutputDir={#OutDir}
-OutputBaseFilename=MarcialReader_Setup_1.0.0_RC1_x64
+OutputBaseFilename=MarcialReader_Setup_1.0.0_x64
+LicenseFile={#Payload}\LICENSE
 SetupIconFile={#Payload}\resources\app\resources\branding\marcialreader.ico
 UninstallDisplayIcon={app}\MarcialReader.exe
 Compression=lzma2
@@ -43,11 +44,11 @@ Name: "desktopicon"; Description: "Criar atalho na área de trabalho"; Flags: un
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [Icons]
-Name: "{group}\MarcialReader Candidato"; Filename: "{app}\MarcialReader.exe"
-Name: "{group}\Desinstalar MarcialReader Candidato"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\MarcialReader Candidato"; Filename: "{app}\MarcialReader.exe"; Tasks: desktopicon
+Name: "{group}\MarcialReader"; Filename: "{app}\MarcialReader.exe"
+Name: "{group}\Desinstalar MarcialReader"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\MarcialReader"; Filename: "{app}\MarcialReader.exe"; Tasks: desktopicon
 [Registry]
-Root: HKA; Subkey: "Software\Classes\{code:ProgId}"; ValueType: string; ValueData: "Documento PDF - MarcialReader Candidato"; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\{code:ProgId}"; ValueType: string; ValueData: "Documento PDF - MarcialReader"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\{code:ProgId}\DefaultIcon"; ValueType: string; ValueData: """{app}\MarcialReader.exe"",0"; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\{code:ProgId}\shell\open\command"; ValueType: string; ValueData: """{app}\MarcialReader.exe"" --mr-open-pdf ""%1"""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\.pdf\OpenWithProgids"; ValueName: "{code:ProgId}"; ValueType: string; ValueData: ""; Flags: uninsdeletevalue
@@ -84,13 +85,13 @@ Root: HKA; Subkey: "Software\RegisteredApplications"; ValueName: "{code:Registra
 [Code]
 function ProgId(Param: String): String;
 begin
-  if IsAdminInstallMode then Result := 'MarcialReader.F10.PDF.Machine'
-  else Result := 'MarcialReader.F10.PDF.User';
+  if IsAdminInstallMode then Result := 'MarcialReader.PDF.Machine'
+  else Result := 'MarcialReader.PDF.User';
 end;
 function RegistrationName(Param: String): String;
 begin
-  if IsAdminInstallMode then Result := 'MarcialReader Candidato (todos)'
-  else Result := 'MarcialReader Candidato (usuario)';
+  if IsAdminInstallMode then Result := 'MarcialReader (todos)'
+  else Result := 'MarcialReader (usuario)';
 end;
 function ThumbCodeBase(Param: String): String;
 var
@@ -124,8 +125,8 @@ begin
   Result := '';
   Root := ExpandConstant('{app}');
   { Reject command-line /DIR overrides, including locations containing personal data. }
-  if CompareText(Root, ExpandConstant('{autopf}\MarcialReader-F10-Candidato')) <> 0 then begin
-    Result := 'Destino fora do escopo do candidato.';
+  if CompareText(Root, ExpandConstant('{autopf}\MarcialReader')) <> 0 then begin
+    Result := 'Destino fora do escopo do instalador.';
     exit;
   end;
   if not SafePath(Root) then begin

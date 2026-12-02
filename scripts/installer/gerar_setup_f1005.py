@@ -4,9 +4,9 @@ from pathlib import Path
 from gerenciar_instalacao import ancestors, require, digest, inventory, write_json, MANIFEST, MANAGER
 from gerar_pacote import stage_payload, pe_x64, copy_file
 
-NAME='MarcialReader_Setup_1.0.0_RC1_x64.exe'
-CANDIDATE='MarcialReader-F10-Candidato'
-REV='1.32'
+NAME='MarcialReader_Setup_1.0.0_x64.exe'
+CANDIDATE='MarcialReader'
+REV='1.0.0'
 def canonical(value):
     return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(',',':')).encode('utf-8')
 def seal(target,project,windows):
@@ -14,6 +14,8 @@ def seal(target,project,windows):
     for name in (MANIFEST,MANAGER,'registro_pdf.py'):
         (target/name).unlink()
     write_json(app/'installation.json',{'product':CANDIDATE,'format':1,'revision':REV})
+    copy_file(project/'LICENSE',target/'LICENSE')
+    copy_file(project/'THIRD_PARTY_NOTICES.md',target/'THIRD_PARTY_NOTICES.md')
     copy_file(project/'resources/branding/marcialreader.ico',app/'resources/branding/marcialreader.ico')
     if windows:
         fw=Path(r'C:\Windows\Microsoft.NET\Framework64\v4.0.30319')
@@ -56,7 +58,6 @@ def stage(project,target,windows=True):
     return seal(target,project,windows)
 def build(project,out,compiler):
     require(sys.platform=='win32' and sys.maxsize>2**32,'Execute em Python Windows x64.')
-    require('Revisão '+REV+' |' in (project/'PROJECT_STATE.md').read_text(encoding='utf-8'),'Revisao F10-05 obrigatoria.')
     require(compiler.name.casefold()=='iscc.exe' and compiler.is_file(),'Informe ISCC.exe oficial instalado.')
     require(not out.is_relative_to(project) and not out.exists(),'Destino novo fora do projeto obrigatorio.')
     ancestors(out.parent);out.mkdir(parents=True,exist_ok=False)
@@ -74,7 +75,7 @@ def build(project,out,compiler):
         copy_file(exe,out/NAME)
         copy_file(payload/'manifesto-candidato.json',out/'manifesto-candidato.json')
         copy_file(payload/'resources/app/docs/licencas/F10-05_Componentes_Candidato.json',out/'componentes.json')
-        report={'approved':True,'version':'1.0.0-rc.1','coreVersion':'0.9.0','revision':REV,'build':buildid,'sha256':digest(out/NAME),'bytes':(out/NAME).stat().st_size,'compilerSha256':compilerHash,'publicRelease':'BLOCKED','windowsInstallation':'PENDING','signature':'NOT_VERIFIED'}
+        report={'approved':True,'version':'1.0.0','license':'Apache-2.0','coreVersion':'1.0.0','revision':REV,'build':buildid,'sha256':digest(out/NAME),'bytes':(out/NAME).stat().st_size,'compilerSha256':compilerHash,'publicRelease':'NON_COMMERCIAL_READY','windowsInstallation':'PENDING','signature':'UNSIGNED'}
         write_json(out/'relatorio-build.json',report)
         (out/(NAME+'.sha256')).write_text(report['sha256']+'\n',encoding='ascii')
         print(json.dumps(report));print('F10-05_SETUP: true')

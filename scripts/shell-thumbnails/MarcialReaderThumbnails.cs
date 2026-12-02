@@ -94,9 +94,11 @@ namespace MarcialReader.ShellThumbnails
                 string[] candidates = new[]
                 {
                     Path.Combine(asmDir, "pdfium.dll"),
+                    Path.Combine(asmDir, @"resources\app\saida\editor-f501\packages\pypdfium2_raw\pdfium.dll"),
                     Path.Combine(asmDir, @"..\resources\app\saida\editor-f501\packages\pypdfium2_raw\pdfium.dll"),
-                    @"C:\Program Files\MarcialReader-F10-Candidato\resources\app\saida\editor-f501\packages\pypdfium2_raw\pdfium.dll",
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\MarcialReader-F10-Candidato\resources\app\saida\editor-f501\packages\pypdfium2_raw\pdfium.dll")
+                    @"C:\Program Files\MarcialReader\resources\app\saida\editor-f501\packages\pypdfium2_raw\pdfium.dll",
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\MarcialReader\resources\app\saida\editor-f501\packages\pypdfium2_raw\pdfium.dll"),
+                    @"C:\Program Files\MarcialReader-F10-Candidato\resources\app\saida\editor-f501\packages\pypdfium2_raw\pdfium.dll"
                 };
                 foreach (string path in candidates)
                 {

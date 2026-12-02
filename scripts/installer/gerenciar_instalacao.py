@@ -80,7 +80,7 @@ def inventory(root):
 def parse_manifest(raw):
     require(len(raw)<=8*1024**2,'Manifesto excessivo.')
     m=json.loads(raw)
-    require(set(m)=={'format','product','version','revision','files'} and m['format']==1 and m['product']==PRODUCT and m['version']=='0.9.0' and m['revision'] in ('1.18','1.19','1.20'),'Manifesto fora do escopo F9-04.')
+    require(set(m)=={'format','product','version','revision','files'} and m['format']==1 and m['product']==PRODUCT and m['version'] in ('0.9.0','1.0.0') and m['revision'] in ('1.18','1.19','1.20'),'Manifesto fora do escopo F9-04.')
     rows=m['files']
     require(m['revision']=='1.18' or 'registro_pdf.py' in rows,'Registro PDF ausente.')
     require(m['revision']!='1.20' or 'resources/app/dist/brand/marcialreader.png' in rows,'Logo ausente.')

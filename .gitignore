@@ -36,3 +36,5 @@ local-data/
 /saida/editor-f501/
 MarcialReader-Entregas/
 MarcialReader-Testes/
+MarcialReader_Setup_Build_*/
+MarcialReader_Release_*/

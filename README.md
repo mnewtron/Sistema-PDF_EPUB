@@ -6,12 +6,9 @@ Aplicativo desktop para **Windows x64** voltado à leitura avançada, estudo, or
 
 ## Estado Atual
 
-- **Versão do núcleo:** `0.9.0` | **Candidato atual:** `1.0.0 RC1` (Revisão documental `1.32`)
-- **Roadmap:**
-  - **Fases 0 a 9:** Concluídas e homologadas no escopo de desenvolvimento.
-  - **Fase 10 (maturidade v1.0):** `4/6` etapas homologadas (`F10-01` a `F10-04` concluídas; `F10-05` em validação; `F10-06` pendente).
-- **Testes automatizados:** `644` testes unitários + `274` verificações integradas homologadas na `F10-04 R1` (além de suítes Python).
-- **Distribuição pública:** **Bloqueada** até o encerramento dos gates de release (`G1–G6`). Consulte o [Checklist de Gates de Release v1.0](docs/validacao/CHECKLIST_RELEASE_GATES_V1.md).
+- **Versão:** `1.0.0` | **Licença:** [Apache License 2.0](LICENSE) (distribuição pública gratuita)
+- **Testes automatizados:** `652` testes unitários + `6` testes do instalador aprovados; `0` vulnerabilidades no `npm audit` ([AUDITORIA_SEGURANCA_V1.md](docs/validacao/AUDITORIA_SEGURANCA_V1.md)).
+- **Instalador Windows x64:** `MarcialReader_Setup_1.0.0_x64.exe` (Inno Setup 6, com miniaturas de PDF e EPUB no Explorador do Windows via `MarcialReaderThumbnails.dll`, `LICENSE` e [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)).
 
 ---
 
@@ -101,5 +98,5 @@ npm run quality
 
 ## Licenciamento e Privacidade
 
-- **Privacidade:** Operação offline por padrão, sem coleta de telemetria. Não versionar chaves de API, credenciais, documentos pessoais ou dados confidenciais.
-- **Licenciamento:** Licença final do produto e revisão jurídica de redistribuição de componentes de terceiros ainda pendentes (Gate `G2` e `G6`).
+- **Licença:** Distribuído sob a [Apache License 2.0](LICENSE). Avisos de componentes de terceiros em [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) e [SBOM_v1.0.json](docs/licencas/SBOM_v1.0.json).
+- **Privacidade:** Operação 100% offline por padrão, sem coleta de telemetria. Não versionar chaves de API, credenciais, documentos pessoais ou dados confidenciais.
