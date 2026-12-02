@@ -112,7 +112,11 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
  },[book]);
  function jump(t:EpubToc){fragment.current=t.fragment;update({chapter:t.chapter,fraction:0});if(t.chapter===state.chapter)queueMeasure();}
  const atEnd=state.chapter===book.chapters.length-1&&current===pages-1;
- const global=virtualPosition(book.chapters.map(c=>c.length),state.chapter,state.fraction,atEnd);
+ const chapterLengths=book.chapters.map(c=>Math.max(1,c.length));
+ const global=virtualPosition(chapterLengths,state.chapter,state.fraction,atEnd);
+ const totalChars=chapterLengths.reduce((a,b)=>a+b,0);
+ const readChars=atEnd?totalChars:chapterLengths.slice(0,state.chapter).reduce((a,b)=>a+b,0)+(chapterLengths[state.chapter]??1)*Math.max(0,Math.min(1,state.fraction));
+ const bookPercent=atEnd?100:Math.min(99,Math.max(0,Math.round((readChars/Math.max(1,totalChars))*100)));
  const title=book.toc.find(t=>t.chapter===state.chapter)?.label??'Seção '+(state.chapter+1);
  const tocVisible=!marksOpen&&state.toc&&(panel||tocOverride);
  function toggleToc(){
@@ -161,6 +165,7 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
     <div className="epub-viewport" ref={host} data-testid="epub-viewport" tabIndex={0} data-focus-zone="leitura EPUB" role="region" aria-label={"Leitura EPUB, "+title+", página "+(current+1)+" de "+pages}>
      <div className="epub-flow" ref={flow} data-testid="epub-content" role="document" style={{fontSize:state.font+'pt',fontFamily:FONTS[state.family]||'"Segoe UI Light", "Segoe UI", system-ui, sans-serif',lineHeight:state.line}}/>
     </div>
+    {fullscreen&&<div className="epub-fs-progress" data-testid="epub-fs-progress" aria-hidden="true">{bookPercent}%</div>}
    </div>
   </div>
   {!fullscreen&&<div className="epub-footer" data-focus-zone="navegação EPUB" role="group" aria-label="Navegação do EPUB">
@@ -171,6 +176,7 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
    <span className="epub-chapter-name" title={title}>{title}</span>
    <span data-testid="epub-section" role="status" aria-atomic="true">Seção: {current+1}/{pages}</span>
    <strong data-testid="epub-global" title="Posição de referência aproximada, em blocos de 1024 caracteres; não é paginação impressa.">Livro: {global.page}/{global.total} (virtual)</strong>
+   <span className="epub-percent" data-testid="epub-percent" title="Porcentagem aproximada do livro lido">{bookPercent}% lido</span>
   </div>}
  </section>;
 }

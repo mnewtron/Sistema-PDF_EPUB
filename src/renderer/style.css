@@ -191,6 +191,8 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 .epub-footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 9px;background:var(--card);border-top:1px solid var(--border);font-size:12px;flex:none}
 .epub-footer .button{min-height:29px;padding:4px 7px}
 .epub-chapter-name{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1;min-width:30px;color:var(--muted)}
+.epub-percent{font-weight:600;color:var(--primary);white-space:nowrap}
+.epub-fs-progress{position:absolute;right:18px;bottom:10px;z-index:3;font-size:11px;font-weight:500;opacity:.45;color:inherit;pointer-events:none;user-select:none}
 @media(max-width:950px){.epub-outline{width:140px;padding:8px 6px}.epub-footer{gap:4px}}
 
 /* Local, non-destructive marks. Overlay does not intercept text selection. */
