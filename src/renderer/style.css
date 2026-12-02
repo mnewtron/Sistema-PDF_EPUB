@@ -143,10 +143,20 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 .epub-outline{width:185px;max-width:32%;background:var(--card);border-right:1px solid var(--border);padding:10px;overflow:auto;flex:none}
 .epub-outline button{display:block;text-align:left;width:100%;white-space:normal;overflow-wrap:anywhere;padding:8px 5px;border-radius:5px}
 .epub-outline button:hover,.epub-outline button.selected{background:var(--surface);color:var(--primary)}
-.epub-paper{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#1e293b}
+.epub-paper{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#1e293b}
 .epub-paper[data-paper=sepia]{background:#f4ecd8;color:#544331}
 .epub-paper[data-paper=dark]{background:#172033;color:#cfd6e0}
 .epub-paper[data-paper=black]{background:#000;color:#b8bcc2}
+.epub-toc-fab{position:absolute;top:10px;left:10px;z-index:4;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid transparent;border-radius:6px;background:transparent;color:inherit;opacity:.55;cursor:pointer;transition:opacity .15s ease,background-color .15s ease,border-color .15s ease}
+.epub-toc-fab:hover,.epub-toc-fab:focus-visible,.epub-toc-fab[aria-pressed=true]{opacity:1;background:color-mix(in srgb,currentColor 10%,transparent);border-color:color-mix(in srgb,currentColor 22%,transparent)}
+.hamburger-bars{display:flex;flex-direction:column;justify-content:space-between;width:16px;height:12px}
+.hamburger-bars span{display:block;width:100%;height:1.5px;border-radius:1px;background:currentColor}
+.app.fullscreen .body{flex:1;min-height:0}
+.confirm-close-dialog{width:min(440px,92vw);padding:18px;border:1px solid var(--control-border);border-radius:12px;background:var(--card);color:var(--text)}
+.confirm-close-dialog::backdrop{background:#02061799}
+.confirm-close-dialog h2{margin:0 0 8px;font-size:1.05rem}
+.confirm-close-dialog p{margin:0 0 16px;line-height:1.45;color:var(--muted)}
+.confirm-close-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
 .epub-viewport{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;outline-offset:-2px}
 .epub-flow{width:100%;height:100%;column-fill:auto;overflow:visible;overflow-wrap:anywhere;direction:ltr;text-align:start;user-select:text;font-weight:300;letter-spacing:.01em;-webkit-font-smoothing:antialiased}
 .epub-flow :is(p,blockquote,li,dt,dd,td,th,figcaption){font-size:inherit;line-height:inherit}

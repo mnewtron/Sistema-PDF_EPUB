@@ -159,6 +159,7 @@ export interface PreferencesBridge {
   loadEpubState(id:string):Promise<Result<EpubReadingState>>;
   saveEpubState(id:string,state:EpubReadingState):Promise<Result<EpubReadingState>>;
   openPdf(slots:number):Promise<Result<{files:{id:string;name:string;bytes:Uint8Array}[];errors:string[]}>>;
+  setFullscreen(value:boolean):Promise<Result<boolean>>;
   listNotebook(filter:NotebookFilter):Promise<Result<NotebookData>>;
   exportNotebook(filter:NotebookFilter,format:NotebookFormat):Promise<Result<{canceled:boolean;count:number;name?:string}>>;
   saveOrganizedCopy(id:string,bytes:Uint8Array):Promise<Result<{canceled:boolean;name?:string}>>;

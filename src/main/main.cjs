@@ -85,6 +85,11 @@ async function start(){
   const handlers=createHandlers(store,()=>win);
   ipcMain.handle(CHANNELS.load,handlers.load);
   ipcMain.handle(CHANNELS.save,handlers.save);
+  ipcMain.handle('mr:window:fullscreen',(e,...a)=>{
+    if(!authorized(e,win)||a.length!==1||typeof a[0]!=='boolean')return {ok:false,error:'Solicitação inválida.'};
+    win.setFullScreen(a[0]);
+    return {ok:true,value:win.isFullScreen()};
+  });
   const ai=createAiLocalHandlers(()=>win);
   ipcMain.handle('mr:ai:status',ai.status);
   ipcMain.handle('mr:ai:search',ai.search);

@@ -4,7 +4,7 @@ import type {NewMark,StoredMark,StudyEdit} from '../../shared/contracts';
 export const MARK_COLORS={yellow:'Amarelo',green:'Verde',blue:'Azul',pink:'Rosa',purple:'Roxo',black:'Preto',red:'Vermelho'} as const;
 export type PageSurface={page:number;paper:HTMLDivElement;layer:HTMLDivElement;geometry:Geometry|null};
 export type SurfaceRegistry=React.RefObject<Map<number,PageSurface>>;
-export function useStudy(key:string,page:number,zoom:number,rendered:number,surfaces:SurfaceRegistry,scroll:React.RefObject<HTMLDivElement|null>,allowed=true){
+export function useStudy(key:string,page:number,zoom:number,rendered:number,surfaces:SurfaceRegistry,scroll:React.RefObject<HTMLDivElement|null>,allowed=true,onModified?:()=>void){
  const [marks,setMarks]=useState<StoredMark[]>([]),[color,setColor]=useState<NewMark['color']>('yellow'),[message,setMessage]=useState('Selecione texto e use Marca-texto ou Sublinhar.'),[busy,setBusy]=useState(false),[open,setOpen]=useState(false);
  const alive=useRef(false),working=useRef(false),pending=useRef<StoredMark|null>(null);
  const [focused,setFocused]=useState<string|null>(null);
@@ -37,7 +37,7 @@ export function useStudy(key:string,page:number,zoom:number,rendered:number,surf
   try{
    const r=await window.marcialReader.addStudy(key,mark);
    if(!alive.current)return false;
-   if(r.ok){window.getSelection()?.removeAllRanges();await refresh();if(alive.current){setMessage('Marcação salva localmente. O PDF original não foi alterado.');setOpen(true);}return true;}
+   if(r.ok){onModified?.();window.getSelection()?.removeAllRanges();await refresh();if(alive.current){setMessage('Marcação salva localmente. O PDF original não foi alterado.');setOpen(true);}return true;}
    else setMessage(r.error);
   }catch{if(alive.current)setMessage('Não foi possível salvar a marcação.');}
   finally{working.current=false;if(alive.current)setBusy(false);}
@@ -45,14 +45,14 @@ export function useStudy(key:string,page:number,zoom:number,rendered:number,surf
  }
  async function edit(id:string,data:StudyEdit){
   if(!allowed||working.current)return false;working.current=true;setBusy(true);
-  try{const r=await window.marcialReader.updateStudy(key,id,data);if(!alive.current)return false;if(r.ok&&r.value){await refresh();setMessage('Anotação atualizada.');return true;}setMessage(r.ok?'Marcação não encontrada.':r.error);}
+  try{const r=await window.marcialReader.updateStudy(key,id,data);if(!alive.current)return false;if(r.ok&&r.value){onModified?.();await refresh();setMessage('Anotação atualizada.');return true;}setMessage(r.ok?'Marcação não encontrada.':r.error);}
   catch{if(alive.current)setMessage('Não foi possível atualizar.');}
   finally{working.current=false;if(alive.current)setBusy(false);}
   return false;
  }
  async function remove(id:string){
   if(!allowed||working.current)return;working.current=true;setBusy(true);
-  try{const r=await window.marcialReader.removeStudy(key,id);if(!alive.current)return;if(r.ok&&r.value){await refresh();if(alive.current){setFocused(v=>v===id?null:v);if(pending.current?.id===id)pending.current=null;setMessage('Marcação removida do banco local.');}}else setMessage(r.ok?'Marcação já removida.':r.error);}
+  try{const r=await window.marcialReader.removeStudy(key,id);if(!alive.current)return;if(r.ok&&r.value){onModified?.();await refresh();if(alive.current){setFocused(v=>v===id?null:v);if(pending.current?.id===id)pending.current=null;setMessage('Marcação removida do banco local.');}}else setMessage(r.ok?'Marcação já removida.':r.error);}
   catch{if(alive.current)setMessage('Não foi possível remover a marcação.');}
   finally{working.current=false;if(alive.current)setBusy(false);}
  }

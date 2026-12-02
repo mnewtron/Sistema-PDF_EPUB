@@ -160,6 +160,39 @@ function App(){
     });
   }
   const [dragging,setDragging]=useState(false);
+  const [fullscreen,setFullscreen]=useState(false);
+  const fullscreenRef=useRef(false);fullscreenRef.current=fullscreen;
+  const dirtyPdfs=useRef(new Set<string>());
+  const [confirmClose,setConfirmClose]=useState<{id:number;title:string;pdfKey:string}|null>(null);
+  const confirmCloseRef=useRef<HTMLDialogElement>(null);
+  function applyFullscreen(next:boolean){
+    setFullscreen(next);
+    if(next)setContext(null);
+    void window.marcialReader.setFullscreen?.(next).catch(()=>{});
+  }
+  function performCloseTab(id:number){
+    const area=workspaceRef.current.areas.find(a=>a.id===id);
+    if(area?.pdf)dirtyPdfs.current.delete(area.pdf.key);
+    const focused=document.activeElement?.closest('.tab-pair');
+    if(focused?.contains(document.querySelector('[data-testid=area-'+id+']')))requestAnimationFrame(()=>{const nextId=workspaceRef.current.active;document.querySelector<HTMLElement>(nextId===0?'[data-testid=home-tab]':'[data-testid=area-'+nextId+']')?.focus();});
+    setWorkspace(s=>closeArea(s,id));
+    setContext(null);
+  }
+  function requestCloseTab(id:number){
+    const area=workspaceRef.current.areas.find(a=>a.id===id);
+    if(!area)return;
+    if(area.pdf&&dirtyPdfs.current.has(area.pdf.key)){
+      setContext(null);
+      setConfirmClose({id:area.id,title:area.title,pdfKey:area.pdf.key});
+      return;
+    }
+    performCloseTab(id);
+  }
+  useEffect(()=>{
+    const d=confirmCloseRef.current;if(!d)return;
+    if(confirmClose&&!d.open)d.showModal();
+    else if(!confirmClose&&d.open)d.close();
+  },[confirmClose]);
   const workspaceRef=useRef(workspace);workspaceRef.current=workspace;
   const [ribbon,setRibbon]=useState<Ribbon>('Arquivo');
   const [context,setContext]=useState<Context|null>(null);
@@ -308,22 +341,33 @@ function App(){
   function closePrint(){setPrintTarget(null);requestAnimationFrame(()=>document.querySelector<HTMLElement>('[data-testid=pdf-scroll]')?.focus({preventScroll:true}));}
   useEffect(()=>{
     function onPdfKey(e:KeyboardEvent){
-      if(modalOpen()||e.defaultPrevented||e.repeat||!e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
-      if(e.key.toLowerCase()==='p'){e.preventDefault();openPrint();}
-      if(e.key.toLowerCase()==='o'){e.preventDefault();void openDocuments();}
-      if(e.key.toLowerCase()==='f'){e.preventDefault();setSearchOpen(true);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('[data-testid=search-query]')?.focus({preventScroll:true}));}
+      if(modalOpen()||e.defaultPrevented||e.isComposing)return;
+      if(e.key==='F11'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&!e.repeat){
+        e.preventDefault();applyFullscreen(!fullscreenRef.current);return;
+      }
+      if(e.key==='Escape'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&!e.repeat&&fullscreenRef.current){
+        e.preventDefault();applyFullscreen(false);return;
+      }
+      if(e.repeat||!e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
+      const k=e.key.toLowerCase();
+      if(k==='p'){e.preventDefault();openPrint();}
+      if(k==='o'){e.preventDefault();void openDocuments();}
+      if(k==='f'){e.preventDefault();setSearchOpen(true);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('[data-testid=search-query]')?.focus({preventScroll:true}));}
+      if(k==='w'){e.preventDefault();const activeId=workspaceRef.current.active;if(activeId!==0)requestCloseTab(activeId);}
     }
     window.addEventListener('keydown',onPdfKey);return()=>window.removeEventListener('keydown',onPdfKey);
   },[]);
   function showNotebook(current=false){setNotebookTarget(null);setInitialNotebookDoc(current?(workspaceRef.current.areas.find(a=>a.id===workspaceRef.current.active)?.pdf?.key??workspaceRef.current.areas.find(a=>a.id===workspaceRef.current.active)?.epub?.key??null):null);setSearchOpen(false);setHighlight(null);setNotebookOpen(true);restoreFocus('[data-testid=notebook-query]');}
-  async function savePdfCopy(){
-    const area=workspaceRef.current.areas.find(a=>a.id===workspaceRef.current.active),key=area?.pdf?.key,doc=key&&pdfs.current.get(key);
-    if(!key||!doc||savingPdfRef.current)return;
-    if(pdfAccess(doc).passwordRequired||!pdfAccess(doc).verified){setNotice('PDF protegido: salvamento bloqueado nesta etapa.');return;}
+  async function savePdfCopy(targetId?:number):Promise<boolean>{
+    const area=workspaceRef.current.areas.find(a=>a.id===(targetId??workspaceRef.current.active)),key=area?.pdf?.key,doc=key&&pdfs.current.get(key);
+    if(!key||!doc||savingPdfRef.current)return false;
+    if(pdfAccess(doc).passwordRequired||!pdfAccess(doc).verified){setNotice('PDF protegido: salvamento bloqueado nesta etapa.');return false;}
     savingPdfRef.current=true;setSavingPdf(true);setNotice('Preparando cópia PDF anotada e verificando integridade…');
     try{const r=await window.marcialReader.listStudy(key);if(!r.ok)throw Error(r.error);const {createAnnotatedCopy}=await import('../modules/pdf/pdf-export');const bytes=await createAnnotatedCopy(doc,r.value);const out=await window.marcialReader.saveAnnotatedCopy(key,bytes);if(!out.ok)throw Error(out.error);
+      if(!out.value.canceled)dirtyPdfs.current.delete(key);
       setNotice(out.value.canceled?'Exportação cancelada.':'Cópia PDF anotada salva: '+out.value.name+' · original preservado.');
-    }catch(e){setNotice(e instanceof Error?e.message:'Não foi possível salvar a cópia.');}
+      return !out.value.canceled;
+    }catch(e){setNotice(e instanceof Error?e.message:'Não foi possível salvar a cópia.');return false;}
     finally{savingPdfRef.current=false;setSavingPdf(false);}
   }
   function goNotebook(row:NotebookRow){const area=workspaceRef.current.areas.find(a=>a.pdf?.key===row.lease||a.epub?.key===row.lease);if(!area||!row.lease)return;setNotebookTarget({key:row.lease,mark:row.id,seq:Date.now()});setNotebookOpen(false);setWorkspace(s=>row.format==='epub'?selectArea(s,area.id):updatePdfArea(selectArea(s,area.id),area.id,{page:row.page}));}
@@ -412,14 +456,17 @@ function App(){
   useEffect(()=>{if(active?.epub){setSearchOpen(false);setHighlight(null);}},[active?.id]);
   const openContext=(id:number,button:HTMLButtonElement)=>{anchorRef.current=button;setContext({id,left:Math.max(8,Math.min(button.getBoundingClientRect().left,window.innerWidth-226))});};
   const closeMenu=(op:'one'|'others'|'all')=>{
-    if(context)setWorkspace(s=>op==='one'?closeArea(s,context.id):op==='others'?closeOthers(s,context.id):closeAll(s));
+    if(context){
+      if(op==='one'){requestCloseTab(context.id);return;}
+      setWorkspace(s=>op==='others'?closeOthers(s,context.id):closeAll(s));
+    }
     setContext(null);requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>('[data-testid=home-tab]')?.focus());
   };
   if(!ready)return <main className="workspace" role="status">Carregando preferências locais…</main>;
-  return <div className={'app '+(prefs.compact?'compact':'expanded')} data-testid="shell">
+  return <div className={'app '+(prefs.compact?'compact':'expanded')+(fullscreen?' fullscreen':'')} data-testid="shell" data-fullscreen={fullscreen?'true':undefined}>
     <button type="button" className="skip-reading" data-testid="skip-to-reading" onClick={focusReadingArea}>Ir para a área de leitura</button>
     <div className="a11y-only" role="status" aria-live="polite" aria-atomic="true" data-testid="workspace-announcement">{notebookOpen?'Caderno de Estudos':active?'Área de trabalho: '+active.title:'Início'}</div>
-    {prefs.toolbar&&<div data-testid="upper-bars" className="upper">
+    {prefs.toolbar&&!fullscreen&&<div data-testid="upper-bars" className="upper">
       <header className="topbar" data-focus-zone="cabeçalho">
         <div className="brand"><button className="brand-button" data-testid="about-open" type="button" onClick={showAbout} aria-label="Sobre o MarcialReader" title="Sobre o MarcialReader"><img className="brand-logo" src="./brand/marcialreader.png" alt="" width="28" height="28"/></button><div className="wordmark">Marcial<span>Reader</span></div><div className="brand-desc">Leitura e documentos</div></div>
         <div className="top-actions"><span className="offline"><Icon name="offline"/> Local · Offline</span><button className="button theme" data-testid="theme" data-focus-default onClick={()=>change('theme')}><Icon name={prefs.theme==='light'?'moon':'sun'}/>{prefs.theme==='light'?'Modo noturno':'Modo claro'}</button></div>
@@ -435,10 +482,10 @@ function App(){
         {ribbon==='Ferramentas'&&<><section className="command-group" data-accent="violet" aria-label="Estudo e IA"><h2>Estudo e IA</h2><div className="tool-group"><Tool icon="offline" label="IA local · laboratório" id="ai-open" action={showAi} hint="Pesquisa lexical e semântica em amostras"/></div></section><section className="command-group" data-accent="blue" aria-label="Edição e comparação"><h2>Edição e comparação</h2><div className="tool-group"><Tool icon="edit" label="Editar PDF · laboratório" id="editor-lab-open" action={showEditorLab} hint="Somente documento sintético; PDFs pessoais bloqueados"/><Tool icon="edit" label="Estrutura PDF · laboratório" id="structure-open" action={showStructure} hint="Cabeçalhos, links, metadados, marcadores e anexo de demonstração"/><Tool icon="layout" label="Comparar PDFs" id="compare-open" action={showCompare} hint="Comparar dois PDFs abertos" disabled={opening}/><Tool icon="book" label="Editar EPUB · laboratório" id="epub-editor-open" action={showEpubEditor} hint="Edição de livro sintético sem DRM"/><Tool icon="edit" label="Formulários PDF · laboratório" id="form-lab-open" action={showFormLab} hint="AcroForm e cálculo seguro em amostra"/></div></section><section className="command-group" data-accent="cyan" aria-label="OCR e digitalização"><h2>OCR e digitalização</h2><div className="tool-group"><Tool icon="sliders" label="OCR · laboratório" id="ocr-open" action={showOcr} hint="Reconhecimento offline em amostras conhecidas"/><Tool icon="sliders" label="PDF pesquisável · laboratório" id="ocr-pdf-open" action={showOcrPdf} hint="Usa duas páginas de demonstração, não o PDF aberto"/><Tool icon="sliders" label="Preparar digitalização · laboratório" id="ocr-prep-open" action={showOcrPrep} hint="Ruído, inclinação, rotação e layout em amostras fictícias"/><Tool icon="sliders" label="OCR em lote · laboratório" id="ocr-batch-open" action={showOcrBatch} hint="Fila de amostras, relatórios e diagnóstico WIA"/></div></section><section className="command-group" data-accent="rose" aria-label="Proteção e assinaturas"><h2>Proteção e assinaturas</h2><div className="tool-group"><Tool icon="offline" label="Proteger PDF · laboratório" id="protect-open" action={showProtection} hint="Criptografia AES-256 em amostra de demonstração"/><Tool icon="offline" label="Sanitizar PDF · laboratório" id="sanitize-open" action={showSanitization} hint="Sanitização e redação definitiva em amostra fixa"/><Tool icon="edit" label="Assinaturas · laboratório" id="sign-open" action={showSignature} hint="Marca visual e assinatura CMS fictícia"/><Tool icon="offline" label="Validar assinaturas · laboratório" id="verify-sign-open" action={showSignatureValidation} hint="Validação CMS em corpus fictício"/></div></section><section className="command-group" data-accent="green" aria-label="Automação e backup"><h2>Automação e backup</h2><div className="tool-group"><Tool icon="offline" label="Automação em lote · laboratório" id="pipeline-open" action={showPipeline} hint="Pipelines predefinidos e diagnóstico seguro"/><Tool icon="offline" label={backupBusy?'Criando backup…':'Backup dos dados'} id="backup-data" disabled={backupBusy} action={()=>void backupData()} hint="Salvar cópia SQLite verificada; não inclui os livros"/></div></section></>}
       </div>
     </div>}
-    <div className="tabstrip">
+    {!fullscreen&&<div className="tabstrip">
       <div className="tabs" data-focus-zone="abas" role="group" aria-label="Áreas de trabalho">
         <button data-testid="home-tab" className={'tab home '+(workspace.active===0?'active':'')} aria-pressed={workspace.active===0} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,0));}}><Icon name="home"/>Início</button>
-        {workspace.areas.map(a=><div className={'tab-pair '+(workspace.active===a.id?'active':'')} key={a.id}><button className="tab" data-testid={'area-'+a.id} title={a.title} aria-pressed={workspace.active===a.id} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,a.id));}} onContextMenu={e=>{e.preventDefault();openContext(a.id,e.currentTarget);}} onKeyDown={e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();openContext(a.id,e.currentTarget);}}}>{a.title}</button><button className="close-tab" aria-label={'Fechar '+a.title} onClick={()=>{const focused=document.activeElement?.closest('.tab-pair');if(focused?.contains(document.querySelector('[data-testid=area-'+a.id+']')))requestAnimationFrame(()=>{const id=workspaceRef.current.active;document.querySelector<HTMLElement>(id===0?'[data-testid=home-tab]':'[data-testid=area-'+id+']')?.focus();});setWorkspace(s=>closeArea(s,a.id));setContext(null);}}><Icon name="close"/></button></div>)}
+        {workspace.areas.map(a=><div className={'tab-pair '+(workspace.active===a.id?'active':'')} key={a.id}><button className="tab" data-testid={'area-'+a.id} title={a.title} aria-pressed={workspace.active===a.id} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,a.id));}} onContextMenu={e=>{e.preventDefault();openContext(a.id,e.currentTarget);}} onKeyDown={e=>{if(e.key==='ContextMenu'||(e.shiftKey&&e.key==='F10')){e.preventDefault();openContext(a.id,e.currentTarget);}}}>{a.title}</button><button className="close-tab" aria-label={'Fechar '+a.title} onClick={()=>requestCloseTab(a.id)}><Icon name="close"/></button></div>)}
         <button className="icon-btn new-tab" data-testid="plus-pdf" aria-label="Abrir PDF ou EPUB" title="Abrir PDF ou EPUB (Ctrl + O)" disabled={openDisabled} onClick={()=>void openDocuments()}><Icon name="plus"/></button>
       </div>
       <div className="layout-controls" data-focus-zone="controles rápidos" role="group" aria-label="Controles rápidos"><button className="icon-btn" data-testid="quick-open" aria-label="Abrir PDF ou EPUB" disabled={openDisabled} title="Abrir PDF ou EPUB (Ctrl + O)" onClick={()=>void openDocuments()}><Icon name="folder"/></button><button className="icon-btn" data-testid="quick-search" title="Pesquisar PDFs (Ctrl + F para abrir, Esc para fechar)" aria-expanded={searchOpen&&!notebookOpen} onClick={()=>{if(searchOpen)closeSearch();else setSearchOpen(true);}}>Buscar</button>
@@ -448,10 +495,10 @@ function App(){
         <button className="icon-btn" data-testid="quick-library" aria-label="Minha biblioteca" title="Minha biblioteca" onClick={showLibrary}><Icon name="book"/><span>Biblioteca</span></button>
         {!prefs.toolbar&&<button className="icon-btn" aria-label="Alternar tema" title="Alternar tema" onClick={()=>change('theme')}><Icon name={prefs.theme==='light'?'moon':'sun'}/></button>}
       </div>
-    </div>
-    {context&&<div className="context-wrap"><div ref={menuRef} className="context-menu" style={{left:context.left}} onKeyDown={e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));const i=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[(i+(e.key==='ArrowDown'?1:buttons.length-1))%buttons.length]?.focus();}} onBlur={e=>{if(e.relatedTarget instanceof Node&&!e.currentTarget.contains(e.relatedTarget))setContext(null);}} role="group" aria-label="Opções da aba" data-testid="context-menu"><span>Opções de {workspace.areas.find(a=>a.id===context.id)?.title}</span><button onClick={()=>closeMenu('one')}>Fechar esta aba</button><button onClick={()=>closeMenu('others')} disabled={workspace.areas.length<2}>Fechar outras abas</button><button onClick={()=>closeMenu('all')}>Fechar todas as abas</button></div></div>}
-    <div className={'body '+(!prefs.panel?'no-panel':'')}>
-      {prefs.panel&&<aside className="sidebar" data-testid="space-panel" data-focus-zone="meu espaço" aria-label="Meu Espaço"><div className="side-title"><strong>Meu Espaço</strong><button className="side-close" aria-label="Recolher Meu Espaço" title="F7" onClick={()=>change('panel')}><Icon name="panel"/></button></div><div className="side-caption">ESPAÇO DE TRABALHO</div><button className={'side-link '+(workspace.active===0?'selected':'')} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,0));}}><Icon name="home"/> Início</button>{workspace.areas.map(a=><button className={'side-link '+(workspace.active===a.id?'selected':'')} key={a.id} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,a.id));}}><Icon name="layout"/>{a.title}</button>)}<div className="side-caption">BIBLIOTECA</div><button className="side-link" data-testid="side-library" onClick={showLibrary}><Icon name="book"/> Minha biblioteca</button><button className={'side-link '+(notebookOpen?'selected':'')} data-testid="side-notebook" onClick={()=>showNotebook()}><Icon name="edit"/> Caderno de Estudos</button><div className="side-bottom"><Icon name="offline"/><div>Ambiente local<small>Sem conexão obrigatória</small></div></div></aside>}
+    </div>}
+    {context&&!fullscreen&&<div className="context-wrap"><div ref={menuRef} className="context-menu" style={{left:context.left}} onKeyDown={e=>{if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;e.preventDefault();const buttons=Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));const i=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[(i+(e.key==='ArrowDown'?1:buttons.length-1))%buttons.length]?.focus();}} onBlur={e=>{if(e.relatedTarget instanceof Node&&!e.currentTarget.contains(e.relatedTarget))setContext(null);}} role="group" aria-label="Opções da aba" data-testid="context-menu"><span>Opções de {workspace.areas.find(a=>a.id===context.id)?.title}</span><button onClick={()=>closeMenu('one')}>Fechar esta aba</button><button onClick={()=>closeMenu('others')} disabled={workspace.areas.length<2}>Fechar outras abas</button><button onClick={()=>closeMenu('all')}>Fechar todas as abas</button></div></div>}
+    <div className={'body '+(!prefs.panel||fullscreen?'no-panel':'')}>
+      {prefs.panel&&!fullscreen&&<aside className="sidebar" data-testid="space-panel" data-focus-zone="meu espaço" aria-label="Meu Espaço"><div className="side-title"><strong>Meu Espaço</strong><button className="side-close" aria-label="Recolher Meu Espaço" title="F7" onClick={()=>change('panel')}><Icon name="panel"/></button></div><div className="side-caption">ESPAÇO DE TRABALHO</div><button className={'side-link '+(workspace.active===0?'selected':'')} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,0));}}><Icon name="home"/> Início</button>{workspace.areas.map(a=><button className={'side-link '+(workspace.active===a.id?'selected':'')} key={a.id} onClick={()=>{setNotebookOpen(false);setNotebookTarget(null);setWorkspace(s=>selectArea(s,a.id));}}><Icon name="layout"/>{a.title}</button>)}<div className="side-caption">BIBLIOTECA</div><button className="side-link" data-testid="side-library" onClick={showLibrary}><Icon name="book"/> Minha biblioteca</button><button className={'side-link '+(notebookOpen?'selected':'')} data-testid="side-notebook" onClick={()=>showNotebook()}><Icon name="edit"/> Caderno de Estudos</button><div className="side-bottom"><Icon name="offline"/><div>Ambiente local<small>Sem conexão obrigatória</small></div></div></aside>}
       <main className={'workspace '+(notebookOpen?'notebook-workspace':active?.pdf||active?.epub?'pdf-workspace':'')} data-testid="workspace" tabIndex={-1} aria-label="Área de leitura e documentos">
         {notice&&<div className="open-notice" role="alert">{notice}<button onClick={()=>setNotice('')} aria-label="Dispensar aviso">×</button></div>}
         {opening&&<div className="open-notice" role="status">Abrindo documentos… <button type="button" className="button" data-testid="cancel-opening" onClick={cancelOpening}>Cancelar abertura</button></div>}
@@ -466,7 +513,7 @@ function App(){
             <article className="module"><div className="module-icon"><Icon name="book"/></div><h3>Leitura EPUB</h3><p>Sumário, temas de papel e tipografia.</p><span className="state">Integrado · validado</span></article>
             <article className="module"><div className="module-icon edit"><Icon name="edit"/></div><h3>Edição PDF</h3><p>Texto e imagens; validações de integridade.</p><span className="state">Laboratório restrito</span></article>
           </div><div className="subnote"><Icon name="check"/> PDF e EPUB preservados · marcações locais PDF e EPUB.</div>
-        </div>:active.pdf&&PdfReader&&pdfs.current.has(active.pdf.key)?<PdfReader key={active.pdf.key} pdf={active.pdf} doc={pdfs.current.get(active.pdf.key)!} query={highlight} notebookTarget={notebookTarget?.key===active.pdf.key?notebookTarget:undefined} panel={prefs.panel} toolbar={prefs.toolbar} update={patch=>changePdfView(active.id,patch)}/>:active.epub&&EpubReader&&epubs.current.has(active.epub.key)?<EpubReader key={active.epub.key} documentKey={active.epub.key} notebookTarget={notebookTarget?.key===active.epub.key?notebookTarget:undefined} showPanel={()=>setPrefs(p=>({...p,panel:true}))} book={epubs.current.get(active.epub.key)!} state={active.epub.state} panel={prefs.panel} toolbar={prefs.toolbar} update={patch=>setWorkspace(s=>updateEpubArea(s,active.id,patch))}/>:<div className="empty-area" data-focus-zone="área vazia"><div className="hero-icon"><Icon name="layout"/></div><h1>{active.title}</h1><p>Área de trabalho vazia. Abra um PDF ou EPUB em uma nova aba.</p><button className="button" onClick={()=>setWorkspace(s=>selectArea(s,0))}><Icon name="home"/> Ir para Início</button></div>}
+        </div>:active.pdf&&PdfReader&&pdfs.current.has(active.pdf.key)?<PdfReader key={active.pdf.key} pdf={active.pdf} doc={pdfs.current.get(active.pdf.key)!} query={highlight} notebookTarget={notebookTarget?.key===active.pdf.key?notebookTarget:undefined} panel={prefs.panel&&!fullscreen} toolbar={prefs.toolbar&&!fullscreen} onModified={()=>dirtyPdfs.current.add(active.pdf!.key)} update={patch=>changePdfView(active.id,patch)}/>:active.epub&&EpubReader&&epubs.current.has(active.epub.key)?<EpubReader key={active.epub.key} documentKey={active.epub.key} notebookTarget={notebookTarget?.key===active.epub.key?notebookTarget:undefined} showPanel={()=>setPrefs(p=>({...p,panel:true}))} book={epubs.current.get(active.epub.key)!} state={active.epub.state} panel={prefs.panel&&!fullscreen} toolbar={prefs.toolbar&&!fullscreen} fullscreen={fullscreen} update={patch=>setWorkspace(s=>updateEpubArea(s,active.id,patch))}/>:<div className="empty-area" data-focus-zone="área vazia"><div className="hero-icon"><Icon name="layout"/></div><h1>{active.title}</h1><p>Área de trabalho vazia. Abra um PDF ou EPUB em uma nova aba.</p><button className="button" onClick={()=>setWorkspace(s=>selectArea(s,0))}><Icon name="home"/> Ir para Início</button></div>}
       </main>
     </div>
     {libraryOpen&&<LibraryDialog close={closeLibrary} active={active?.pdf?.key??active?.epub?.key} title={active?.title} getMetadata={async()=>{const key=active?.pdf?.key??active?.epub?.key;if(!key)return EMPTY_METADATA;const pdf=pdfs.current.get(key);return pdf?(pdfAccess(pdf).passwordRequired||!pdfAccess(pdf).verified?EMPTY_METADATA:pdfLibraryMetadata(pdf)):epubs.current.get(key)?.metadata??EMPTY_METADATA;}} canOpen={!openDisabled} open={id=>{closeLibrary();void openDocuments('all',false,id);}}/>}
@@ -496,7 +543,18 @@ function App(){
     {convertTarget&&ConvertDialog&&<ConvertDialog key={convertTarget.id} id={convertTarget.id} title={convertTarget.title} current={convertTarget.page} doc={convertTarget.doc} close={closeConvert} notice={setNotice}/>}
     {printTarget&&PrintDialog&&<PrintDialog key={printTarget.id} id={printTarget.id} title={printTarget.title} current={printTarget.page} doc={printTarget.doc} close={closePrint} notice={setNotice}/>}
     {dragging&&<div className="drop-overlay" data-testid="drop-overlay"><div><Icon name="folder"/><strong>Solte PDFs e EPUBs aqui</strong><span>Até cinco abas · arquivos originais preservados</span></div></div>}
-    <footer className="statusbar"><span><Icon name="offline"/> {storageError?'Preferências não salvas':dbReady?'SQLite local · Offline':'Offline por padrão'}</span><span>{workspace.areas.length}/{MAX_AREAS} abas</span><span className="status-shortcuts">F1 Ajuda · F6 Regiões · F7/F8 Painéis</span><span>MarcialReader v0.9.0</span></footer>
+    <dialog ref={confirmCloseRef} className="confirm-close-dialog" data-testid="confirm-close-pdf" aria-labelledby="confirm-close-title" onCancel={e=>{e.preventDefault();setConfirmClose(null);}}>
+      {confirmClose&&<>
+        <h2 id="confirm-close-title">Fechar aba com alterações no PDF?</h2>
+        <p>Foram feitas alterações ou marcações em <strong>{confirmClose.title}</strong> nesta sessão. Deseja salvar uma cópia anotada antes de fechar a aba?</p>
+        <div className="confirm-close-actions">
+          <button type="button" className="button" data-testid="confirm-close-cancel" onClick={()=>setConfirmClose(null)}>Cancelar</button>
+          <button type="button" className="button" data-testid="confirm-close-discard" onClick={()=>{const id=confirmClose.id;setConfirmClose(null);performCloseTab(id);}}>Fechar sem salvar cópia</button>
+          <button type="button" className="primary" data-testid="confirm-close-save" disabled={savingPdf} onClick={async()=>{const id=confirmClose.id;setConfirmClose(null);if(await savePdfCopy(id))performCloseTab(id);}}>Salvar cópia e fechar</button>
+        </div>
+      </>}
+    </dialog>
+    {!fullscreen&&<footer className="statusbar"><span><Icon name="offline"/> {storageError?'Preferências não salvas':dbReady?'SQLite local · Offline':'Offline por padrão'}</span><span>{workspace.areas.length}/{MAX_AREAS} abas</span><span className="status-shortcuts">F1 Ajuda · F6 Regiões · F7/F8 Painéis · F11 Tela cheia · Ctrl+W Fechar aba</span><span>MarcialReader v0.9.0</span></footer>}
   </div>;
 }
 const node=document.getElementById('root'); if(!node)throw Error('Raiz ausente.');createRoot(node).render(<App/>);

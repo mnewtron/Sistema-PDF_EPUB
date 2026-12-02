@@ -47,6 +47,7 @@ contextBridge.exposeInMainWorld('marcialReader',Object.freeze({
   editorLabSave:()=>ipcRenderer.invoke('mr:editor-lab:save'),
   loadPreferences:value=>ipcRenderer.invoke('mr:preferences:load',value),
   savePreferences:value=>ipcRenderer.invoke('mr:preferences:save',value),
+  setFullscreen:value=>ipcRenderer.invoke('mr:window:fullscreen',value),
   externalPending:()=>ipcRenderer.invoke('mr:documents:external-pending'),
   openExternal:slots=>ipcRenderer.invoke('mr:documents:external-open',slots),
   openDocuments:(slots,mode)=>ipcRenderer.invoke('mr:documents:open',slots,mode),

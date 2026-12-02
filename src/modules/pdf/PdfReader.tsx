@@ -13,7 +13,7 @@ import {PdfSurface} from './PdfSurface';
 import type {SearchHighlight} from './search-model';
 import {PdfContinuous} from './PdfContinuous';
 type Patch=Partial<Pick<PdfState,'page'|'zoom'|'dark'|'rotation'|'fit'|'layout'>>;
-export function PdfReader({doc,pdf,update,query,panel,toolbar,notebookTarget}:{doc:PDFDocumentProxy,pdf:PdfState,update:(p:Patch)=>void,query:SearchHighlight|null,panel:boolean,toolbar:boolean,notebookTarget?:{mark:string;seq:number}}){
+export function PdfReader({doc,pdf,update,query,panel,toolbar,notebookTarget,onModified}:{doc:PDFDocumentProxy,pdf:PdfState,update:(p:Patch)=>void,query:SearchHighlight|null,panel:boolean,toolbar:boolean,notebookTarget?:{mark:string;seq:number},onModified?:()=>void}){
  const scroll=useRef<HTMLDivElement>(null),surfaces=useRef(new Map<number,PageSurface>());
  const pageInfo=useRef(new Map<number,{zoom:number,status:string}>());
  const [status,setStatus]=useState('Carregando página…'),[toc,setToc]=useState<OutlineEntry[]>([]),[tocOpen,setTocOpen]=useState(false),[input,setInput]=useState(String(pdf.page));
@@ -37,7 +37,7 @@ export function PdfReader({doc,pdf,update,query,panel,toolbar,notebookTarget}:{d
  const changeZoom=(delta:number)=>update({zoom:(pdf.fit==='manual'?pdf.zoom:effectiveZoom)+delta,fit:'manual'});
  const shownZoom=pdf.fit==='manual'?pdf.zoom:effectiveZoom;
  const access=pdfAccess(doc);
- const study=useStudy(pdf.key,pdf.page,shownZoom,rendered,surfaces,scroll,access.annotate);
+ const study=useStudy(pdf.key,pdf.page,shownZoom,rendered,surfaces,scroll,access.annotate,onModified);
  // A abertura explícita do painel de marcações independe de Meu Espaço (F7).
  const [panelOverride,setPanelOverride]=useState(false);
  useEffect(()=>setPanelOverride(false),[panel]);
