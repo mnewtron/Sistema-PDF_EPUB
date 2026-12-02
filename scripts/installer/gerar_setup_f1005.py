@@ -14,7 +14,7 @@ def seal(target,project,windows):
     for name in (MANIFEST,MANAGER,'registro_pdf.py'):
         (target/name).unlink()
     write_json(app/'installation.json',{'product':CANDIDATE,'format':1,'revision':REV})
-    copy_file(project/'LICENSE',target/'LICENSE')
+    copy_file(project/'LICENSE',target/'LICENSE-MarcialReader.txt')
     copy_file(project/'THIRD_PARTY_NOTICES.md',target/'THIRD_PARTY_NOTICES.md')
     copy_file(project/'resources/branding/marcialreader.ico',app/'resources/branding/marcialreader.ico')
     if windows:
