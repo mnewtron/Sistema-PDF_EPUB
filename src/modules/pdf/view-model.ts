@@ -3,10 +3,10 @@ export function fitMode(value:unknown):value is FitMode{return value==='manual'|
 export function readingScale(mode:FitMode,zoom:number,pageWidth:number,pageHeight:number,width:number,height:number):number{
  const manual=zoom/100;
  if(mode==='manual'||![pageWidth,pageHeight,width].every(n=>Number.isFinite(n)&&n>0)||(mode==='page'&&!(Number.isFinite(height)&&height>0)))return manual;
- return Math.min(4,width/pageWidth,mode==='page'?height/pageHeight:Infinity);
+ return Math.min(5,width/pageWidth,mode==='page'?height/pageHeight:Infinity);
 }
 export function boundedScale(scale:number,width:number,height:number):number{
- return Math.min(scale,8192/Math.max(width,height),Math.sqrt(8_000_000/(width*height)));
+ return Math.min(scale,10000/Math.max(width,height),Math.sqrt(20_000_000/(width*height)));
 }
 export const THUMB_BATCH=20;
 export function batchStart(page:number,pages:number):number{

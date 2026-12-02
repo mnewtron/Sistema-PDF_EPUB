@@ -35,10 +35,12 @@ function createOfficeService({getWindow,hasPdf,dialog,printPdf,documents=()=>und
    if(!auth(e,a,1)||!source)return fail('Nenhum documento autorizado.');
    busy=true;const token=generation,current=source;
    try{
-    const sections=validateSections(a[0]),html=documentHtml(sections);
-    if(Buffer.byteLength(html)>512*1024)throw Error('Conteúdo PDF excede limite de preparação.');
+    const limits=current.format==='epub'?{maxSections:1000,maxText:16*1024*1024,maxLines:150_000}:undefined;
+    const sections=validateSections(a[0],limits),html=documentHtml(sections,limits);
+    const maxHtml=current.format==='epub'?20*1024*1024:512*1024;
+    if(Buffer.byteLength(html)>maxHtml)throw Error('Conteúdo PDF excede limite de preparação.');
     const bytes=await printPdf(html);
-    if(!Buffer.isBuffer(bytes)||bytes.length>32*1024*1024||!bytes.subarray(0,8).toString().startsWith('%PDF-'))throw Error('PDF gerado inválido.');
+    if(!Buffer.isBuffer(bytes)||bytes.length>64*1024*1024||!bytes.subarray(0,8).toString().startsWith('%PDF-'))throw Error('PDF gerado inválido.');
     const valid=()=>token===generation&&source===current;
     if(!valid()||!authorized(e,getWindow()))return fail('Conversão cancelada.');
     return await save(e,bytes,'pdf',valid);

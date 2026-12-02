@@ -30,12 +30,17 @@ export function PdfSurface({doc,pdf,page,width,height,query,surfaces,study,drawi
    source=await doc.getPage(page);if(!live){clean();return;}
    const rotation=pageRotation(source.rotate,pdf.rotation),base=source.getViewport({scale:1,rotation});
    let scale=boundedScale(readingScale(pdf.fit,pdf.zoom,base.width,base.height,width,height),base.width,base.height);
-   // Keep at most ~64 MiB of canvas pixels across 8 continuous surfaces / 2 spread surfaces.
-   if(pdf.layout!=='single')scale=Math.min(scale,Math.sqrt((pdf.layout==='continuous'?2_000_000:4_000_000)/(base.width*base.height)));
+   // Preserve crispness up to 500% zoom while bounding total canvas memory.
+   if(pdf.layout!=='single')scale=Math.min(scale,Math.sqrt((pdf.layout==='continuous'?12_000_000:12_000_000)/(base.width*base.height)));
    const viewport=source.getViewport({scale,rotation});
-   c.width=Math.max(1,Math.floor(viewport.width));c.height=Math.max(1,Math.floor(viewport.height));p.style.width=c.width+'px';p.style.height=c.height+'px';
+   const cssW=Math.max(1,Math.floor(viewport.width)),cssH=Math.max(1,Math.floor(viewport.height));
+   const rawDpr=typeof window!=='undefined'&&Number.isFinite(window.devicePixelRatio)?Math.min(2,Math.max(1,window.devicePixelRatio)):1;
+   const dpr=cssW*cssH*rawDpr*rawDpr<=20_000_000?rawDpr:1;
+   c.width=Math.max(1,Math.floor(cssW*dpr));c.height=Math.max(1,Math.floor(cssH*dpr));
+   c.style.width=cssW+'px';c.style.height=cssH+'px';
+   p.style.width=cssW+'px';p.style.height=cssH+'px';
    l.style.setProperty('--total-scale-factor',String(viewport.scale*viewport.userUnit));l.style.setProperty('--scale-round-x','1px');l.style.setProperty('--scale-round-y','1px');
-   render=source.render({canvas:c,viewport,annotationMode:AnnotationMode.ENABLE});await render.promise;if(!live)return;
+   render=source.render({canvas:c,viewport,transform:dpr!==1?[dpr,0,0,dpr,0,0]:undefined,annotationMode:AnnotationMode.ENABLE});await render.promise;if(!live)return;
    const allowed=pdfAccess(doc).copy;
    let hasText=false;
    if(allowed){

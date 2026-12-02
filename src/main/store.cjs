@@ -332,7 +332,7 @@ function openStore(filename){
   // PDF: somente preferências de ajuste; identidade por conteúdo, não por caminho.
   const pdfViewDefault={fit:'page',zoom:100};
   function pdfView(value){
-    if(!exact(value,['fit','zoom'])||!['manual','width','page'].includes(value.fit)||!Number.isInteger(value.zoom)||value.zoom<50||value.zoom>200)throw Error('Ajuste PDF inválido.');
+    if(!exact(value,['fit','zoom'])||!['manual','width','page'].includes(value.fit)||!Number.isInteger(value.zoom)||value.zoom<50||value.zoom>500)throw Error('Ajuste PDF inválido.');
     return {...value};
   }
   function getPdfView(hash){

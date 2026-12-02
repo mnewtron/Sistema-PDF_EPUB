@@ -13,7 +13,7 @@ import {PdfSurface} from './PdfSurface';
 import type {SearchHighlight} from './search-model';
 import {PdfContinuous} from './PdfContinuous';
 type Patch=Partial<Pick<PdfState,'page'|'zoom'|'dark'|'rotation'|'fit'|'layout'>>;
-export function PdfReader({doc,pdf,update,query,panel,toolbar,notebookTarget,onModified}:{doc:PDFDocumentProxy,pdf:PdfState,update:(p:Patch)=>void,query:SearchHighlight|null,panel:boolean,toolbar:boolean,notebookTarget?:{mark:string;seq:number},onModified?:()=>void}){
+export function PdfReader({doc,pdf,update,query,panel,toolbar,fullscreen=false,notebookTarget,onModified,onReadAsEpub,epubLoading=false}:{doc:PDFDocumentProxy,pdf:PdfState,update:(p:Patch)=>void,query:SearchHighlight|null,panel:boolean,toolbar:boolean,fullscreen?:boolean,notebookTarget?:{mark:string;seq:number},onModified?:()=>void,onReadAsEpub?:()=>void,epubLoading?:boolean}){
  const scroll=useRef<HTMLDivElement>(null),surfaces=useRef(new Map<number,PageSurface>());
  const pageInfo=useRef(new Map<number,{zoom:number,status:string}>());
  const [status,setStatus]=useState('Carregando página…'),[toc,setToc]=useState<OutlineEntry[]>([]),[tocOpen,setTocOpen]=useState(false),[input,setInput]=useState(String(pdf.page));
@@ -64,13 +64,13 @@ export function PdfReader({doc,pdf,update,query,panel,toolbar,notebookTarget,onM
  },[pdf.zoom,pdf.fit,effectiveZoom,update]);
  const go=()=>{const page=Number(input);if(!Number.isInteger(page)||page<1||page>pdf.pages)return;update({page});setInput(String(page));};
  return <section className="pdf-reader" aria-label="Leitor PDF">
-  <div className="pdf-controls" data-focus-zone="controles PDF" role="group" aria-label="Navegação e visualização PDF">
+  {!fullscreen&&<div className="pdf-controls" data-focus-zone="controles PDF" role="group" aria-label="Navegação e visualização PDF">
    <button className="button" data-testid="pdf-toc" aria-controls={tocOpen?"pdf-outline":undefined} aria-expanded={tocOpen} onClick={()=>{setThumbOpen(false);setTocOpen(v=>!v);}}>Sumário</button>
    <button className="button" data-testid="pdf-thumbnails" aria-expanded={thumbnailsVisible} title="Mostrar miniaturas das páginas" onClick={toggleThumbnails}>Páginas</button>
    <button className="button" data-testid="pdf-prev" aria-label="Página anterior" disabled={pdf.layout==='spread'?spreadPages(pdf.page,pdf.pages)[0]===1:pdf.page===1} onClick={()=>turn(-1)}>‹</button>
    <form onSubmit={e=>{e.preventDefault();go();}}><input aria-label="Página atual" aria-describedby="pdf-page-help" required data-testid="pdf-page" type="number" min={1} max={pdf.pages} value={input} onChange={e=>setInput(e.target.value)}/><span data-testid="pdf-pagination" aria-label={"Total de "+pdf.pages+" páginas"}> / {pdf.pages}</span><button className="button" type="submit" data-testid="pdf-go-page" aria-label="Ir para a página informada">Ir</button><span className="a11y-only" id="pdf-page-help">Informe uma página de 1 a {pdf.pages} e pressione Enter ou Ir.</span></form>
    <button className="button" data-testid="pdf-next" aria-label="Próxima página" disabled={pdf.layout==='spread'?spreadPages(pdf.page,pdf.pages).at(-1)===pdf.pages:pdf.page===pdf.pages} onClick={()=>turn(1)}>›</button>
-   <button className="button" data-testid="pdf-zoom-out" aria-label="Reduzir zoom" disabled={pdf.fit==='manual'&&pdf.zoom===50} onClick={()=>changeZoom(-10)}>−</button><span data-testid="pdf-zoom">{shownZoom}%</span><button className="button" data-testid="pdf-zoom-in" aria-label="Aumentar zoom" disabled={pdf.fit==='manual'&&pdf.zoom===200} onClick={()=>changeZoom(10)}>+</button>
+   <button className="button" data-testid="pdf-zoom-out" aria-label="Reduzir zoom" disabled={pdf.fit==='manual'&&pdf.zoom<=50} onClick={()=>changeZoom(shownZoom>200?-25:-10)}>−</button><span data-testid="pdf-zoom">{shownZoom}%</span><button className="button" data-testid="pdf-zoom-in" aria-label="Aumentar zoom" disabled={pdf.fit==='manual'&&pdf.zoom>=500} onClick={()=>changeZoom(shownZoom>=200?25:10)}>+</button>
    <select className="pdf-layout-select" data-testid="pdf-layout" aria-label="Modo de leitura" value={pdf.layout} onChange={e=>update({layout:e.target.value as LayoutMode})}><option value="single">Página única</option><option value="continuous" disabled={pdf.pages>MAX_CONTINUOUS_PAGES}>Rolagem contínua</option><option value="spread">Duas páginas</option></select>
    <div className="pdf-fit" role="group" aria-label="Ajuste de página"><select data-testid="pdf-fit" aria-label="Ajuste da visualização" value={pdf.fit} onChange={e=>update({fit:e.target.value as FitMode})}><option value="manual">Zoom manual</option><option value="width">Ajustar à largura</option><option value="page">Página inteira</option></select><button className="button" data-testid="pdf-actual-size" aria-label="Restaurar zoom para 100 por cento" title="Restaurar zoom manual a 100%" onClick={()=>update({fit:'manual',zoom:100})}>100%</button></div>
    <div className="pdf-rotation" role="group" aria-label="Rotação da visualização">
@@ -80,7 +80,8 @@ export function PdfReader({doc,pdf,update,query,panel,toolbar,notebookTarget,onM
    </div>
    {!toolbar&&access.annotate&&<button className="button" data-testid="study-toggle-compact" aria-expanded={annotationsVisible} aria-controls="study-panel" title="Abrir painel de marcações locais" onClick={toggleAnnotations}>Marcações ({study.marks.length})</button>}
    <button className="button" data-testid="pdf-dark" aria-pressed={pdf.dark} onClick={()=>update({dark:!pdf.dark})} title="Inverte visualmente a página, inclusive imagens; não altera o PDF">Papel {pdf.dark?'claro':'escuro'}</button>
-  </div>
+   {onReadAsEpub&&<button className="button" data-testid="pdf-as-epub" disabled={epubLoading||!access.copy} onClick={onReadAsEpub} title="Visualizar este PDF em modo de leitura EPUB refluível (com papel escuro, fonte ajustável e imagens)">{epubLoading?'Preparando EPUB…':'Ler como EPUB'}</button>}
+  </div>}
   <div className="a11y-only" data-testid="pdf-page-announcement" role="status" aria-live="polite" aria-atomic="true">Página {pdf.page} de {pdf.pages}</div>
   {toolbar&&access.annotate&&<StudyToolbar study={study} drawing={drawing} visible={annotationsVisible} toggle={toggleAnnotations}/>}
   {access.protected&&<div className="pdf-message" data-testid="pdf-protection-status" role="status">PDF protegido · {access.copy?"seleção permitida":"seleção bloqueada"} · {access.annotate?"anotações locais permitidas":"anotações bloqueadas"}{access.passwordRequired?" · somente leitura por senha":""}. Permissões não são DRM absoluto.</div>}
@@ -91,6 +92,6 @@ export function PdfReader({doc,pdf,update,query,panel,toolbar,notebookTarget,onM
    if(e.key==='Home'||e.key==='End'){e.preventDefault();update({page:e.key==='Home'?1:pdf.pages});}}}>
    {pdf.layout==='single'?renderPage(pdf.page):pdf.layout==='spread'?<div className="pdf-spread" data-testid="pdf-spread">{spreadPages(pdf.page,pdf.pages).map(n=><div className="pdf-spread-item" data-active={n===pdf.page} key={n}>{renderPage(n)}<div className="pdf-page-label">Página {n} de {pdf.pages}</div></div>)}</div>:<PdfContinuous key={configuration} page={pdf.page} pages={pdf.pages} estimate={estimate} scroll={scroll} onPage={page=>update({page})} render={renderPage}/>}
   </div>{access.annotate&&annotationsVisible&&<StudyList study={study} update={update} close={closeAnnotations}/>}</div>
-  <div className="pdf-message" role="status" data-testid="pdf-status">{status||'PDF somente leitura · texto selecionável · Ctrl + rolagem: zoom'}</div>
+  {!fullscreen&&<div className="pdf-message" role="status" data-testid="pdf-status">{status||'PDF somente leitura · texto selecionável · Ctrl + rolagem: zoom'}</div>}
  </section>;
 }

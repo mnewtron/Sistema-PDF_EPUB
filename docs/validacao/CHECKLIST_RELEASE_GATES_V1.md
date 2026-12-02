@@ -65,6 +65,10 @@ Espaço reservado para registrar as novas melhorias planejadas antes ou em paral
 | `MEL-04` | Botão discreto de 3 barrinhas (`☰`) apenas no leitor EPUB para expandir/recolher a navegação pelos capítulos | EPUB / UI | Alta | F10-02B / F10-06 | Implementado (validar no app) |
 | `MEL-05` | Modo Tela Cheia sem menus em todo o app com `F11`, saindo com `Esc` ou `F11` novamente | UI / Atalhos | Alta | F10-06 | Implementado (validar no app) |
 | `MEL-06` | Atalho `Ctrl+W` para fechar aba ativa com diálogo de confirmação quando houver alteração/marcação no PDF na sessão | PDF / UI | Alta | F10-06 | Implementado (validar no app) |
+| `MEL-07` | Ajustes de experiência EPUB: botão `☰` abre apenas o Sumário (sem `Meu Espaço`), remoção do contorno azul de foco durante leitura com setas, margens maiores e persistência global das preferências visuais ao reabrir | EPUB / UI | Alta | F10-02B / F10-06 | Implementado (validar no app) |
+| `MEL-08` | Ampliar Zoom do leitor PDF até **500%** com renderização nítida em alta resolução (`devicePixelRatio` / limite de 20M px) | PDF / UI | Alta | F10-02B / F10-06 | Implementado (validar no app) |
+| `MEL-09` | Corrigir conversão **EPUB → PDF**: aceitar DOCTYPEs padrão W3C/NISO (sem entidades/DTDs arbitrárias), fallback HTML para entidades nomeadas, suporte a livros longos (até 1.000 capítulos / 16 MiB) e impressão via arquivo HTML temporário isolado | EPUB → PDF | Crítica | F10-02E / F10-06 | Implementado (validar no app) |
+| `MEL-10` | Botão **Ler como EPUB** no leitor PDF para abrir visualização refluível em memória (com papel escuro preto, tipografia ajustável e imagens) sem alterar o PDF | PDF / EPUB | Média | F10-06 | Implementado (validar no app) |
 
 ### Como adicionar novas melhorias
 Ao incluir um item na tabela acima, recomenda-se especificar:

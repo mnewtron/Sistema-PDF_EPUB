@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {PREF_KEY,readPreferences,toggle,shortcut,escapeAction,newWorkspace,addArea,selectArea,closeArea,closeOthers,closeAll,MAX_AREAS,addPdfArea,updatePdfArea,addEpubArea,updateEpubArea,pdfViewPreference,type PdfState} from './shell-model';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
 import type {EpubBook} from '../modules/epub/epub-engine';
+import type {EpubReadingState} from '../modules/epub/epub-model';
 import {readingState} from '../modules/epub/epub-model';
 import {Notebook} from '../modules/pdf/Notebook';
 import type {NotebookRow} from '../shared/contracts';
@@ -165,6 +166,43 @@ function App(){
   const dirtyPdfs=useRef(new Set<string>());
   const [confirmClose,setConfirmClose]=useState<{id:number;title:string;pdfKey:string}|null>(null);
   const confirmCloseRef=useRef<HTMLDialogElement>(null);
+  const [pdfEpubView,setPdfEpubView]=useState<{key:string;title:string;book:EpubBook;state:EpubReadingState}|null>(null);
+  const [pdfEpubLoading,setPdfEpubLoading]=useState(false);
+  const pdfEpubAbort=useRef<AbortController|null>(null);
+  const EPUB_STYLE_KEY='mr.epub.style.v1';
+  function readSavedEpubStyle():Partial<EpubReadingState>{
+    try{const raw=localStorage.getItem(EPUB_STYLE_KEY);return raw?JSON.parse(raw) as Partial<EpubReadingState>:{};}catch{return {};}
+  }
+  function writeSavedEpubStyle(state:EpubReadingState){
+    try{localStorage.setItem(EPUB_STYLE_KEY,JSON.stringify({font:state.font,family:state.family,paper:state.paper,margin:state.margin,line:state.line,toc:state.toc}));}catch{}
+  }
+  function closePdfEpubView(){
+    pdfEpubAbort.current?.abort();pdfEpubAbort.current=null;setPdfEpubLoading(false);
+    setPdfEpubView(prev=>{prev?.book.dispose();return null;});
+  }
+  async function openPdfAsEpub(areaId:number){
+    const area=workspaceRef.current.areas.find(a=>a.id===areaId),p=area?.pdf,doc=p&&pdfs.current.get(p.key);
+    if(!p||!doc||!area||pdfEpubLoading)return;
+    if(pdfAccess(doc).passwordRequired||!pdfAccess(doc).verified){setNotice('PDF protegido: visualização como EPUB bloqueada.');return;}
+    pdfEpubAbort.current?.abort();
+    const ctrl=new AbortController();pdfEpubAbort.current=ctrl;setPdfEpubLoading(true);
+    setNotice('Preparando visualização como EPUB (0/'+doc.numPages+')…');
+    try{
+      if(!epubModule.current)epubModule.current=await import('../modules/epub/epub-module');
+      const {pdfToVirtualEpubBook}=await import('../modules/pdf/conversion-render');
+      const book=await pdfToVirtualEpubBook(doc,area.title,ctrl.signal,(done,total)=>setNotice('Preparando visualização como EPUB ('+done+'/'+total+')…'));
+      if(ctrl.signal.aborted){book.dispose();return;}
+      const baseStyle=readSavedEpubStyle();
+      const state=readingState({...baseStyle,chapter:Math.max(0,Math.min(book.chapters.length-1,p.page-1)),fraction:0},book.chapters.length);
+      setPdfEpubView(prev=>{prev?.book.dispose();return {key:p.key,title:area.title,book,state};});
+      setNotice('');
+    }catch(e){
+      if(!ctrl.signal.aborted)setNotice(e instanceof Error?e.message:'Não foi possível abrir este PDF como EPUB.');
+    }finally{
+      if(pdfEpubAbort.current===ctrl)pdfEpubAbort.current=null;
+      setPdfEpubLoading(false);
+    }
+  }
   function applyFullscreen(next:boolean){
     setFullscreen(next);
     if(next)setContext(null);
@@ -172,7 +210,7 @@ function App(){
   }
   function performCloseTab(id:number){
     const area=workspaceRef.current.areas.find(a=>a.id===id);
-    if(area?.pdf)dirtyPdfs.current.delete(area.pdf.key);
+    if(area?.pdf){dirtyPdfs.current.delete(area.pdf.key);if(pdfEpubView?.key===area.pdf.key)closePdfEpubView();}
     const focused=document.activeElement?.closest('.tab-pair');
     if(focused?.contains(document.querySelector('[data-testid=area-'+id+']')))requestAnimationFrame(()=>{const nextId=workspaceRef.current.active;document.querySelector<HTMLElement>(nextId===0?'[data-testid=home-tab]':'[data-testid=area-'+nextId+']')?.focus();});
     setWorkspace(s=>closeArea(s,id));
@@ -240,7 +278,9 @@ function App(){
             const book=await module.loadEpub(file.bytes,file.name,signal);epubs.current.set(file.id,book);
             const saved=await window.marcialReader.loadEpubState(file.id).catch(()=>null);
             if(signal.aborted)break;
-            const state=readingState(saved?.ok?saved.value:null,book.chapters.length);
+            const rawSaved=saved?.ok?saved.value:null;
+            const isFreshDefault=!rawSaved||(rawSaved.chapter===0&&rawSaved.fraction===0&&rawSaved.font===12&&rawSaved.family==='original'&&rawSaved.paper==='light'&&rawSaved.margin===24&&rawSaved.line===1.6&&rawSaved.toc===true);
+            const state=readingState(isFreshDefault?{...rawSaved,...readSavedEpubStyle(),chapter:0,fraction:0}:rawSaved,book.chapters.length);
             setWorkspace(s=>addEpubArea(s,file.name,file.id,state));
           }
           pending.delete(file.id);
@@ -289,7 +329,7 @@ function App(){
   useEffect(()=>{
     const keys=new Set<string>();
     for(const area of workspace.areas){if(!area.epub)continue;const {key,state}=area.epub;keys.add(key);const serialized=JSON.stringify(state);
-      if(lastSaved.current.get(key)!==serialized){lastSaved.current.set(key,serialized);void window.marcialReader.saveEpubState(key,state).then(r=>{if(!r.ok){lastSaved.current.delete(key);setNotice('Não foi possível salvar a posição EPUB.');}}).catch(()=>{lastSaved.current.delete(key);setNotice('Não foi possível salvar a posição EPUB.');});}}
+      if(lastSaved.current.get(key)!==serialized){lastSaved.current.set(key,serialized);writeSavedEpubStyle(state);void window.marcialReader.saveEpubState(key,state).then(r=>{if(!r.ok){lastSaved.current.delete(key);setNotice('Não foi possível salvar a posição EPUB.');}}).catch(()=>{lastSaved.current.delete(key);setNotice('Não foi possível salvar a posição EPUB.');});}}
     for(const key of lastSaved.current.keys())if(!keys.has(key))lastSaved.current.delete(key);
   },[workspace.areas]);
   const historySaved=useRef(new Map<string,string>());
@@ -513,7 +553,7 @@ function App(){
             <article className="module"><div className="module-icon"><Icon name="book"/></div><h3>Leitura EPUB</h3><p>Sumário, temas de papel e tipografia.</p><span className="state">Integrado · validado</span></article>
             <article className="module"><div className="module-icon edit"><Icon name="edit"/></div><h3>Edição PDF</h3><p>Texto e imagens; validações de integridade.</p><span className="state">Laboratório restrito</span></article>
           </div><div className="subnote"><Icon name="check"/> PDF e EPUB preservados · marcações locais PDF e EPUB.</div>
-        </div>:active.pdf&&PdfReader&&pdfs.current.has(active.pdf.key)?<PdfReader key={active.pdf.key} pdf={active.pdf} doc={pdfs.current.get(active.pdf.key)!} query={highlight} notebookTarget={notebookTarget?.key===active.pdf.key?notebookTarget:undefined} panel={prefs.panel&&!fullscreen} toolbar={prefs.toolbar&&!fullscreen} onModified={()=>dirtyPdfs.current.add(active.pdf!.key)} update={patch=>changePdfView(active.id,patch)}/>:active.epub&&EpubReader&&epubs.current.has(active.epub.key)?<EpubReader key={active.epub.key} documentKey={active.epub.key} notebookTarget={notebookTarget?.key===active.epub.key?notebookTarget:undefined} showPanel={()=>setPrefs(p=>({...p,panel:true}))} book={epubs.current.get(active.epub.key)!} state={active.epub.state} panel={prefs.panel&&!fullscreen} toolbar={prefs.toolbar&&!fullscreen} fullscreen={fullscreen} update={patch=>setWorkspace(s=>updateEpubArea(s,active.id,patch))}/>:<div className="empty-area" data-focus-zone="área vazia"><div className="hero-icon"><Icon name="layout"/></div><h1>{active.title}</h1><p>Área de trabalho vazia. Abra um PDF ou EPUB em uma nova aba.</p><button className="button" onClick={()=>setWorkspace(s=>selectArea(s,0))}><Icon name="home"/> Ir para Início</button></div>}
+        </div>:active.pdf&&pdfEpubView&&pdfEpubView.key===active.pdf.key&&EpubReader?<div className="pdf-as-epub-wrap">{!fullscreen&&<div className="pdf-as-epub-bar"><button type="button" className="button" data-testid="pdf-as-epub-back" onClick={closePdfEpubView}>← Voltar para PDF</button><span>Visualizando <strong>{pdfEpubView.title}</strong> em modo EPUB refluível</span></div>}<EpubReader key={'pdf-epub-'+pdfEpubView.key} documentKey={pdfEpubView.key} showPanel={()=>setPrefs(p=>({...p,panel:true}))} book={pdfEpubView.book} state={pdfEpubView.state} panel={prefs.panel&&!fullscreen} toolbar={prefs.toolbar&&!fullscreen} fullscreen={fullscreen} update={patch=>setPdfEpubView(prev=>{if(!prev)return null;const next=readingState({...prev.state,...patch},prev.book.chapters.length);writeSavedEpubStyle(next);return {...prev,state:next};})}/></div>:active.pdf&&PdfReader&&pdfs.current.has(active.pdf.key)?<PdfReader key={active.pdf.key} pdf={active.pdf} doc={pdfs.current.get(active.pdf.key)!} query={highlight} notebookTarget={notebookTarget?.key===active.pdf.key?notebookTarget:undefined} panel={prefs.panel&&!fullscreen} toolbar={prefs.toolbar&&!fullscreen} fullscreen={fullscreen} onModified={()=>dirtyPdfs.current.add(active.pdf!.key)} onReadAsEpub={()=>void openPdfAsEpub(active.id)} epubLoading={pdfEpubLoading} update={patch=>changePdfView(active.id,patch)}/>:active.epub&&EpubReader&&epubs.current.has(active.epub.key)?<EpubReader key={active.epub.key} documentKey={active.epub.key} notebookTarget={notebookTarget?.key===active.epub.key?notebookTarget:undefined} showPanel={()=>setPrefs(p=>({...p,panel:true}))} book={epubs.current.get(active.epub.key)!} state={active.epub.state} panel={prefs.panel&&!fullscreen} toolbar={prefs.toolbar&&!fullscreen} fullscreen={fullscreen} update={patch=>setWorkspace(s=>updateEpubArea(s,active.id,patch))}/>:<div className="empty-area" data-focus-zone="área vazia"><div className="hero-icon"><Icon name="layout"/></div><h1>{active.title}</h1><p>Área de trabalho vazia. Abra um PDF ou EPUB em uma nova aba.</p><button className="button" onClick={()=>setWorkspace(s=>selectArea(s,0))}><Icon name="home"/> Ir para Início</button></div>}
       </main>
     </div>
     {libraryOpen&&<LibraryDialog close={closeLibrary} active={active?.pdf?.key??active?.epub?.key} title={active?.title} getMetadata={async()=>{const key=active?.pdf?.key??active?.epub?.key;if(!key)return EMPTY_METADATA;const pdf=pdfs.current.get(key);return pdf?(pdfAccess(pdf).passwordRequired||!pdfAccess(pdf).verified?EMPTY_METADATA:pdfLibraryMetadata(pdf)):epubs.current.get(key)?.metadata??EMPTY_METADATA;}} canOpen={!openDisabled} open={id=>{closeLibrary();void openDocuments('all',false,id);}}/>}

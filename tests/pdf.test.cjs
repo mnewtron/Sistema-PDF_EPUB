@@ -11,7 +11,7 @@ test('acentuação preservada e caixa ignorada',()=>assert.equal(s.matches('AÇ�
 test('consulta vazia ou muito longa não pesquisada',()=>{assert.equal(s.queryPattern('  '),null);assert.equal(s.queryPattern('a'.repeat(121)),null);});
 test('texto da página e snippet',()=>{const t=s.pageText([{str:'a',hasEOL:true},{str:'b'},{str:'c'}]);assert.equal(t,'a\nb c ');assert.equal(s.snippet(t,s.matches(t,'b')[0]),'a b c');});
 test('limites de resultados e texto',()=>{assert.equal(s.matches('a'.repeat(2000),'a').length,1000);assert.equal(s.pageText([{str:'x'.repeat(1000010)}]).length,1000000);});
-test('abas PDF independentes e limites',()=>{let w=m.addPdfArea(m.newWorkspace(),'A','a',2);w=m.addPdfArea(w,'B','b',10);w=m.updatePdfArea(w,1,{page:7,zoom:220,dark:true});assert.equal(w.areas[0].pdf.page,2);assert.equal(w.areas[0].pdf.zoom,200);assert.equal(w.areas[1].pdf.page,1);assert.equal(w.areas[1].pdf.dark,false);});
+test('abas PDF independentes e limites',()=>{let w=m.addPdfArea(m.newWorkspace(),'A','a',2);w=m.addPdfArea(w,'B','b',10);w=m.updatePdfArea(w,1,{page:7,zoom:520,dark:true});assert.equal(w.areas[0].pdf.page,2);assert.equal(w.areas[0].pdf.zoom,500);assert.equal(w.areas[1].pdf.page,1);assert.equal(w.areas[1].pdf.dark,false);});
 test('cinco abas reais e fechamento libera espaço',()=>{let w=m.newWorkspace();for(let i=0;i<6;i++)w=m.addPdfArea(w,'PDF '+i,''+i,1);assert.equal(w.areas.length,5);w=m.closeArea(w,1);assert.equal(m.addPdfArea(w,'Novo','new',2).areas.length,5);});
 test('ativos PDF confinados',()=>{assert.equal(assetKey('marcialreader://app/pdf-assets/cmaps/UniJIS-UTF16-H.bcmap'),'pdf-assets/cmaps/UniJIS-UTF16-H.bcmap');assert.equal(assetKey('marcialreader://app/assets/worker-123.mjs'),'assets/worker-123.mjs');assert.equal(assetKey('marcialreader://app/pdf-assets/other/foo.js'),null);assert.equal(assetKey('https://app/assets/worker-123.mjs'),null);});
 test('leitura preserva originais e aplica limite',async()=>{const before=await fs.readFile(a);assert.deepEqual(Buffer.from(await readPdf(a,MAX_FILE)),before);await assert.rejects(readPdf(a,10));assert.deepEqual(await fs.readFile(a),before);assert.ok(MAX_TOTAL>MAX_FILE);});
@@ -48,10 +48,10 @@ test('ajuste à largura e à página inteira preserva proporção e respeita ori
  assert.equal(view.readingScale('page',100,600,400,300,800),.5);
  assert.equal(view.readingScale('manual',125,400,600,1,1),1.25);
  assert.equal(view.readingScale('page',110,400,600,0,0),1.1);
- assert.equal(view.readingScale('width',110,10,10,10000,400),4);
+ assert.equal(view.readingScale('width',110,10,10,10000,400),5);
 });
-test('limites da renderização automática mantêm 8 milhões de pixels e 8192 por lado',()=>{
- for(const [w,h] of [[500,500],[10000,20000],[1,30000]]){const z=view.boundedScale(4,w,h);assert.ok(w*z<=8192.0001&&h*z<=8192.0001&&w*h*z*z<=8000000.001);}
+test('limites da renderização automática mantêm 20 milhões de pixels e 10000 por lado',()=>{
+ for(const [w,h] of [[500,500],[10000,20000],[1,30000]]){const z=view.boundedScale(5,w,h);assert.ok(w*z<=10000.0001&&h*z<=10000.0001&&w*h*z*z<=20000000.001);}
 });
 test('ajuste automático independente por aba; zoom manual desativa o ajuste',()=>{
  let w=m.addPdfArea(m.newWorkspace(),'A','a',3);w=m.addPdfArea(w,'B','b',2);

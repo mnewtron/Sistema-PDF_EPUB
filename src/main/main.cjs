@@ -116,12 +116,15 @@ async function start(){
     const isolated=session.fromPartition('marcialreader-office-print');
     isolated.setPermissionCheckHandler(()=>false);
     isolated.setPermissionRequestHandler((_wc,_p,cb)=>cb(false));
-    isolated.webRequest.onBeforeRequest((d,cb)=>cb({cancel:!d.url.startsWith('data:text/html,')}));
+    const tmpHtml=join(require('node:os').tmpdir(),'mr-office-print-'+require('node:crypto').randomUUID()+'.html');
+    await fsp.writeFile(tmpHtml,html,'utf8');
+    const fileUrl=require('node:url').pathToFileURL(tmpHtml).href;
+    isolated.webRequest.onBeforeRequest((d,cb)=>cb({cancel:d.url!==fileUrl}));
     const printer=new BrowserWindow({show:false,webPreferences:{...webPreferences,session:isolated}});
     printer.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     printer.webContents.on('will-navigate',e=>e.preventDefault());
-    try{await printer.loadURL('data:text/html,'+encodeURIComponent(html));return await printer.webContents.printToPDF({printBackground:true,pageSize:'A4',preferCSSPageSize:true});}
-    finally{printer.destroy();}
+    try{await printer.loadURL(fileUrl);return await printer.webContents.printToPDF({printBackground:true,pageSize:'A4',preferCSSPageSize:true});}
+    finally{printer.destroy();await fsp.unlink(tmpHtml).catch(()=>{});}
   }});
   for(const n of ['choose','import','export','clear'])ipcMain.handle('mr:office:'+n,officeService[n]);
   ocrLab=createOcrLab({getWindow:()=>win});

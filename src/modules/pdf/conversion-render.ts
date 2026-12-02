@@ -1,7 +1,8 @@
 import {AnnotationMode,OPS} from 'pdfjs-dist';
 import type {PDFDocumentProxy,PDFPageProxy} from 'pdfjs-dist';
 import type {EpubExportImage,EpubExportSection} from '../../shared/contracts';
-import {buildEpubBlocks,canConvert,imageDimensions,textFromItems,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat} from './conversion-model';
+import type {EpubBook,EpubChapter,EpubToc} from '../epub/epub-engine';
+import {buildEpubBlocks,canConvert,imageDimensions,textFromItems,MAX_EPUB_PAGES,MAX_IMAGE_BYTES,MAX_TEXT_BYTES,MAX_TOTAL_PIXELS,type ConvertFormat} from './conversion-model';
 export async function prepareConversion(doc:PDFDocumentProxy,pages:number[],format:Extract<ConvertFormat,'txt'|'png'|'jpeg'>,dpi:number,signal:AbortSignal,progress:(done:number)=>void){
  if(!canConvert(await doc.getPermissions()))throw Error('PDF protegido: conversão indisponível.');
  signal.throwIfAborted();
@@ -185,4 +186,47 @@ export async function prepareEpubSections(doc:PDFDocumentProxy,pages:number[],si
  signal.throwIfAborted();
  if(!withContent)throw Error('Nenhuma página contém texto ou imagem extraível. PDF digitalizado precisa de OCR.');
  return sections;
+}
+
+export async function pdfToVirtualEpubBook(doc:PDFDocumentProxy,title:string,signal:AbortSignal,progress:(done:number,total:number)=>void):Promise<EpubBook>{
+ const total=Math.min(doc.numPages,MAX_EPUB_PAGES);
+ const pages=Array.from({length:total},(_,i)=>i+1);
+ const sections=await prepareEpubSections(doc,pages,signal,done=>progress(done,total));
+ const images=new Map<string,string>();
+ const chapters:EpubChapter[]=[];
+ const toc:EpubToc[]=[];
+ type NodeItem=EpubChapter['nodes'][number];
+ for(let i=0;i<sections.length;i++){
+  const s=sections[i];
+  const nodes:NodeItem[]=[{tag:'h1',children:[s.title]}];
+  let len=s.title.length;
+  for(const b of s.blocks??[]){
+   const children:NodeItem[]=b.runs.map(r=>{
+    len+=r.text.length;
+    if(r.bold&&r.italic)return {tag:'strong',children:[{tag:'em',children:[r.text]}]};
+    if(r.bold)return {tag:'strong',children:[r.text]};
+    if(r.italic)return {tag:'em',children:[r.text]};
+    return r.text;
+   });
+   nodes.push({tag:b.kind,children});
+  }
+  for(const img of s.images??[]){
+   const bytes=new Uint8Array(img.bytes.byteLength);
+   bytes.set(img.bytes);
+   const url=URL.createObjectURL(new Blob([bytes],{type:img.mediaType}));
+   images.set(img.id,url);
+   nodes.push({tag:'figure',children:[{tag:'img',children:[],src:url,alt:img.alt}]});
+  }
+  chapters.push({path:'/pdf/page-'+(i+1)+'.xhtml',nodes,length:Math.max(len,1)});
+  toc.push({label:s.title,chapter:i,depth:0});
+ }
+ let disposed=false;
+ return {
+  title,
+  metadata:{title,author:'',publisher:'',date:'',language:'pt-BR',subject:'',cover:''},
+  chapters,
+  toc,
+  images,
+  dispose:()=>{if(disposed)return;disposed=true;for(const u of images.values())URL.revokeObjectURL(u);images.clear();chapters.length=0;toc.length=0;}
+ };
 }

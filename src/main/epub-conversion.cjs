@@ -131,9 +131,11 @@ function makeEpub(job){
  return zip(entries);
 }
 
+const SAFE_DOCTYPE=/<!DOCTYPE\s+(?:html(?:\s+PUBLIC\s+["']-\/\/W3C\/\/DTD\s+(?:XHTML|HTML)[^"']*["'](?:\s+["']https?:\/\/www\.w3\.org\/[^"']*["'])?)?|ncx\s+PUBLIC\s+["']-\/\/NISO\/\/DTD\s+ncx[^"']*["'](?:\s+["']https?:\/\/www\.daisy\.org\/[^"']*["'])?)\s*>/gi;
+
 async function epubParts(bytes){
  await validateArchive(bytes); // Includes DRM, unsafe names, duplicate entry, and expansion checks.
- const yauzl=require('yauzl'),maxPart=2*1024*1024,maxAll=40*1024*1024;
+ const yauzl=require('yauzl'),maxPart=4*1024*1024,maxAll=40*1024*1024;
  return new Promise((resolve,reject)=>yauzl.fromBuffer(bytes,{lazyEntries:true,validateEntrySizes:true,strictFileNames:true},(error,z)=>{
   if(error)return reject(Error('EPUB inválido.'));
   const parts=Object.create(null),names=new Set();let total=0,done=false;
@@ -144,7 +146,7 @@ async function epubParts(bytes){
    const n=e.fileName,lower=n.toLowerCase();
    if(names.has(lower)||n.length>320)return fail('Nome EPUB duplicado ou inválido.');names.add(lower);
    if(/\.(js|mjs)$/i.test(n))return fail('EPUB com conteúdo ativo bloqueado.');
-   if(!/\.(opf|xhtml|html|htm|xml)$/i.test(n)){z.readEntry();return;}
+   if(!/\.(opf|xhtml|html|htm|xml|ncx)$/i.test(n)){z.readEntry();return;}
    if(e.uncompressedSize>maxPart||(total+=e.uncompressedSize)>maxAll)return fail('XML EPUB excede os limites.');
    z.openReadStream(e,(err,s)=>{
     if(err)return fail('Entrada EPUB inválida.');
@@ -153,7 +155,8 @@ async function epubParts(bytes){
     s.on('data',c=>{size+=c.length;if(size>e.uncompressedSize||size>maxPart){s.destroy();fail('Entrada EPUB excede limites.');}else chunks.push(c);});
     s.on('end',()=>{if(done)return;try{
      if(size!==e.uncompressedSize)throw Error();
-     const value=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks));
+     const rawValue=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks));
+     const value=rawValue.replace(SAFE_DOCTYPE,'');
      if(/<!DOCTYPE|<!ENTITY/i.test(value))return fail('DTD/entidades EPUB bloqueadas.');
      parts[n]=value;z.readEntry();
     }catch{fail('EPUB não UTF-8 ou inválido.');}});

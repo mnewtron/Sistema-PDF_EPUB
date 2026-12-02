@@ -157,6 +157,9 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 .confirm-close-dialog h2{margin:0 0 8px;font-size:1.05rem}
 .confirm-close-dialog p{margin:0 0 16px;line-height:1.45;color:var(--muted)}
 .confirm-close-actions{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.pdf-as-epub-wrap{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.pdf-as-epub-bar{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--card);border-bottom:1px solid var(--border);font-size:12px;color:var(--muted);flex:none}
+.pdf-as-epub-bar strong{color:var(--text)}
 .epub-viewport{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;outline-offset:-2px}
 .epub-flow{width:100%;height:100%;column-fill:auto;overflow:visible;overflow-wrap:anywhere;direction:ltr;text-align:start;user-select:text;font-weight:300;letter-spacing:.01em;-webkit-font-smoothing:antialiased}
 .epub-flow :is(p,blockquote,li,dt,dd,td,th,figcaption){font-size:inherit;line-height:inherit}
@@ -314,10 +317,8 @@ input,select{font:inherit;background:var(--card);color:var(--text);border:1px so
 }
 .sidebar :is(button,[tabindex="0"]):focus{outline-color:#93c5fd}
 .primary:focus{outline-color:var(--on-primary)}
-.pdf-scroll:focus,.epub-viewport:focus{outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--card)}
-.epub-paper[data-paper=dark] .epub-viewport:focus{outline-color:#93c5fd;box-shadow:inset 0 0 0 5px #172136}
-.epub-paper[data-paper=black] .epub-viewport:focus{outline-color:#93c5fd;box-shadow:inset 0 0 0 5px #000}
-.epub-paper[data-paper=light] .epub-viewport:focus,.epub-paper[data-paper=sepia] .epub-viewport:focus{outline-color:#0a5cb0;box-shadow:inset 0 0 0 5px #fff}
+.pdf-scroll:focus{outline-offset:-3px;box-shadow:inset 0 0 0 5px var(--card)}
+.epub-viewport:focus,.epub-viewport:focus-visible{outline:none;box-shadow:none}
 .keyboard-help{width:min(660px,94vw);max-height:94vh;overflow:auto;padding:18px;border:1px solid var(--control-border);border-radius:12px;background:var(--card);color:var(--text)}
 .keyboard-help::backdrop{background:#02061799}
 .keyboard-help header{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}

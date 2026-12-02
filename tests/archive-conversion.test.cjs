@@ -25,6 +25,14 @@ test('F6-05C: EPUB inválido, protegido, DTD e JS rejeitados',async()=>{
  const base=[['mimetype','application/epub+zip'],['META-INF/container.xml','<container/>']];
  for(const n of ['META-INF/encryption.xml','script.js'])await assert.rejects(epubParts(zip([...base,[n,'x']])));
  await assert.rejects(epubParts(zip([base[0],['META-INF/container.xml','<!DOCTYPE x><x/>']])));
+ const safeDoctypeZip=zip([
+  ...base,
+  ['EPUB/package.opf','<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/></spine></package>'],
+  ['EPUB/c1.xhtml','<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><title>Cap 1</title></head><body><p>Olá mundo</p></body></html>']
+ ]);
+ const safeParts=await epubParts(safeDoctypeZip);
+ assert.match(safeParts['EPUB/c1.xhtml'],/Olá mundo/);
+ assert.doesNotMatch(safeParts['EPUB/c1.xhtml'],/<!DOCTYPE/i);
  await assert.rejects(epubParts(raw('invalido.epub')));await assert.rejects(epubParts(raw('caminho_invalido.epub')));
 });
 test('F6-05C: EPUB ativo rejeitado na extração, referências externas não seguidas',async()=>{

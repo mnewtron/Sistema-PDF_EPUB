@@ -21,7 +21,7 @@ test('ajustes PDF são independentes e reaparecem depois de fechar e reabrir SQL
 test('validação estrita de ajuste PDF e ausência de interferência com EPUB',t=>{
  const db=openStore(':memory:');t.after(()=>db.close());
  const epub=db.getEpubState(fp);db.setPdfView(fp,{fit:'width',zoom:100});
- for(const value of [{fit:'width',zoom:49},{fit:'manual',zoom:201},{fit:'page',zoom:101.5},{fit:'x',zoom:100},{fit:'width',zoom:100,extra:1},null])assert.throws(()=>db.setPdfView(fp,value));
+ for(const value of [{fit:'width',zoom:49},{fit:'manual',zoom:501},{fit:'page',zoom:101.5},{fit:'x',zoom:100},{fit:'width',zoom:100,extra:1},null])assert.throws(()=>db.setPdfView(fp,value));
  assert.throws(()=>db.getPdfView('bad'));assert.deepEqual(db.getPdfView(fp),{fit:'width',zoom:100});assert.deepEqual(db.getEpubState(fp),epub);
 });
 test('IPC de ajuste exige lease PDF e origem autorizada',async t=>{
@@ -46,7 +46,7 @@ test('biblioteca e ajuste persistem entre reinícios reais do banco e do serviç
 test('modelo de aba restaura ajuste e zoom sem mudar layout, orientação e página inicial',()=>{
  const w=addPdfArea(newWorkspace(),'A','a',3,{fit:'width',zoom:140});
  assert.deepEqual(w.areas[0].pdf,{key:'a',pages:3,page:1,fit:'width',zoom:140,dark:false,rotation:0,layout:'continuous'});
- assert.deepEqual(pdfViewPreference({fit:'bad',zoom:999}),{fit:'page',zoom:200});
+ assert.deepEqual(pdfViewPreference({fit:'bad',zoom:999}),{fit:'page',zoom:500});
  assert.deepEqual(pdfViewPreference(null),{fit:'page',zoom:100});
 });
 

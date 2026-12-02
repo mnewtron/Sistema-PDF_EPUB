@@ -9,17 +9,18 @@ const esc=s=>s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\uff
 const types=(parts)=>xml+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+parts.map(([p,t])=>'<Override PartName="/'+p+'" ContentType="application/vnd.openxmlformats-officedocument.'+t+'+xml"/>').join('')+'</Types>';
 const rel=(id,type,target)=>'<Relationship Id="'+id+'" Type="'+ns+'/'+type+'" Target="'+target+'"/>';
 const rels=a=>xml+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+a.join('')+'</Relationships>';
-function validateSections(sections){
- if(!Array.isArray(sections)||sections.length<1||sections.length>200)throw Error('Selecione até 200 seções/páginas.');
+function validateSections(sections,limits){
+ const maxSections=limits?.maxSections??200,maxText=limits?.maxText??MAX_TEXT,maxLines=limits?.maxLines??MAX_LINES;
+ if(!Array.isArray(sections)||sections.length<1||sections.length>maxSections)throw Error('Selecione até '+maxSections+' seções/páginas.');
  let bytes=0,lines=0;
  const result=sections.map(s=>{
-  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).sort().join(',')!=='lines,title'||typeof s.title!=='string'||!s.title.trim()||s.title.length>200||!Array.isArray(s.lines)||s.lines.length>MAX_LINES)throw Error('Seção inválida.');
+  if(!s||typeof s!=='object'||Array.isArray(s)||Object.keys(s).sort().join(',')!=='lines,title'||typeof s.title!=='string'||!s.title.trim()||s.title.length>200||!Array.isArray(s.lines)||s.lines.length>maxLines)throw Error('Seção inválida.');
   bytes+=Buffer.byteLength(s.title);lines+=s.lines.length;
   const content=s.lines.map(l=>{
    if(typeof l!=='string'||l.length>MAX_CELL||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ud800-\udfff\ufffe\uffff]/u.test(l))throw Error('Linha inválida ou muito longa.');
    bytes+=Buffer.byteLength(l);return l;
   });
-  if(bytes>MAX_TEXT||lines>MAX_LINES)throw Error('Conteúdo excede o limite de 512 KiB/4.000 linhas por conversão.');
+  if(bytes>maxText||lines>maxLines)throw Error('Conteúdo excede o limite de '+(maxText>=1024*1024?Math.round(maxText/(1024*1024))+' MiB':'512 KiB')+'/'+maxLines.toLocaleString('pt-BR')+' linhas por conversão.');
   return {title:s.title,lines:content};
  });
  if(!result.some(s=>s.lines.some(l=>l.trim())))throw Error('Nenhum texto extraível.');
@@ -74,8 +75,8 @@ function makeOffice(raw){
  const j=validateOfficeJob(raw);return ({docx,xlsx,pptx})[j.format](j.sections);
 }
 // Only typed, bounded text reaches the PDF printing renderer, not raw input files.
-function documentHtml(raw){
- const sections=validateSections(raw);
+function documentHtml(raw,limits){
+ const sections=validateSections(raw,limits);
  return '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; base-uri \'none\'; form-action \'none\'"><title>MarcialReader — conversão estrutural</title><style>@page{size:A4;margin:17mm}body{font:11pt Arial,sans-serif;line-height:1.5;color:#17243b}h1{font-size:18pt;color:#1256a0;break-after:avoid}p{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0}.section+.section{break-before:page}</style><body>'+sections.map(s=>'<section class="section"><h1>'+esc(s.title)+'</h1>'+s.lines.map(l=>'<p>'+esc(l)+'</p>').join('')+'</section>').join('')+'</body></html>';
 }
 module.exports={validateSections,validateOfficeJob,makeOffice,splitSlides,documentHtml};

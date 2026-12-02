@@ -15,6 +15,8 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
  const chapter=book.chapters[state.chapter];
  const timer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const [marks,setMarks]=useState<EpubMark[]>([]),[marksOpen,setMarksOpen]=useState(false),[color,setColor]=useState<EpubMarkColor>('yellow');
+ const [tocOverride,setTocOverride]=useState(false);
+ useEffect(()=>setTocOverride(false),[panel]);
  const [busy,setBusy]=useState(true),[loaded,setLoaded]=useState(false),[message,setMessage]=useState('Selecione um trecho e clique na ferramenta.');
  const pendingMark=useRef<EpubMark|null>(null),working=useRef(false),alive=useRef(false);
  const selected=useRef<ReturnType<typeof selectionAnchor>>(null);
@@ -82,7 +84,7 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
   if(unresolved)setMessage(unresolved+' marcação(ões) sem correspondência no capítulo; nenhuma foi deslocada.');
   return clearEpubHighlights;
  },[book,state.chapter,marks]);
- useLayoutEffect(()=>{measure();return()=>clearTimeout(timer.current);},[state.font,state.family,state.margin,state.line,state.fraction,panel,toolbar,state.toc,marksOpen]);
+ useLayoutEffect(()=>{measure();return()=>clearTimeout(timer.current);},[state.font,state.family,state.margin,state.line,state.fraction,panel,toolbar,state.toc,tocOverride,marksOpen,fullscreen]);
  useEffect(()=>{
   const h=host.current;if(!h)return;
   const ro=new ResizeObserver(queueMeasure);ro.observe(h);
@@ -110,11 +112,11 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
  const atEnd=state.chapter===book.chapters.length-1&&current===pages-1;
  const global=virtualPosition(book.chapters.map(c=>c.length),state.chapter,state.fraction,atEnd);
  const title=book.toc.find(t=>t.chapter===state.chapter)?.label??'Seção '+(state.chapter+1);
- const tocVisible=panel&&!marksOpen&&state.toc;
+ const tocVisible=!marksOpen&&state.toc&&(panel||tocOverride);
  function toggleToc(){
   if(marksOpen&&panel){setMarksOpen(false);update({toc:true});return;}
-  if(tocVisible){update({toc:false});return;}
-  setMarksOpen(false);update({toc:true});if(!panel)showPanel();
+  if(tocVisible){update({toc:false});setTocOverride(false);return;}
+  setMarksOpen(false);update({toc:true});if(!panel)setTocOverride(true);
  }
  return <section className="epub-reader" data-testid="epub-reader" aria-label="Leitor EPUB">
   {toolbar&&!fullscreen&&<div className="epub-tools" data-testid="epub-tools" data-focus-zone="configurações EPUB" role="group" aria-label="Configurações de leitura EPUB">
@@ -129,7 +131,7 @@ export function EpubReader({documentKey,book,state,update,panel,toolbar,fullscre
    {panel&&!fullscreen&&marksOpen&&<EpubMarkList marks={marks} busy={busy||!loaded} close={()=>setMarksOpen(false)} go={goMark} edit={(id,edit)=>changeMark({type:'edit',id,edit})} remove={id=>changeMark({type:'remove',id})} chapterTitle={n=>book.toc.find(t=>t.chapter===n)?.label??'Seção '+(n+1)}/>}
 
    {tocVisible&&!fullscreen&&<aside className="epub-outline" data-testid="epub-toc" data-focus-zone="sumário EPUB" aria-label="Sumário do EPUB"><strong>Sumário</strong>{book.toc.length?book.toc.map((t,i)=><button key={i} data-testid={'epub-toc-'+i} aria-current={t.chapter===state.chapter?"location":undefined} className={t.chapter===state.chapter?'selected':''} style={{paddingLeft:8+Math.min(5,t.depth)*10}} onClick={()=>jump(t)}>{t.label}</button>):book.chapters.map((_,i)=><button key={i} onClick={()=>update({chapter:i,fraction:0})}>Seção {i+1}</button>)}</aside>}
-   <div className="epub-paper" data-paper={state.paper} data-testid="epub-paper" style={{padding:'24px '+(state.margin+24)+'px'}}>
+   <div className="epub-paper" data-paper={state.paper} data-testid="epub-paper" style={{padding:'44px '+(state.margin+56)+'px'}}>
     {!fullscreen&&<button type="button" className="epub-toc-fab" data-testid="epub-toc-hamburger" aria-label={tocVisible?'Recolher navegação de capítulos':'Expandir navegação de capítulos'} aria-pressed={tocVisible} title={tocVisible?'Recolher capítulos':'Expandir capítulos'} onClick={toggleToc}><span aria-hidden="true" className="hamburger-bars"><span/><span/><span/></span></button>}
     <div className="epub-viewport" ref={host} data-testid="epub-viewport" tabIndex={0} data-focus-zone="leitura EPUB" role="region" aria-label={"Leitura EPUB, "+title+", página "+(current+1)+" de "+pages}>
      <div className="epub-flow" ref={flow} data-testid="epub-content" role="document" style={{fontSize:state.font+'pt',fontFamily:FONTS[state.family]||'"Segoe UI Light", "Segoe UI", system-ui, sans-serif',lineHeight:state.line}}/>
