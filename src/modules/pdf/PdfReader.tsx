@@ -49,7 +49,7 @@ export function PdfReader({doc,pdf,update,query,panel,toolbar,fullscreen=false,n
  function closeAnnotations(){study.setOpen(false);setPanelOverride(false);restoreFocus(toolbar?'[data-testid=study-toggle]':'[data-testid=study-toggle-compact]');}
  const handledTarget=useRef<number|undefined>(undefined);
  useEffect(()=>{if(!notebookTarget||handledTarget.current===notebookTarget.seq)return;const mark=study.marks.find(m=>m.id===notebookTarget.mark);if(mark){handledTarget.current=notebookTarget.seq;study.setOpen(true);setPanelOverride(!panel);study.go(mark,update);}},[notebookTarget,study.marks]);
- const drawing=useDrawing(study,pdf.zoom,surfaces,toolbar,pdf.rotation,pdf.layout,pdf.page,configuration);
+ const drawing=useDrawing(study,pdf.zoom,surfaces,toolbar,pdf.rotation,pdf.layout,pdf.page,configuration,scroll,access.annotate);
  useEffect(()=>{let live=true;setToc([]);outline(doc).then(t=>{if(live)setToc(t);}).catch(()=>{});return()=>{live=false;};},[doc]);
  useEffect(()=>{setInput(String(pdf.page));},[pdf.page]);
  function ready(n:number,zoom:number,status:string){pageInfo.current.set(n,{zoom,status});if(n===pdf.page){setEffectiveZoom(zoom);setStatus(status);}setRendered(r=>r+1);}
@@ -91,7 +91,7 @@ export function PdfReader({doc,pdf,update,query,panel,toolbar,fullscreen=false,n
    if(e.key==='PageDown'||e.key==='PageUp'){e.preventDefault();if(!e.repeat)turn(e.key==='PageDown'?1:-1);}
    if(e.key==='Home'||e.key==='End'){e.preventDefault();update({page:e.key==='Home'?1:pdf.pages});}}}>
    {pdf.layout==='single'?renderPage(pdf.page):pdf.layout==='spread'?<div className="pdf-spread" data-testid="pdf-spread">{spreadPages(pdf.page,pdf.pages).map(n=><div className="pdf-spread-item" data-active={n===pdf.page} key={n}>{renderPage(n)}<div className="pdf-page-label">Página {n} de {pdf.pages}</div></div>)}</div>:<PdfContinuous key={configuration} page={pdf.page} pages={pdf.pages} estimate={estimate} scroll={scroll} onPage={page=>update({page})} render={renderPage}/>}
-  </div>{access.annotate&&annotationsVisible&&<StudyList study={study} update={update} close={closeAnnotations}/>}</div>
-  {!fullscreen&&<div className="pdf-message" role="status" data-testid="pdf-status">{status||'PDF somente leitura · texto selecionável · Ctrl + rolagem: zoom'}</div>}
+  </div>{access.annotate&&annotationsVisible&&<StudyList study={study} update={update} close={closeAnnotations} onSelectImage={drawing.setSelectedImage}/>}</div>
+  {!fullscreen&&<div className="pdf-message" role="status" data-testid="pdf-status">{status||(access.annotate?'Texto selecionável · Ctrl+V cola imagem · Ctrl + rolagem: zoom · Ctrl+S: salvar cópia':'PDF protegido · somente leitura · Ctrl + rolagem: zoom')}</div>}
  </section>;
 }

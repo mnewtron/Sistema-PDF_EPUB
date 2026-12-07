@@ -140,7 +140,7 @@ function createPdfService(dialog,getWindow,preferences){
   async saveAnnotatedCopy(e,...args){
    if(!authorized(e,getWindow())||args.length!==2||typeof args[0]!=='string'||!(args[1] instanceof Uint8Array))return fail('Solicitação inválida.');
    const lease=leases.get(args[0]),bytes=Buffer.from(args[1].buffer,args[1].byteOffset,args[1].byteLength);
-   if(lease?.format!=='pdf'||lease.size>30*MIB||bytes.length<=lease.size||bytes.length>40*MIB||createHash('sha256').update(bytes.subarray(0,lease.size)).digest('hex')!==lease.fingerprint)return fail('Cópia inválida: original não preservado ou limite excedido.');
+   if(lease?.format!=='pdf'||lease.size>30*MIB||bytes.length<=lease.size||bytes.length>64*MIB||createHash('sha256').update(bytes.subarray(0,lease.size)).digest('hex')!==lease.fingerprint)return fail('Cópia inválida: original não preservado ou limite excedido.');
    if(saving)return fail('Uma gravação já está em andamento.');saving=true;
    const guard=dest=>{if(!authorized(e,getWindow())||leases.get(args[0])!==lease)throw Error('Gravação cancelada.');validatePdfCopyTarget(dest);};
    try{

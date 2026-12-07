@@ -14,7 +14,7 @@
 .brand-button:hover{background:var(--mr-hover)}
 .upper .ribbon-tabs button{border-radius:7px 7px 4px 4px}
 .upper .ribbon-tabs button[aria-pressed=true]{background:var(--mr-selected);color:var(--mr-selected-text);border-bottom-color:var(--mr-blue)}
-.upper .command-group{border-radius:9px;--group-accent:var(--mr-blue)}
+.upper .command-group{border-radius:8px;--group-accent:var(--mr-blue)}
 .command-group[data-accent=cyan]{--group-accent:var(--mr-cyan)}
 .command-group[data-accent=violet]{--group-accent:var(--mr-violet)}
 .command-group[data-accent=rose]{--group-accent:var(--mr-rose)}
@@ -34,6 +34,7 @@
 .about-brand{display:flex;align-items:center;gap:16px;margin:14px 0;padding:15px;background:var(--surface);border-radius:12px;flex-wrap:wrap}
 .about-brand img{max-width:100%;object-fit:contain}.about-brand h3{margin:0;font-size:22px}.about-brand p{margin:4px 0}.about-status{font-weight:700;color:var(--success)}
 .about-details{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}.about-details dt{font-weight:700}.about-details dd{margin:0;color:var(--muted);overflow-wrap:anywhere}
+.about-lab-toggle{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:flex;justify-content:flex-end}
 @media(max-width:540px){.about-details{grid-template-columns:1fr;gap:4px}}
 @media(prefers-reduced-motion:no-preference){
  .upper button,.tabstrip button,.side-link,.home-content button{transition:box-shadow 140ms ease}

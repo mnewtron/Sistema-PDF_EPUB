@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react';
 import type {NotebookData,NotebookFilter,NotebookFormat,NotebookRow} from '../../shared/contracts';
 const EMPTY:NotebookFilter={documentId:'',color:'',type:'',tag:'',query:'',sourceFormat:'',commented:false,order:'source'};
 const COLORS={yellow:'Amarelo',green:'Verde',blue:'Azul',pink:'Rosa',purple:'Roxo',black:'Preto',red:'Vermelho'};
-const TYPES={highlight:'Marca-texto',underline:'Sublinhado',strikeout:'Tachado',freehand:'Lápis',arrow:'Seta',rectangle:'Retângulo',ellipse:'Círculo / elipse',note:'Anotação',freetext:'Texto livre'};
+const TYPES={highlight:'Marca-texto',underline:'Sublinhado',strikeout:'Tachado',freehand:'Lápis',arrow:'Seta',rectangle:'Retângulo',ellipse:'Círculo / elipse',note:'Anotação',freetext:'Texto livre',image:'Imagem'};
 const PAGE=50;
 export function Notebook({close,go,initialDocument}:{close:()=>void;go:(row:NotebookRow)=>void;initialDocument:string|null}){
  const [filter,setFilter]=useState<NotebookFilter>(EMPTY),[data,setData]=useState<NotebookData|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[format,setFormat]=useState<NotebookFormat>('txt'),[group,setGroup]=useState<'document'|'color'|'tag'|'none'>('document'),[visible,setVisible]=useState(PAGE),[revision,setRevision]=useState(0);

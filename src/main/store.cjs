@@ -6,8 +6,38 @@ const VERSION=4;
 const MAX_LIBRARY=1000;
 const DEFAULTS=Object.freeze({theme:'light',panel:true,toolbar:true,compact:true});
 const COLORS=['yellow','green','blue','pink','purple','black','red'];
-const TYPES=['highlight','underline','strikeout','freehand','arrow','rectangle','ellipse','note','freetext'];
+const TYPES=['highlight','underline','strikeout','freehand','arrow','rectangle','ellipse','note','freetext','image'];
 const TEXT_TYPES=TYPES.slice(0,3);
+const MAX_PDF_IMAGES=60,MAX_PDF_IMAGE_DATA_URL=3_000_000,MAX_PDF_IMAGES_BYTES=24*1024*1024;
+function validImageDataUrl(value){
+  if(typeof value!=='string'||value.length<33||value.length>MAX_PDF_IMAGE_DATA_URL)throw Error('Imagem inválida.');
+  const png='data:image/png;base64,',jpeg='data:image/jpeg;base64,';
+  const isPng=value.startsWith(png),isJpeg=value.startsWith(jpeg);
+  if(!isPng&&!isJpeg)throw Error('Formato de imagem inválido.');
+  const b64=value.slice(isPng?png.length:jpeg.length);
+  if(!b64||!/^[A-Za-z0-9+/]+={0,2}$/.test(b64))throw Error('Imagem inválida.');
+  const raw=Buffer.from(b64,'base64');
+  if(raw.toString('base64')!==b64)throw Error('Imagem inválida.');
+  if(isPng){
+    if(raw.length<45||!raw.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||raw.readUInt32BE(8)!==13||raw.toString('ascii',12,16)!=='IHDR'||raw.readUInt32BE(16)<1||raw.readUInt32BE(16)>4096||raw.readUInt32BE(20)<1||raw.readUInt32BE(20)>4096)throw Error('PNG inválido.');
+  }else{
+    if(raw.length<15||raw[0]!==255||raw[1]!==216||raw.lastIndexOf(Buffer.from([255,217]))<2)throw Error('JPEG inválido.');
+  }
+  return value;
+}
+function validImageAnchor(value,requireImage=true){
+  const hasFull=exact(value,['page','rects','image','imageSize']);
+  const hasGeom=exact(value,['page','rects']);
+  if(requireImage?!hasFull:(!hasFull&&!hasGeom))throw Error('Localizador de imagem inválido.');
+  if(!Number.isSafeInteger(value.page)||value.page<1||value.page>1000000||!Array.isArray(value.rects)||value.rects.length!==1)throw Error('Localizador de imagem inválido.');
+  const r=value.rects[0];
+  if(!Array.isArray(r)||r.length!==4||r.some(x=>typeof x!=='number'||!Number.isFinite(x)||x<0||x>1)||r[0]>=r[2]||r[1]>=r[3])throw Error('Geometria da imagem inválida.');
+  if(hasFull){
+    validImageDataUrl(value.image);
+    if(!Array.isArray(value.imageSize)||value.imageSize.length!==2||value.imageSize.some(n=>!Number.isInteger(n)||n<1||n>4096))throw Error('Dimensões da imagem inválidas.');
+  }
+  return value;
+}
 function freeText(value){const t=text(value,1000,1);if(t!==t.replace(/\r\n?/g,'\n').normalize('NFC').trim()||t.split('\n').length>20||!/^[\x20-\x7e\xa0-\xff\n\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]+$/u.test(t))throw Error('Texto livre inválido.');return t;}
 function validColor(color,type){return COLORS.includes(color)&&(type==='freetext'||!['black','red'].includes(color));}
 function exact(value,keys){
@@ -253,11 +283,48 @@ function openStore(filename){
     db.prepare('INSERT INTO documents VALUES(?,?,?,?,?)').run(value.id,fp,title,data.format,new Date().toISOString());
     return value;
   }
+  // Imagens anotadas em PDF: mantem schema 4 inalterado, vinculadas ao SHA-256 do PDF.
+  const PDF_IMAGES_PREFIX='pdf.images.v1.';
+  function readPdfImages(fp){
+    fingerprint(fp);
+    const row=db.prepare('SELECT value FROM preferences WHERE key=?').get(PDF_IMAGES_PREFIX+fp);
+    if(!row)return [];
+    const items=JSON.parse(row.value);
+    if(!Array.isArray(items)||items.length>MAX_PDF_IMAGES)throw Error('Lista de imagens inválida.');
+    const seen=new Set();
+    return items.map(m=>{
+      if(!exact(m,['id','type','color','page','anchor','quote','note','tag'])||m.type!=='image'||!validColor(m.color,'image')||seen.has(id(m.id)))throw Error('Imagem anotada inválida.');
+      const a=validImageAnchor(m.anchor,true);
+      if(m.page!==a.page)throw Error('Imagem anotada inválida.');
+      seen.add(m.id);
+      return {id:m.id,type:'image',color:m.color,page:a.page,anchor:a,quote:text(m.quote,300),note:text(m.note,4000),tag:text(m.tag,100)};
+    });
+  }
+  function writePdfImages(fp,items){
+    fingerprint(fp);
+    if(!items.length){db.prepare('DELETE FROM preferences WHERE key=?').run(PDF_IMAGES_PREFIX+fp);return;}
+    if(items.length>MAX_PDF_IMAGES)throw Error('Limite de '+MAX_PDF_IMAGES+' imagens por PDF.');
+    const serialized=JSON.stringify(items);
+    if(Buffer.byteLength(serialized,'utf8')>MAX_PDF_IMAGES_BYTES)throw Error('Limite de tamanho de imagens neste PDF excedido.');
+    db.prepare('INSERT INTO preferences(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(PDF_IMAGES_PREFIX+fp,serialized);
+  }
   function addAnnotation(data){
     if(!exact(data,['documentId','type','color','anchor','quote','note','tag'])||!TYPES.includes(data.type)||!validColor(data.color,data.type))throw Error('Marcação inválida.');
-    const doc=id(data.documentId),a=anchor(data.anchor,data.type),quote=data.type==='freetext'?freeText(data.quote):text(data.quote,8000,TEXT_TYPES.includes(data.type)?1:0),note=text(data.note,4000,data.type==='note'?1:0),tag=text(data.tag,100);
-    const record=db.prepare("SELECT format FROM documents WHERE id=?").get(doc);
+    const doc=id(data.documentId);
+    const record=db.prepare("SELECT format,fingerprint FROM documents WHERE id=?").get(doc);
     if(!record||record.format!=='pdf')throw Error('PDF não registrado.');
+    if(data.type==='image'){
+      const a=validImageAnchor(data.anchor,true),quote=text(data.quote,300),note=text(data.note,4000),tag=text(data.tag,100);
+      const existing=readPdfImages(record.fingerprint);
+      const sqlCount=db.prepare('SELECT count(*) AS n FROM annotations WHERE doc_id=?').get(doc).n;
+      if(sqlCount+existing.length>=500)throw Error('Limite de 500 marcações.');
+      if(existing.length>=MAX_PDF_IMAGES)throw Error('Limite de '+MAX_PDF_IMAGES+' imagens por PDF.');
+      const key=randomUUID();
+      existing.push({id:key,type:'image',color:data.color,page:a.page,anchor:a,quote,note,tag});
+      writePdfImages(record.fingerprint,existing);
+      return key;
+    }
+    const a=anchor(data.anchor,data.type),quote=data.type==='freetext'?freeText(data.quote):text(data.quote,8000,TEXT_TYPES.includes(data.type)?1:0),note=text(data.note,4000,data.type==='note'?1:0),tag=text(data.tag,100);
     const key=randomUUID(),first=[...a.rects].sort((u,v)=>u[1]-v[1]||u[0]-v[0])[0];
     db.prepare('INSERT INTO annotations(id,doc_id,type,color,page,anchor,quote,note,tag,y,x,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
       .run(key,doc,data.type,data.color,a.page,JSON.stringify(a),quote,note,tag,first[1],first[0],new Date().toISOString());
@@ -272,15 +339,40 @@ function openStore(filename){
     if(filter.tag!==undefined){where+=' AND tag=?';args.push(text(filter.tag,100));}
     // Limite de prova de conceito. Paginação e exportação em fluxo na fase de
     // anotações; não truncar silenciosamente a coleção.
-    const rows=db.prepare('SELECT id,type,color,page,anchor,quote,note,tag FROM annotations WHERE '+where+' ORDER BY page,y,x,id LIMIT 501').all(...args);
-    if(rows.length>500)throw Error('Coleção excede o limite desta prova.');
-    return rows.map(row=>({...row,anchor:JSON.parse(row.anchor)}));
+    const rows=filter.type==='image'?[]:db.prepare('SELECT id,type,color,page,anchor,quote,note,tag FROM annotations WHERE '+where+' ORDER BY page,y,x,id LIMIT 501').all(...args);
+    const parsed=rows.map(row=>({...row,anchor:JSON.parse(row.anchor)}));
+    const record=db.prepare("SELECT format,fingerprint FROM documents WHERE id=?").get(doc);
+    if(record&&record.format==='pdf'&&(!filter.type||filter.type==='image')){
+      for(const img of readPdfImages(record.fingerprint)){
+        if(filter.color!==undefined&&img.color!==filter.color)continue;
+        if(filter.tag!==undefined&&img.tag!==filter.tag)continue;
+        parsed.push(img);
+      }
+    }
+    if(parsed.length>500)throw Error('Coleção excede o limite desta prova.');
+    parsed.sort((u,v)=>{
+      const ur=[...u.anchor.rects].sort((a,b)=>a[1]-b[1]||a[0]-b[0])[0];
+      const vr=[...v.anchor.rects].sort((a,b)=>a[1]-b[1]||a[0]-b[0])[0];
+      return u.page-v.page||ur[1]-vr[1]||ur[0]-vr[0]||u.id.localeCompare(v.id);
+    });
+    return parsed;
   }
   function notebookRows(limit){
     if(!Number.isInteger(limit)||limit<1||limit>2000)throw Error('Limite inválido.');
     const rows=db.prepare('SELECT a.id,a.doc_id AS documentId,d.title,a.type,a.color,a.page,a.anchor,a.quote,a.note,a.tag FROM annotations a JOIN documents d ON d.id=a.doc_id WHERE d.format=\'pdf\' ORDER BY d.title COLLATE NOCASE,d.id,a.page,a.y,a.x,a.id LIMIT ?').all(limit+1);
     if(rows.length>limit)throw Error('Limite de consulta excedido.');
     const result=rows.map(row=>({...row,anchor:JSON.parse(row.anchor)}));
+    const imageKeys=db.prepare("SELECT key FROM preferences WHERE key GLOB 'pdf.images.v1.*' ORDER BY key LIMIT 2001").all();
+    if(imageKeys.length>2000)throw Error('Limite de PDFs com imagens excedido.');
+    for(const {key} of imageKeys){
+      const hash=key.slice(PDF_IMAGES_PREFIX.length);fingerprint(hash);
+      const doc=db.prepare("SELECT id,title FROM documents WHERE fingerprint=? AND format='pdf'").get(hash);
+      if(!doc)continue;
+      for(const mark of readPdfImages(hash)){
+        if(result.length>=limit)throw Error('Limite de consulta excedido.');
+        result.push({...mark,documentId:doc.id,title:doc.title});
+      }
+    }
     // Include legacy marks created before the EPUB was registered in the study index.
     const keys=db.prepare("SELECT key FROM preferences WHERE key GLOB 'epub.marks.v1.*' ORDER BY key LIMIT 2001").all();
     if(keys.length>2000)throw Error('Limite de livros com marcações excedido.');
@@ -299,7 +391,25 @@ function openStore(filename){
   }
   function updateAnnotation(documentId,annotationId,data){
     const doc=id(documentId),key=id(annotationId),row=db.prepare('SELECT type,page,anchor FROM annotations WHERE doc_id=? AND id=?').get(doc,key);
-    if(!row)return false;
+    if(!row){
+      const record=db.prepare("SELECT format,fingerprint FROM documents WHERE id=?").get(doc);
+      if(!record||record.format!=='pdf')return false;
+      const items=readPdfImages(record.fingerprint),idx=items.findIndex(m=>m.id===key);
+      if(idx<0)return false;
+      const current=items[idx];
+      if(!data||!validColor(data.color,'image'))throw Error('Edição inválida.');
+      const withAnchor=exact(data,['color','note','tag','anchor']),withoutAnchor=exact(data,['color','note','tag']);
+      if(!withAnchor&&!withoutAnchor)throw Error('Edição de imagem inválida.');
+      let nextAnchor=current.anchor;
+      if(withAnchor){
+        const a=validImageAnchor(data.anchor,false);
+        if(a.page!==current.page)throw Error('Geometria divergente.');
+        nextAnchor={page:current.page,rects:a.rects,image:current.anchor.image,imageSize:current.anchor.imageSize};
+      }
+      items[idx]={...current,color:data.color,note:text(data.note,4000),tag:text(data.tag,100),anchor:nextAnchor};
+      writePdfImages(record.fingerprint,items);
+      return true;
+    }
     if(!data||!validColor(data.color,row.type))throw Error('Edição inválida.');
     if(row.type==='freetext'){
       if(!exact(data,['color','note','tag','quote','anchor']))throw Error('Edição de texto inválida.');
@@ -312,14 +422,21 @@ function openStore(filename){
     return db.prepare('UPDATE annotations SET color=?,note=?,tag=? WHERE doc_id=? AND id=?').run(data.color,text(data.note,4000,row.type==='note'?1:0),text(data.tag,100),doc,key).changes===1;
   }
   function removeAnnotation(documentId,annotationId){
-    return db.prepare('DELETE FROM annotations WHERE doc_id=? AND id=?').run(id(documentId),id(annotationId)).changes===1;
+    const doc=id(documentId),key=id(annotationId);
+    if(db.prepare('DELETE FROM annotations WHERE doc_id=? AND id=?').run(doc,key).changes===1)return true;
+    const record=db.prepare("SELECT format,fingerprint FROM documents WHERE id=?").get(doc);
+    if(!record||record.format!=='pdf')return false;
+    const items=readPdfImages(record.fingerprint),next=items.filter(m=>m.id!==key);
+    if(next.length===items.length)return false;
+    writePdfImages(record.fingerprint,next);
+    return true;
   }
   function exportStudy(documentId,filter={}){
     const doc=db.prepare('SELECT title FROM documents WHERE id=?').get(id(documentId));
     if(!doc)throw Error('Documento não registrado.');
     const rows=listAnnotations(documentId,filter);
     // TXT apenas nesta prova. Dados não interpretados como HTML, SQL ou Markdown.
-    const kinds={highlight:'Marca-texto',underline:'Sublinhado',strikeout:'Tachado',freehand:'Lápis',arrow:'Seta',rectangle:'Retângulo',ellipse:'Elipse',note:'Nota',freetext:'Texto livre'},colors={yellow:'Amarelo',green:'Verde',blue:'Azul',pink:'Rosa',purple:'Roxo',black:'Preto',red:'Vermelho'};
+    const kinds={highlight:'Marca-texto',underline:'Sublinhado',strikeout:'Tachado',freehand:'Lápis',arrow:'Seta',rectangle:'Retângulo',ellipse:'Elipse',note:'Nota',freetext:'Texto livre',image:'Imagem'},colors={yellow:'Amarelo',green:'Verde',blue:'Azul',pink:'Rosa',purple:'Roxo',black:'Preto',red:'Vermelho'};
     return [doc.title,'Trechos selecionados: '+rows.length,'',...rows.flatMap(r=>[
       'Página '+r.page+' | '+kinds[r.type]+' | '+colors[r.color]+(r.tag?' | '+r.tag:''),
       r.quote,...(r.note?['Nota: '+r.note]:[]),''

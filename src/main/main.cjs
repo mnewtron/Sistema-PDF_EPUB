@@ -1835,6 +1835,12 @@ async function runSmoke(){
       assert.deepEqual([processSource,scanSource,protectedSource,advSource].map(p=>fs.readFileSync(p).toString('base64')),sourceHashes);
     }finally{dialog.showOpenDialog=open;dialog.showSaveDialog=save;}
   });
+  const setLabMode=async enabled=>{
+    await click('about-open');await expect(present('about-lab-toggle'),true);
+    if((await run("document.querySelector('[data-testid=about-lab-toggle]')?.getAttribute('aria-pressed')"))!==String(enabled))await click('about-lab-toggle');
+    await click('about-close');await expect(present('about-dialog'),false);
+  };
+  await setLabMode(true);
   await require('./quality-phase5.cjs').runPhase5Checks({run,check,expect,click,present,dialog,tempProfile,editorLab,structureLab,epubEditor});
   await require('./quality-phase6.cjs').runPhase6Checks({run,check,expect,click,present});
   await require('./quality-ocr-pdf.cjs').runOcrPdfChecks({run,check,expect,click,present,dialog,tempProfile,advOpen,advClose,chooseLayout,setPage,activePage,setSearch,searchCount});
@@ -1856,15 +1862,18 @@ async function runSmoke(){
   await require('./quality-ai-study.cjs').runStudyChecks({run,check,expect,click,present,advClose,dialog,tempProfile});
   await require('./quality-ai-materials.cjs').runMaterialChecks({run,check,expect,click,present,advClose,dialog,tempProfile});
   await require('./quality-ai-index.cjs').runIndexChecks({run,check,expect,click,present,advClose,dialog});
+  await setLabMode(false);
   await require('./quality-branding.cjs').runBrandingChecks({win,run,check,expect,click});
   await require('./quality-menu.cjs').runMenuChecks({win,run,check,expect,click});
   await require('./quality-accessibility.cjs').runAccessibilityChecks({win,run,check,expect,click,advOpen,advClose,fixtureA,epub3});
   await require('./quality-robustness.cjs').runRobustnessChecks({app,win,run,check,expect,click,dialog,pdfService,advClose,startupReadyMs});
   await require('./quality-reading-f1002b.cjs').runReadingChecks({run,check,expect,click,dialog,advOpen,advClose,chooseLayout,pdfService});
   await require('./quality-catalog-f1002c.cjs').runCatalogChecks({run,check,expect,click,selectValue,orgInput,advOpen,advClose,store,dialog,tempProfile});
+  await setLabMode(true);
   await require('./quality-workflow-f1002def.cjs').runWorkflowChecks({run,check,expect,click,present,selectValue,orgInput,advOpen,advClose,dialog,tempProfile,fixtureA});
   await require('./quality-performance-f1003.cjs').runPerformanceChecks({app,run,check,expect,click,advOpen,advClose,pdfService});
   await require('./quality-evidence-f1004.cjs').runEvidenceChecks({run,check,expect,click,present,advClose,dialog});
+  await setLabMode(false);
   await check('motores_carregados_sob_demanda',async()=>{
     for(const name of ['pdf-module-','epub-module-','pdf.worker'])assert.ok([...requestedAssets].some(n=>n.startsWith('assets/'+name)),name);
   });

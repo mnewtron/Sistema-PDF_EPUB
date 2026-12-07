@@ -103,7 +103,7 @@ export function PdfSurface({doc,pdf,page,width,height,query,surfaces,study,drawi
   }
   return()=>{cancelAnimationFrame(frame);container.replaceChildren();for(const span of spans)span.classList.remove('search-mark');};
  },[query,g,pdf.key,page]);
- return <div className="pdf-paper" data-testid={active?'pdf-paper':'pdf-paper-extra'} data-page={page} data-dark={pdf.dark} ref={paper} onPointerDown={()=>{if(pdf.layout==='spread')onActivate(page);}} onPointerUp={drawing.textUp}>
+ return <div className="pdf-paper" data-testid={active?'pdf-paper':'pdf-paper-extra'} data-page={page} data-dark={pdf.dark} ref={paper} onPointerDown={e=>{if(pdf.layout==='spread')onActivate(page);if(drawing.selectedImage&&!(e.target instanceof HTMLElement&&e.target.closest('.study-image-item')))drawing.setSelectedImage(null);}} onPointerUp={drawing.textUp}>
   <canvas ref={canvas} aria-hidden="true"/><div ref={layer} className="textLayer" role="document" aria-label={"Texto extraível da página "+page} data-testid={active?'pdf-text':'pdf-text-extra'}/><div className="pdf-search-markers" ref={markers} aria-hidden="true"/><StudyOverlay study={study} drawing={drawing} g={g} page={page}/>
  </div>;
 }

@@ -2,23 +2,47 @@ import type {PDFDocumentProxy} from 'pdfjs-dist';
 import {AnnotationEditorType} from 'pdfjs-dist';
 import type {StoredMark} from '../../shared/contracts';
 import {freeTextRgb} from './free-text-model';
+import {dataUrlToBytes} from './image-annotation';
 import {loadPdf,disposePdf} from './pdf-engine';
 type Pt=[number,number];
 type Box=[number,number,number,number];
 const COLORS={black:[23,33,54],red:[185,28,28],yellow:[250,204,21],green:[34,197,94],blue:[56,189,248],pink:[236,72,153],purple:[167,139,250]};
-const LABELS={highlight:'Marca-texto',underline:'Sublinhado',strikeout:'Tachado',freehand:'Lápis',arrow:'Seta',rectangle:'Retângulo',ellipse:'Círculo / elipse',note:'Anotação',freetext:'Texto livre'};
+const LABELS={highlight:'Marca-texto',underline:'Sublinhado',strikeout:'Tachado',freehand:'Lápis',arrow:'Seta',rectangle:'Retângulo',ellipse:'Círculo / elipse',note:'Anotação',freetext:'Texto livre',image:'Imagem'};
 const PREFIX='pdfjs_internal_editor_mr_';
 const MIB=1024*1024;
 function bounds(points:Pt[],pad=0):Box{
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);return [Math.min(...xs)-pad,Math.min(...ys)-pad,Math.max(...xs)+pad,Math.max(...ys)+pad];
+}
+function commentFor(mark:StoredMark){
+ return [LABELS[mark.type],mark.tag?'Etiqueta: '+mark.tag:'',mark.note?'Comentário: '+mark.note:''].filter(Boolean).join('\n');
+}
+function popupFor(rect:Box,contents:string){
+ return {contents,deleted:false,rect:[rect[2]+4,rect[3]-100,rect[2]+184,rect[3]]};
+}
+export function serializeImageMark(mark:StoredMark,view:number[],bitmap:ImageBitmap){
+ const [x0,y0,x1,y1]=view;
+ const xy=([x,y]:Pt):Pt=>[x0+x*(x1-x0),y1-y*(y1-y0)];
+ const [l,t,r,b]=mark.anchor.rects[0];
+ const rect=bounds([xy([l,t]),xy([r,t]),xy([l,b]),xy([r,b])]);
+ const hasComment=!!(mark.tag||mark.note);
+ return {
+  pageIndex:mark.page-1,
+  annotationType:AnnotationEditorType.STAMP,
+  rect,
+  rotation:0,
+  user:'MarcialReader',
+  bitmapId:'mr_img_'+mark.id,
+  bitmap,
+  ...(hasComment?{popup:popupFor(rect,commentFor(mark))}:{})
+ };
 }
 export function serializeMark(mark:StoredMark,view:number[]){
  const [x0,y0,x1,y1]=view;
  const xy=([x,y]:Pt):Pt=>[x0+x*(x1-x0),y1-y*(y1-y0)];
  const rects=mark.anchor.rects.map(([l,t,r,b])=>[xy([l,t]),xy([r,t]),xy([l,b]),xy([r,b])] as Pt[]);
  const common={pageIndex:mark.page-1,color:COLORS[mark.color],opacity:1,rotation:0,user:'MarcialReader'};
- const comment=[LABELS[mark.type],mark.tag?'Etiqueta: '+mark.tag:'',mark.note?'Comentário: '+mark.note:''].filter(Boolean).join('\n');
- function popup(rect:Box){return {contents:comment,deleted:false,rect:[rect[2]+4,rect[3]-100,rect[2]+184,rect[3]]};}
+ const comment=commentFor(mark);
+ const popup=(rect:Box)=>popupFor(rect,comment);
  if(mark.type==='freetext'){
   const rect=bounds(rects.flat());return {...common,annotationType:AnnotationEditorType.FREETEXT,color:freeTextRgb(mark.color),rect,fontSize:mark.anchor.fontSize!,value:mark.quote};
  }
@@ -55,27 +79,44 @@ export async function createAnnotatedCopy(doc:PDFDocumentProxy,marks:StoredMark[
  if(info.IsAcroFormPresent||info.IsXFAPresent||info.IsSignaturesPresent||info.EncryptFilterName||doc.isPureXfa||await doc.getFieldObjects())throw Error('PDF com formulário, proteção ou assinatura: exportação bloqueada nesta etapa.');
  if((await doc.getDownloadInfo()).length>30*MIB)throw Error('Limite experimental: 30 MiB.');
  const original=await doc.getData();if(original.byteLength>30*MIB)throw Error('Limite experimental: 30 MiB.');
- const keys:string[]=[],expected=new Map<number,string[]>(),before=new Map<number,Set<string>>();
+ const keys:string[]=[],bitmaps:ImageBitmap[]=[],expected=new Map<number,string[]>(),before=new Map<number,Set<string>>();
  let copy:PDFDocumentProxy|undefined;
  try{
   for(const mark of marks){
    if(mark.page<1||mark.page>doc.numPages)throw Error('Página inválida.');
    const page=await doc.getPage(mark.page);
    if(!before.has(mark.page))before.set(mark.page,new Set((await page.getAnnotations({intent:'display'})).map(a=>a.id)));
-   const serialized=serializeMark(mark,page.view),key=PREFIX+mark.id;keys.push(key);doc.annotationStorage.setValue(key,serialized);
-   if(!expected.has(mark.page))expected.set(mark.page,[]);expected.get(mark.page)!.push(JSON.stringify([mark.type==='freetext'?'FreeText':mark.type==='highlight'?'Highlight':'Ink','popup' in serialized?serialized.popup!.contents:mark.quote]));
+   const key=PREFIX+mark.id;
+   if(mark.type==='image'){
+    if(!mark.anchor.image)throw Error('Imagem da marcação ausente.');
+    const {mime,bytes}=dataUrlToBytes(mark.anchor.image);
+    const bitmap=await createImageBitmap(new Blob([bytes as BlobPart],{type:mime}));
+    bitmaps.push(bitmap);
+    const serialized=serializeImageMark(mark,page.view,bitmap);
+    keys.push(key);doc.annotationStorage.setValue(key,serialized);
+    if(!expected.has(mark.page))expected.set(mark.page,[]);
+    expected.get(mark.page)!.push(JSON.stringify(['Stamp','popup' in serialized&&serialized.popup?serialized.popup.contents:'']));
+   }else{
+    const serialized=serializeMark(mark,page.view);keys.push(key);doc.annotationStorage.setValue(key,serialized);
+    if(!expected.has(mark.page))expected.set(mark.page,[]);
+    expected.get(mark.page)!.push(JSON.stringify([mark.type==='freetext'?'FreeText':mark.type==='highlight'?'Highlight':'Ink','popup' in serialized?serialized.popup!.contents:mark.quote]));
+   }
   }
   const bytes=await doc.saveDocument();
-  if(bytes.length<=original.length||bytes.length>40*MIB||!original.every((b,i)=>bytes[i]===b))throw Error('A cópia não passou na verificação de preservação do original.');
+  if(bytes.length<=original.length||bytes.length>64*MIB||!original.every((b,i)=>bytes[i]===b))throw Error('A cópia não passou na verificação de preservação do original.');
   copy=await loadPdf(bytes.slice());
   if(copy.numPages!==doc.numPages)throw Error('Quantidade de páginas divergente.');
   for(const [num,comments] of expected){
    const pg=await copy.getPage(num),annotations=await pg.getAnnotations({intent:'display'});
-   const newMarks=annotations.filter(a=>!before.get(num)!.has(a.id)&&['Highlight','Ink','FreeText'].includes(a.subtype));
+   const newMarks=annotations.filter(a=>!before.get(num)!.has(a.id)&&['Highlight','Ink','FreeText','Stamp'].includes(a.subtype));
    if(newMarks.length!==comments.length||newMarks.some(a=>!a.hasAppearance)||JSON.stringify(newMarks.map(a=>JSON.stringify([a.subtype,a.contentsObj?.str??''])).sort())!==JSON.stringify([...comments].sort())||[...before.get(num)!].some(id=>!annotations.some(a=>a.id===id)))throw Error('A cópia não preservou todas as novas anotações.');
    const originalPage=await doc.getPage(num),text=(await originalPage.getTextContent()).items.map(i=>'str' in i?i.str:'').join(''),copyText=(await pg.getTextContent()).items.map(i=>'str' in i?i.str:'').join('');
    if(text!==copyText)throw Error('O texto original diverge na página '+num+'.');
   }
   return bytes;
- }finally{for(const key of keys)doc.annotationStorage.remove(key);if(copy)disposePdf(copy);}
+ }finally{
+  for(const key of keys)doc.annotationStorage.remove(key);
+  for(const bmp of bitmaps){try{bmp.close();}catch{}}
+  if(copy)disposePdf(copy);
+ }
 }

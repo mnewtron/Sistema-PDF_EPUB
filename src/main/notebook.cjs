@@ -4,7 +4,7 @@ const path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const {authorized}=require('./preferences-ipc.cjs');
 const COLORS={yellow:'Amarelo',green:'Verde',blue:'Azul',pink:'Rosa',purple:'Roxo',black:'Preto',red:'Vermelho'};
-const KINDS={highlight:'Marca-texto',underline:'Sublinhado',strikeout:'Tachado',freehand:'Lápis',arrow:'Seta',rectangle:'Retângulo',ellipse:'Círculo / elipse',note:'Anotação',freetext:'Texto livre'};
+const KINDS={highlight:'Marca-texto',underline:'Sublinhado',strikeout:'Tachado',freehand:'Lápis',arrow:'Seta',rectangle:'Retângulo',ellipse:'Círculo / elipse',note:'Anotação',freetext:'Texto livre',image:'Imagem'};
 const FORMATS={txt:'Texto UTF-8',md:'Markdown',docx:'Documento Word',pdf:'PDF'};
 const MAX_ROWS=2000;
 const location=r=>r.format==='epub'?'seção '+r.page:'página '+r.page;

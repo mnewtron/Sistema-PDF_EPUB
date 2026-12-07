@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
-const ids={Arquivo:['open-pdf','new-area','create-pdf','create-image-pdf','convert-pdf','office-open','organize-pdf','process-pdf','print-pdf','save-pdf-copy','export-marks'],Leitura:['open-epub'],Exibir:[],Ferramentas:['ai-open','editor-lab-open','structure-open','compare-open','epub-editor-open','form-lab-open','ocr-open','ocr-pdf-open','ocr-prep-open','ocr-batch-open','protect-open','sanitize-open','verify-sign-open','sign-open','pipeline-open','backup-data']};
-const counts={Arquivo:12,Leitura:3,Exibir:4,Ferramentas:16};
+const ids={Arquivo:['open-pdf','new-area','create-pdf','create-image-pdf','convert-pdf','office-open','organize-pdf','process-pdf','print-pdf','save-pdf-copy','export-marks'],Leitura:['open-epub'],Exibir:[],Ferramentas:['compare-open','tools-organize-pdf','tools-process-pdf','tools-convert-pdf','tools-office-open','tools-image-pdf','tools-search-pdf','tools-notebook','tools-library','backup-data']};
+const counts={Arquivo:12,Leitura:3,Exibir:4,Ferramentas:10};
 async function runMenuChecks({win,run,check,expect,click}){
  const saved=win.getBounds(),zoom=win.webContents.getZoomFactor();
  const pause=()=>new Promise(r=>setTimeout(r,170));
@@ -13,7 +13,7 @@ async function runMenuChecks({win,run,check,expect,click}){
     await select(name);assert.equal(await run("document.querySelectorAll('.ribbon .tool').length"),n);
     assert.equal(await run("Array.from(document.querySelectorAll('.ribbon .tool[data-testid]')).map(e=>e.dataset.testid).sort().join(',')"),ids[name].slice().sort().join(','));
    }
-   assert.equal(await run("document.querySelectorAll('.ribbon .command-group').length"),5);
+   assert.equal(await run("document.querySelectorAll('.ribbon .command-group').length"),4);
   });
   for(const [w,h] of [[1920,1080],[1366,768],[900,600]]){
    await check('f901_layout_'+w,async()=>{
@@ -27,10 +27,10 @@ async function runMenuChecks({win,run,check,expect,click}){
   await check('f901_tema_compacto_e_foco',async()=>{
    win.setContentSize(1366,768);win.webContents.setZoomFactor(1);await pause();await select('Ferramentas');
    const initial=await run("document.documentElement.dataset.theme");await click('theme');await expect("document.documentElement.dataset.theme",initial==='light'?'dark':'light');assert.equal(await run(layout),true);await click('toggle-compact');await pause();assert.equal(await run(layout),true);await click('toggle-compact');await click('theme');await expect("document.documentElement.dataset.theme",initial);
-   await run("document.querySelector('[data-testid=ai-open]').focus()");
-   assert.equal(await run("document.activeElement.dataset.testid"),'ai-open');
-   await win.webContents.sendInputEvent({type:'keyDown',keyCode:'Tab'});await win.webContents.sendInputEvent({type:'keyUp',keyCode:'Tab'});await expect("document.activeElement.dataset.testid",'editor-lab-open');
-   await win.webContents.sendInputEvent({type:'keyDown',keyCode:'Shift',modifiers:['shift']});await win.webContents.sendInputEvent({type:'keyDown',keyCode:'Tab',modifiers:['shift']});await win.webContents.sendInputEvent({type:'keyUp',keyCode:'Tab',modifiers:['shift']});await win.webContents.sendInputEvent({type:'keyUp',keyCode:'Shift'});await expect("document.activeElement.dataset.testid",'ai-open');
+   await run("document.querySelector('[data-testid=compare-open]').focus()");
+   assert.equal(await run("document.activeElement.dataset.testid"),'compare-open');
+   await win.webContents.sendInputEvent({type:'keyDown',keyCode:'Tab'});await win.webContents.sendInputEvent({type:'keyUp',keyCode:'Tab'});await expect("document.activeElement.dataset.testid",'tools-organize-pdf');
+   await win.webContents.sendInputEvent({type:'keyDown',keyCode:'Shift',modifiers:['shift']});await win.webContents.sendInputEvent({type:'keyDown',keyCode:'Tab',modifiers:['shift']});await win.webContents.sendInputEvent({type:'keyUp',keyCode:'Tab',modifiers:['shift']});await win.webContents.sendInputEvent({type:'keyUp',keyCode:'Shift'});await expect("document.activeElement.dataset.testid",'compare-open');
   });
   // F9-02 R1: real layout bounds at normal scale, preserving every command.
   for(const [w,h] of [[1920,1080],[1366,768]]){

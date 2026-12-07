@@ -31,17 +31,17 @@ export function useStudy(key:string,page:number,zoom:number,rendered:number,surf
   if(!selected){setMessage('Selecione um trecho de texto na página atual (até 8.000 caracteres e 64 retângulos).');return;}
   return save({...selected,type,color});
  }
- async function save(mark:NewMark){
-  if(!allowed||working.current)return false;
+ async function save(mark:NewMark,options?:{openPanel?:boolean;message?:string}):Promise<string|null>{
+  if(!allowed||working.current)return null;
   working.current=true;setBusy(true);
   try{
    const r=await window.marcialReader.addStudy(key,mark);
-   if(!alive.current)return false;
-   if(r.ok){onModified?.();window.getSelection()?.removeAllRanges();await refresh();if(alive.current){setMessage('Marcação salva localmente. O PDF original não foi alterado.');setOpen(true);}return true;}
+   if(!alive.current)return null;
+   if(r.ok){onModified?.();window.getSelection()?.removeAllRanges();await refresh();if(alive.current){setMessage(options?.message??'Marcação salva localmente. O PDF original não foi alterado.');if(options?.openPanel!==false)setOpen(true);}return r.value;}
    else setMessage(r.error);
   }catch{if(alive.current)setMessage('Não foi possível salvar a marcação.');}
   finally{working.current=false;if(alive.current)setBusy(false);}
-  return false;
+  return null;
  }
  async function edit(id:string,data:StudyEdit){
   if(!allowed||working.current)return false;working.current=true;setBusy(true);

@@ -178,8 +178,8 @@ declare global { interface Window { marcialReader: PreferencesBridge; } }
 /** Contrato interno futuro: sem paths arbitrários no renderer. */
 export type DocumentRef={id:string;title:string;format:'pdf'|'epub'};
 /** PDF: página 1-based, retângulos normalizados na página canônica sem zoom/rotação. */
-export type PdfAnchor={page:number;rects:[number,number,number,number][];points?:[number,number][];fontSize?:number;pageSize?:[number,number]};
-export type StudyAnnotation={documentId:string;type:'highlight'|'underline'|'strikeout'|'freehand'|'arrow'|'rectangle'|'ellipse'|'note'|'freetext';color:'yellow'|'green'|'blue'|'pink'|'purple'|'black'|'red';anchor:PdfAnchor;quote:string;note:string;tag:string};
+export type PdfAnchor={page:number;rects:[number,number,number,number][];points?:[number,number][];fontSize?:number;pageSize?:[number,number];image?:string;imageSize?:[number,number]};
+export type StudyAnnotation={documentId:string;type:'highlight'|'underline'|'strikeout'|'freehand'|'arrow'|'rectangle'|'ellipse'|'note'|'freetext'|'image';color:'yellow'|'green'|'blue'|'pink'|'purple'|'black'|'red';anchor:PdfAnchor;quote:string;note:string;tag:string};
 
 export type NewMark=Pick<StudyAnnotation,'type'|'color'|'anchor'|'quote'>&Partial<Pick<StudyAnnotation,'note'|'tag'>>;
 export type StudyEdit=Pick<StudyAnnotation,'note'|'tag'|'color'>&Partial<Pick<StudyAnnotation,'quote'|'anchor'>>;

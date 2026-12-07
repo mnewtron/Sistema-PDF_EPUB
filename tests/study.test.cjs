@@ -161,3 +161,45 @@ test('migração v2 para v3 conserva dados e cria backup antes de permitir texto
  db=openStore(file);assert.equal(db.listAnnotations(doc).length,2);assert.equal(db.listAnnotations(doc).find(v=>v.type==='freetext').quote,'Ação');assert.equal(db.integrity(),true);
  }finally{raw?.close();db?.close();backup?.close();await fs.rm(dir,{recursive:true,force:true});}
 });
+const {canonicalRectFromDisplay,defaultImageRect,moveDisplayRect,resizeDisplayRect,dataUrlToBytes}=require('../src/modules/pdf/image-annotation.ts');
+const SAMPLE_PNG='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+test('imagem anotada em PDF: posicionamento, movimentação, redimensionamento e rotação',()=>{
+ const r=defaultImageRect(400,200,600,800,[0.5,0.5]);
+ assert.ok(r[0]>=0&&r[1]>=0&&r[2]<=1&&r[3]<=1);
+ assert.ok(Math.abs(((r[2]-r[0])*600)/((r[3]-r[1])*800)-2)<1e-6);
+ const moved=moveDisplayRect([0.2,0.2,0.5,0.5],0.7,-0.4);
+ near(moved,[0.7,0,1,0.3]);
+ const kept=resizeDisplayRect([0.2,0.2,0.6,0.4],'se',0.2,0.05,true,500,500);
+ assert.ok(Math.abs(((kept[2]-kept[0])/(kept[3]-kept[1]))-2)<1e-6);
+ assert.ok(Math.abs(kept[0]-0.2)<1e-8&&Math.abs(kept[1]-0.2)<1e-8);
+ const free=resizeDisplayRect([0.2,0.2,0.6,0.4],'e',0.1,0.3,false,500,500);
+ near(free,[0.2,0.2,0.7,0.4]);
+ const g90=geometry(1,90),disp=displayRect([0.2,0.3,0.6,0.5],g90);
+ near(canonicalRectFromDisplay(disp,g90),[0.2,0.3,0.6,0.5]);
+ const decoded=dataUrlToBytes(SAMPLE_PNG);assert.equal(decoded.mime,'image/png');assert.equal(decoded.bytes[0],137);
+ assert.throws(()=>dataUrlToBytes('data:image/svg+xml;base64,PHN2Zz4='));
+});
+test('imagem anotada IPC e SQLite: inserção, mover/redimensionar, persistência, caderno e exclusão sem alterar schema 4',async()=>{
+ const {DatabaseSync}=require('node:sqlite');const dir=await fs.mkdtemp(path.join(os.tmpdir(),'mr-img-study-'));let db;
+ try{
+  const dbPath=path.join(dir,'study.sqlite');db=openStore(dbPath);
+  let {svc,ev}=fixture(db,[a,b]);const r=await svc.openDocuments(ev,2,'all');const [x,y]=r.value.files.map(f=>f.id);
+  const bad=svc.addStudy(ev,x,{type:'image',color:'yellow',anchor:{page:1,rects:[[0.1,0.1,0.4,0.4]],image:'data:image/png;base64,bm90LXBuZw==',imageSize:[1,1]},quote:'Falsa'});
+  assert.equal(bad.ok,false);
+  const added=svc.addStudy(ev,x,{type:'image',color:'blue',anchor:{page:1,rects:[[0.1,0.1,0.4,0.4]],image:SAMPLE_PNG,imageSize:[1,1]},quote:'Capa.png'});
+  assert.equal(added.ok,true);
+  assert.equal(svc.updateStudy(ev,y,added.value,{color:'green',note:'Outro',tag:''}).value,false);
+  const moved=svc.updateStudy(ev,x,added.value,{color:'green',note:'Capa principal',tag:'capa',anchor:{page:1,rects:[[0.25,0.3,0.65,0.7]]}});
+  assert.equal(moved.ok,true);assert.equal(moved.value,true);
+  const rows=svc.listStudy(ev,x).value;assert.equal(rows.length,1);assert.equal(rows[0].type,'image');
+  near(rows[0].anchor.rects[0],[0.25,0.3,0.65,0.7]);assert.equal(rows[0].anchor.image,SAMPLE_PNG);
+  assert.equal(rows[0].note,'Capa principal');assert.equal(rows[0].tag,'capa');
+  assert.equal(db.notebookRows(2000).some(row=>row.id===added.value&&row.type==='image'),true);
+  db.close();db=null;
+  const raw=new DatabaseSync(dbPath);assert.equal(raw.prepare('PRAGMA user_version').get().user_version,4);raw.close();
+  db=openStore(dbPath);({svc,ev}=fixture(db,[a]));const re=await svc.openDocuments(ev,1,'all');const x2=re.value.files[0].id;
+  assert.equal(svc.listStudy(ev,x2).value.length,1);
+  assert.equal(svc.removeStudy(ev,x2,added.value).value,true);
+  assert.equal(svc.listStudy(ev,x2).value.length,0);
+ }finally{db?.close();await fs.rm(dir,{recursive:true,force:true});}
+});

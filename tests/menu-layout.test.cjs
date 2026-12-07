@@ -21,3 +21,9 @@ test('F9-02 R1 conserva quebra de linha e foco, sem recortar rótulos',()=>{
  assert.match(r,/repeat\(auto-fit,minmax\(min\(100%,110px\),1fr\)\)/);
  assert.ok(!/overflow\s*:\s*hidden|display\s*:\s*none|line-clamp|text-overflow|outline\s*:\s*none|transform\s*:/.test(r));
 });
+test('aba Ferramentas de produção não expõe rótulos de laboratório',()=>{
+ const line=source.split('\n').find(x=>x.includes("{ribbon==='Ferramentas'"));
+ assert.ok(line);
+ assert.doesNotMatch(line,/laborat[óo]rio/i);
+ assert.doesNotMatch(source,/Laboratório restrito/i);
+});
